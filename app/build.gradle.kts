@@ -191,7 +191,14 @@ tasks.register<Exec>("updateReadmeWithLicenses") {
     dependsOn("generateAboutLibraries")
 
     // 设置Python命令和脚本路径
-    commandLine("python", "docs/update_readme.py")
+    val pythonExecutable = if (
+        System.getProperty("os.name").startsWith("Windows", ignoreCase = true)
+    ) {
+        "python"
+    } else {
+        "python3"
+    }
+    commandLine(pythonExecutable, "docs/update_readme.py")
 
     // 设置工作目录为项目根目录
     workingDir(project.rootDir)
