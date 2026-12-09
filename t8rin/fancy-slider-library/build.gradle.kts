@@ -7,7 +7,11 @@ plugins {
 
 android {
     namespace = "com.t8rin.fancyslider"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         minSdk = 29
