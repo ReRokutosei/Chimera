@@ -27,7 +27,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.androidx.baselineprofile)
     id("io.gitlab.arturbosch.detekt")
-    kotlin("plugin.serialization") version "2.4.21"
+    kotlin("plugin.serialization") version "2.5.0"
     alias(libs.plugins.aboutLibraries)
 }
 
