@@ -33,7 +33,11 @@ plugins {
 
 android {
     namespace = "com.rerokutosei.chimera"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     val appVersionName = normalizeVersionName(
         project.findProperty("appVerName")?.toString() ?: "1.0.0"
@@ -257,6 +261,7 @@ detekt {
 }
 
 tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
+    jvmTarget = "21"
     reports {
         html.required.set(true)
         xml.required.set(true)

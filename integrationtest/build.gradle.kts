@@ -6,7 +6,11 @@ plugins {
 
 android {
     namespace = "com.rerokutosei.chimera.integrationtest"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     targetProjectPath = ":app"
 
     defaultConfig {
