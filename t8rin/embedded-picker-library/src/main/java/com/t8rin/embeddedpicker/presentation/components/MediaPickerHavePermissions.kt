@@ -113,8 +113,10 @@ internal fun MediaPickerHavePermissions(
                 albums = albumsState.albums,
                 selectedAlbumId = selectedAlbumId,
                 onAlbumSelected = { albumId ->
-                    selectedAlbumId = albumId
-                    onAlbumSelected(albumId)
+                    if (albumId != selectedAlbumId) {
+                        selectedAlbumId = albumId
+                        onAlbumSelected(albumId)
+                    }
                 }
             )
         }
@@ -183,6 +185,24 @@ private fun AlbumSelector(
 ) {
     var showAlbumThumbnail by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val displayAlbums = remember(albums) {
+        if (albums.isEmpty() || albums.any { it.id == -1L }) {
+            albums
+        } else {
+            val latestAlbum = albums.maxByOrNull { it.timestamp }
+            listOf(
+                Album(
+                    id = -1L,
+                    label = "",
+                    uri = latestAlbum?.uri.orEmpty(),
+                    pathToThumbnail = latestAlbum?.pathToThumbnail.orEmpty(),
+                    relativePath = "",
+                    timestamp = latestAlbum?.timestamp ?: 0L,
+                    count = albums.sumOf { it.count }
+                )
+            ) + albums
+        }
+    }
     
     Row(
         modifier = Modifier
@@ -203,11 +223,14 @@ private fun AlbumSelector(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(horizontal = 8.dp)
         ) {
-            items(albums) { album ->
+            items(displayAlbums, key = { it.id }) { album ->
                 val isSelected = album.id == selectedAlbumId
                 val isImageVisible = showAlbumThumbnail && album.uri.isNotEmpty()
                 androidx.compose.material3.AssistChip(
-                    onClick = { onAlbumSelected(album.id) },
+                    onClick = {
+                        val nextAlbumId = if (isSelected && album.id != -1L) -1L else album.id
+                        onAlbumSelected(nextAlbumId)
+                    },
                     label = {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
