@@ -2,6 +2,45 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.6.2](https://github.com/ReRokutosei/Chimera/compare/v1.6.1...v1.6.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **build:** update compileSdk to 37.2 ([f81bd09](https://github.com/ReRokutosei/Chimera/commit/f81bd09a7a0f8c0e17926a8a63e2d35dc3c9490a))
+* **deps:** update aboutlibraries to v15.3.0 ([#191](https://github.com/ReRokutosei/Chimera/issues/191)) ([2ebed2d](https://github.com/ReRokutosei/Chimera/commit/2ebed2d1a50b357550cd09eae96962f898b7a7e0))
+* **deps:** update animation to v1.12.1 ([#174](https://github.com/ReRokutosei/Chimera/issues/174)) ([55537c1](https://github.com/ReRokutosei/Chimera/commit/55537c127dbafb809f2bfad4b8ffa8dc74f5ce87))
+* **deps:** update animation to v1.13.0 ([#202](https://github.com/ReRokutosei/Chimera/issues/202)) ([06f8fa0](https://github.com/ReRokutosei/Chimera/commit/06f8fa0093fa3bc5d71d1c309ee2d546f4c3d71a))
+* **deps:** update animation to v1.13.1 ([#206](https://github.com/ReRokutosei/Chimera/issues/206)) ([820fdac](https://github.com/ReRokutosei/Chimera/commit/820fdac3914bdb4aaf3412327bf2bd2a0755e892))
+* **deps:** update dependency androidx.benchmark:benchmark-junit4 to v1.5.0 ([#175](https://github.com/ReRokutosei/Chimera/issues/175)) ([b2a7968](https://github.com/ReRokutosei/Chimera/commit/b2a796897ed0f822e1bf501627c85380bde2ed35))
+* **deps:** update dependency androidx.compose:compose-bom to v2026.09.00 ([#181](https://github.com/ReRokutosei/Chimera/issues/181)) ([ed29587](https://github.com/ReRokutosei/Chimera/commit/ed29587670a2d4823f9adf4c179f01b58d3d284c))
+* **deps:** update dependency androidx.compose:compose-bom to v2026.11.01 ([#203](https://github.com/ReRokutosei/Chimera/issues/203)) ([e69abf3](https://github.com/ReRokutosei/Chimera/commit/e69abf35db4fd5eac41dc7cbe07eca1678150270))
+* **deps:** update dependency androidx.compose:compose-bom to v2026.12.00 ([#210](https://github.com/ReRokutosei/Chimera/issues/210)) ([30fdd88](https://github.com/ReRokutosei/Chimera/commit/30fdd88f99a9782d20aa7bc9de068125f37d8960))
+* **deps:** update dependency androidx.compose.material3:material3 to v1.5.0 ([#200](https://github.com/ReRokutosei/Chimera/issues/200)) ([1050f67](https://github.com/ReRokutosei/Chimera/commit/1050f677d47279e6ac26ee4d127e8f315a1121c0))
+* **deps:** update dependency androidx.compose.material3:material3 to v1.5.0-alpha28 ([#176](https://github.com/ReRokutosei/Chimera/issues/176)) ([066f872](https://github.com/ReRokutosei/Chimera/commit/066f8724058e6865c2a5d1f2c541950c8be9a474))
+* **deps:** update dependency androidx.compose.material3:material3 to v1.5.0-alpha29 ([#183](https://github.com/ReRokutosei/Chimera/issues/183)) ([905ebf6](https://github.com/ReRokutosei/Chimera/commit/905ebf6048168f36d16a09f16ca5210d5e057360))
+* **deps:** update dependency androidx.compose.material3:material3 to v1.5.0-beta01 ([#188](https://github.com/ReRokutosei/Chimera/issues/188)) ([2e5870b](https://github.com/ReRokutosei/Chimera/commit/2e5870b543d4b9891c154057119bfecb138abed2))
+* **deps:** update dependency androidx.compose.material3:material3 to v1.5.0-beta02 ([#193](https://github.com/ReRokutosei/Chimera/issues/193)) ([4319a83](https://github.com/ReRokutosei/Chimera/commit/4319a83d60ec3536a62df11fa151c9953fee16c6))
+* **deps:** update dependency androidx.compose.material3:material3 to v1.5.0-rc01 ([#196](https://github.com/ReRokutosei/Chimera/issues/196)) ([1cf6a00](https://github.com/ReRokutosei/Chimera/commit/1cf6a00577aafe866c12d363851190a28cb60a6d))
+* **deps:** update dependency androidx.compose.ui:ui to v1.12.1 ([#177](https://github.com/ReRokutosei/Chimera/issues/177)) ([41eb674](https://github.com/ReRokutosei/Chimera/commit/41eb67460e481eec657ed49b58b42aec0604e55d))
+* **deps:** update dependency androidx.compose.ui:ui to v1.13.0 ([#204](https://github.com/ReRokutosei/Chimera/issues/204)) ([c9b66ff](https://github.com/ReRokutosei/Chimera/commit/c9b66fff60ff421efaf1819596ea391832652e09))
+* **deps:** update dependency androidx.compose.ui:ui to v1.13.1 ([#207](https://github.com/ReRokutosei/Chimera/issues/207)) ([ef8ab58](https://github.com/ReRokutosei/Chimera/commit/ef8ab5852403342ae1c22b28f0e508a6158f3f33))
+* **deps:** update dependency androidx.core:core-ktx to v1.19.1 ([#184](https://github.com/ReRokutosei/Chimera/issues/184)) ([3885a96](https://github.com/ReRokutosei/Chimera/commit/3885a96a6c02c0a6f166b7a064b41a9589b49f11))
+* **deps:** update dependency androidx.datastore:datastore-preferences to v1.3.0 ([#195](https://github.com/ReRokutosei/Chimera/issues/195)) ([e2a3d77](https://github.com/ReRokutosei/Chimera/commit/e2a3d775fda1847011cc39240d6bd467b9608733))
+* **deps:** update dependency androidx.navigation:navigation-compose to v2.10.1 ([#178](https://github.com/ReRokutosei/Chimera/issues/178)) ([f016921](https://github.com/ReRokutosei/Chimera/commit/f01692134b600d238e255fa31b4862f0d0fd52ed))
+* **deps:** update dependency androidx.navigation:navigation-compose to v2.10.2 ([#185](https://github.com/ReRokutosei/Chimera/issues/185)) ([7d29154](https://github.com/ReRokutosei/Chimera/commit/7d29154aaac21de2c0753c9b7b68bd2c015122cc))
+* **deps:** update dependency androidx.test.uiautomator:uiautomator to v2.4.1 ([#197](https://github.com/ReRokutosei/Chimera/issues/197)) ([2e93668](https://github.com/ReRokutosei/Chimera/commit/2e936686beee0933305efac63557ab2fb8aedd63))
+* **deps:** update dependency androidx.tracing:tracing to v2.0.2 ([#179](https://github.com/ReRokutosei/Chimera/issues/179)) ([68069f4](https://github.com/ReRokutosei/Chimera/commit/68069f44e487523701e34247b255e651d5295f79))
+* **deps:** update dependency androidx.tracing:tracing to v2.0.3 ([#186](https://github.com/ReRokutosei/Chimera/issues/186)) ([7b34eea](https://github.com/ReRokutosei/Chimera/commit/7b34eea2cc7c77a88694dcace429f0dd6ec1784f))
+* **deps:** update dependency androidx.tracing:tracing to v2.0.4 ([#190](https://github.com/ReRokutosei/Chimera/issues/190)) ([625862b](https://github.com/ReRokutosei/Chimera/commit/625862be4af2e6875f65c116979a71df7b57e9ac))
+* **deps:** update dependency androidx.tracing:tracing to v2.0.5 ([#194](https://github.com/ReRokutosei/Chimera/issues/194)) ([3ecb301](https://github.com/ReRokutosei/Chimera/commit/3ecb30107e75645889501a8a8985e9d9338df145))
+* **deps:** update dependency com.github.skydoves:colorpicker-compose to v1.3.0 ([#182](https://github.com/ReRokutosei/Chimera/issues/182)) ([1f713d4](https://github.com/ReRokutosei/Chimera/commit/1f713d42727da4ebe4c0d910aca1460745b8e1d7))
+* **deps:** update dependency org.jetbrains.kotlinx:kotlinx-serialization-json to v1.12.0 ([#192](https://github.com/ReRokutosei/Chimera/issues/192)) ([0389c6e](https://github.com/ReRokutosei/Chimera/commit/0389c6ed9901de0de5aaafc8cd2c20e0827ca0db))
+* **deps:** update dependency org.jetbrains.kotlinx:kotlinx-serialization-json to v1.13.0 ([#199](https://github.com/ReRokutosei/Chimera/issues/199)) ([9940150](https://github.com/ReRokutosei/Chimera/commit/99401506aafa50f208ef6168bce69acdd836a8e5))
+* **deps:** update lifecycleruntimektx to v2.11.1 ([#201](https://github.com/ReRokutosei/Chimera/issues/201)) ([29a6105](https://github.com/ReRokutosei/Chimera/commit/29a6105ff6086b02f0c083f9124bd96324f98204))
+* **picker:** add all-albums chip and toggle-off album filter ([7727ee7](https://github.com/ReRokutosei/Chimera/commit/7727ee75c9d26ffd58dd6bf72a970be118a6eb5a))
+* **picker:** expand embedded picker dialog full-screen by default ([32acb79](https://github.com/ReRokutosei/Chimera/commit/32acb79503b594020d3efb30d788a05e0f4b6530))
+
 ### [1.6.1](https://github.com/ReRokutosei/Chimera/compare/v1.6.0...v1.6.1) (2026-08-30)
 
 
