@@ -37,8 +37,6 @@ object ImageSplitter {
         val right = left + pieceWidth
         val bottom = top + pieceHeight
 
-        require(pieceWidth > 0 && pieceHeight > 0) { "Grid is larger than the source bitmap" }
-
         val config = bitmap.config ?: Bitmap.Config.ARGB_8888
         val piece = createBitmap(pieceWidth, pieceHeight, config)
         val canvas = android.graphics.Canvas(piece)

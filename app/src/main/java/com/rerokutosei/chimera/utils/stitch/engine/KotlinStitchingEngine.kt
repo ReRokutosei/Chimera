@@ -30,7 +30,6 @@ import com.rerokutosei.chimera.utils.stitch.strategy.DirectStitchingStrategy
 import com.rerokutosei.chimera.utils.stitch.strategy.OverlayStitchingStrategy
 import com.rerokutosei.chimera.utils.stitch.strategy.StitchingOptions
 import com.rerokutosei.chimera.utils.stitch.strategy.StitchingStrategy
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -56,6 +55,7 @@ class KotlinStitchingEngine(
     ): StitchResult {
         return withContext(Dispatchers.IO) {
             var bitmaps: List<Bitmap> = emptyList()
+            var recycleAllInFinally = true
             try {
                 val multiThreadEnabled = stitchSettingsManager.getMultiThreadEnabledFlow().first()
 
@@ -86,7 +86,6 @@ class KotlinStitchingEngine(
 
                 if (bitmaps.size != imageUris.size) {
                     logManager.error("KotlinStitchingEngine", "一张或多张图片加载失败")
-                    bitmapLoader.recycleBitmaps(bitmaps)
                     return@withContext StitchResult.ErrorResult(StitchFailure.DecodeFailed)
                 }
 
@@ -101,23 +100,18 @@ class KotlinStitchingEngine(
                 when (result) {
                     is StitchResult.BitmapResult -> {
                         logManager.debug("KotlinStitchingEngine", "拼接完成，返回Bitmap进行预览")
+                        recycleAllInFinally = false
                         bitmapLoader.recycleBitmaps(bitmaps.filter { it !== result.bitmap })
                         progressCallback(100)
                         result
                     }
 
-                    is StitchResult.ErrorResult -> {
-                        bitmapLoader.recycleBitmaps(bitmaps)
-                        result
-                    }
+                    is StitchResult.ErrorResult -> result
                 }
-            } catch (e: CancellationException) {
-                bitmapLoader.recycleBitmaps(bitmaps)
-                throw e
-            } catch (e: Exception) {
-                bitmapLoader.recycleBitmaps(bitmaps)
-                logManager.error("KotlinStitchingEngine", "拼接过程出错", e)
-                StitchResult.ErrorResult(StitchFailure.Unexpected(e))
+            } finally {
+                if (recycleAllInFinally) {
+                    bitmapLoader.recycleBitmaps(bitmaps)
+                }
             }
         }
     }

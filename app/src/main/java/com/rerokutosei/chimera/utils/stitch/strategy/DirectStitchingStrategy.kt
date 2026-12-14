@@ -68,23 +68,14 @@ class DirectStitchingStrategy(
                 TAG
             )
             val result = withContext(Dispatchers.Default) {
-                if (isVertical) {
-                    stitchVertically(
-                        processedBitmaps,
-                        options.spacing,
-                        options.spacingColor,
-                        options.outputFormat,
-                        options.highMemoryLimitEnabled
-                    )
-                } else {
-                    stitchHorizontally(
-                        processedBitmaps,
-                        options.spacing,
-                        options.spacingColor,
-                        options.outputFormat,
-                        options.highMemoryLimitEnabled
-                    )
-                }
+                stitchImages(
+                    processedBitmaps,
+                    options.spacing,
+                    isVertical,
+                    options.spacingColor,
+                    options.outputFormat,
+                    options.highMemoryLimitEnabled
+                )
             }
             resultBitmap = (result as? StitchResult.BitmapResult)?.bitmap
             result
@@ -104,54 +95,6 @@ class DirectStitchingStrategy(
                 tag = TAG
             )
         }
-    }
-
-    /**
-     * 垂直拼接图片
-     * @param bitmaps 要拼接的位图列表
-     * @param spacing 图片间隔（像素）
-     * @param spacingColor 间隔填充颜色
-     * @param outputFormat 输出图片格式
-     */
-    private fun stitchVertically(
-        bitmaps: List<Bitmap>,
-        spacing: Int,
-        spacingColor: Int = Color.BLACK,
-        outputFormat: OutputImageFormat,
-        highMemoryLimitEnabled: Boolean
-    ): StitchResult {
-        return stitchImages(
-            bitmaps,
-            spacing,
-            true,
-            spacingColor,
-            outputFormat,
-            highMemoryLimitEnabled
-        )
-    }
-
-    /**
-     * 水平拼接图片
-     * @param bitmaps 要拼接的位图列表
-     * @param spacing 图片间隔（像素）
-     * @param spacingColor 间隔填充颜色
-     * @param outputFormat 输出图片格式
-     */
-    private fun stitchHorizontally(
-        bitmaps: List<Bitmap>,
-        spacing: Int,
-        spacingColor: Int = Color.BLACK,
-        outputFormat: OutputImageFormat,
-        highMemoryLimitEnabled: Boolean
-    ): StitchResult {
-        return stitchImages(
-            bitmaps,
-            spacing,
-            false,
-            spacingColor,
-            outputFormat,
-            highMemoryLimitEnabled
-        )
     }
 
     /**
@@ -298,8 +241,6 @@ class DirectStitchingStrategy(
                     }
                 } finally {
                     canvas.setBitmap(null)
-                    paint.reset()
-                    spacingPaint.reset()
                 }
             }
 

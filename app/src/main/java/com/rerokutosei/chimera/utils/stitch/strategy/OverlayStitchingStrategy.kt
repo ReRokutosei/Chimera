@@ -212,8 +212,6 @@ class OverlayStitchingStrategy(context: Context) : BaseStitchingStrategy(context
             logManager.debug(TAG, "叠加拼接模式拼接完成")
 
             canvas.setBitmap(null)
-            paint.reset()
-            spacingPaint.reset()
 
             resultBitmap = result
             return StitchResult.BitmapResult(result)

@@ -138,8 +138,6 @@ class EstimateResolution(private val bitmapLoader: BitmapLoader) {
             return it
         }
 
-        if (imageUris.isEmpty()) return 0L to 0L
-
         val images = imageUris.map { uri ->
             val (width, height) = requireNotNull(bitmapLoader.getSampledDimensions(uri)) {
                 "Unable to read image dimensions: $uri"

@@ -30,7 +30,6 @@ import com.rerokutosei.chimera.utils.common.OwnedResource
 import com.rerokutosei.chimera.utils.stitch.ImageStitcher
 import com.rerokutosei.chimera.utils.stitch.StitchOrientation
 import com.rerokutosei.chimera.utils.stitch.StitchResult
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -64,76 +63,22 @@ class StitchViewModel(application: Application) : AndroidViewModel(application) 
     ) {
         val requestId = beginStitchRequest()
         stitchJob = viewModelScope.launch {
-            logManager.debug("StitchViewModel", "stitchImages方法被调用")
+            val urisToUse = imageUris ?: _uiState.value.selectedImages
+            logManager.info(
+                "StitchViewModel",
+                "开始拼接图片，方向: $orientation，数量: ${urisToUse.size}，间隔: $imageSpacing"
+            )
 
-            try {
-                // 如果传入了图片URI列表，则使用该列表，否则使用全局图片列表
-                val urisToUse = imageUris ?: _uiState.value.selectedImages
-                logManager.debug("StitchViewModel", "使用的图片URI数量: ${urisToUse.size}")
-
-                if (urisToUse.isEmpty()) {
-                    if (requestId != stitchRequestId) return@launch
-                    logManager.debug("StitchViewModel", "未选择任何图片")
-                    _uiState.value = _uiState.value.copy(
-                        stitchState = StitchState.Error(StitchFailure.NoImages),
-                        progress = 0
-                    )
-                    return@launch
-                }
-
-                logManager.info(
-                    "StitchViewModel",
-                    "开始拼接图片，方向: $orientation，数量: ${urisToUse.size}，间隔: $imageSpacing"
-                )
-
-                // 执行拼接操作
-                val result = imageStitcher.stitchImages(
-                    urisToUse,
-                    orientation,
-                    widthScale,
-                    imageSpacing
-                ) { progress ->
-                    updateProgress(requestId, progress)
-                }
-
-                // 根据结果类型进行处理
-                when (result) {
-                    is StitchResult.BitmapResult -> {
-                        if (!acceptResult(requestId, result.bitmap)) return@launch
-                        resultOwner.replace(result.bitmap)
-                        logManager.info(
-                            "StitchViewModel",
-                            "拼接成功，结果尺寸: ${result.bitmap.width}x${result.bitmap.height}"
-                        )
-                        logManager.debug(
-                            "StitchViewModel",
-                            "拼接结果位图内存大小: ${result.bitmap.allocationByteCount} bytes"
-                        )
-                        _uiState.value = _uiState.value.copy(
-                            stitchState = StitchState.Success(result.bitmap),
-                            progress = 100
-                        )
-                    }
-
-                    is StitchResult.ErrorResult -> {
-                        if (requestId != stitchRequestId) return@launch
-                        logFailure(result.failure)
-                        _uiState.value = _uiState.value.copy(
-                            stitchState = StitchState.Error(result.failure),
-                            progress = 0
-                        )
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (requestId != stitchRequestId) return@launch
-                logManager.error("StitchViewModel", "拼接过程出错", e)
-                _uiState.value = _uiState.value.copy(
-                    stitchState = StitchState.Error(StitchFailure.Unexpected(e)),
-                    progress = 0
-                )
+            val result = imageStitcher.stitchImages(
+                urisToUse,
+                orientation,
+                widthScale,
+                imageSpacing
+            ) { progress ->
+                updateProgress(requestId, progress)
             }
+
+            handleStitchResult(requestId, result, "拼接成功")
         }
     }
 
@@ -148,71 +93,53 @@ class StitchViewModel(application: Application) : AndroidViewModel(application) 
     ) {
         val requestId = beginStitchRequest()
         stitchJob = viewModelScope.launch {
-            logManager.debug("StitchViewModel", "stitchOverlay方法被调用")
+            val urisToUse = imageUris ?: _uiState.value.selectedImages
+            logManager.info(
+                "StitchViewModel",
+                "开始叠加拼接图片，数量: ${urisToUse.size}，被叠加区域占比: $overlayRatio%，宽度缩放: $widthScale，方向: $orientation"
+            )
 
-            try {
-                val urisToUse = imageUris ?: _uiState.value.selectedImages
-                logManager.debug("StitchViewModel", "使用的图片URI数量: ${urisToUse.size}")
+            val result = imageStitcher.stitchOverlay(
+                urisToUse,
+                overlayRatio,
+                widthScale,
+                orientation
+            ) { progress ->
+                updateProgress(requestId, progress)
+            }
 
-                if (urisToUse.isEmpty()) {
-                    if (requestId != stitchRequestId) return@launch
-                    logManager.debug("StitchViewModel", "未选择任何图片")
-                    _uiState.value = _uiState.value.copy(
-                        stitchState = StitchState.Error(StitchFailure.NoImages),
-                        progress = 0
-                    )
-                    return@launch
-                }
+            handleStitchResult(requestId, result, "叠加拼接成功")
+        }
+    }
 
+    private fun handleStitchResult(
+        requestId: Long,
+        result: StitchResult,
+        successMessage: String
+    ) {
+        when (result) {
+            is StitchResult.BitmapResult -> {
+                if (!acceptResult(requestId, result.bitmap)) return
+                resultOwner.replace(result.bitmap)
                 logManager.info(
                     "StitchViewModel",
-                    "开始叠加拼接图片，数量: ${urisToUse.size}，被叠加区域占比: $overlayRatio%，宽度缩放: $widthScale，方向: $orientation"
+                    "$successMessage，结果尺寸: ${result.bitmap.width}x${result.bitmap.height}"
                 )
-
-                // 执行叠加拼接操作
-                val result = imageStitcher.stitchOverlay(
-                    urisToUse,
-                    overlayRatio,
-                    widthScale,
-                    orientation
-                ) { progress ->
-                    updateProgress(requestId, progress)
-                }
-
-                when (result) {
-                    is StitchResult.BitmapResult -> {
-                        if (!acceptResult(requestId, result.bitmap)) return@launch
-                        resultOwner.replace(result.bitmap)
-                        logManager.info(
-                            "StitchViewModel",
-                            "叠加拼接成功，结果尺寸: ${result.bitmap.width}x${result.bitmap.height}"
-                        )
-                        logManager.debug(
-                            "StitchViewModel",
-                            "拼接结果位图内存大小: ${result.bitmap.allocationByteCount} bytes"
-                        )
-                        _uiState.value = _uiState.value.copy(
-                            stitchState = StitchState.Success(result.bitmap),
-                            progress = 100
-                        )
-                    }
-
-                    is StitchResult.ErrorResult -> {
-                        if (requestId != stitchRequestId) return@launch
-                        logFailure(result.failure)
-                        _uiState.value = _uiState.value.copy(
-                            stitchState = StitchState.Error(result.failure),
-                            progress = 0
-                        )
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (requestId != stitchRequestId) return@launch
-                logManager.error("StitchViewModel", "叠加拼接过程出错", e)
+                logManager.debug(
+                    "StitchViewModel",
+                    "拼接结果位图内存大小: ${result.bitmap.allocationByteCount} bytes"
+                )
                 _uiState.value = _uiState.value.copy(
-                    stitchState = StitchState.Error(StitchFailure.Unexpected(e)),
+                    stitchState = StitchState.Success(result.bitmap),
+                    progress = 100
+                )
+            }
+
+            is StitchResult.ErrorResult -> {
+                if (requestId != stitchRequestId) return
+                logFailure(result.failure)
+                _uiState.value = _uiState.value.copy(
+                    stitchState = StitchState.Error(result.failure),
                     progress = 0
                 )
             }

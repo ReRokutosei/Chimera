@@ -20,9 +20,9 @@
 
 ## Overview
 
-Chimera is an Android application for stitching and cutting images. It is written in Kotlin with Jetpack Compose and supports Android 10 and later.
+Chimera is an Android app for stitching and cutting images, built with Kotlin and Jetpack Compose for Android 10 and later.
 
-Image decoding, stitching, cutting, and saving are performed on the device. The application does not declare the Android `INTERNET` permission and does not transmit images to a developer-operated service.
+All decoding, stitching, cutting, and saving happen locally on your device. Chimera does not request the `INTERNET` permission and never uploads your images.
 
 > [!TIP]
 > If you need the desktop version, please go to the [ChimeraWeb](https://github.com/ReRokutosei/ChimeraWeb).
@@ -59,68 +59,68 @@ Image decoding, stitching, cutting, and saving are performed on the device. The 
 
 Three selectors are provided:
 
-- **System Photo Picker**: Uses the platform picker when available and grants access only to selected media, without broad storage permission.
-- **Storage Access Framework (SAF)**: Selects image files through the system document provider.
-- **Embedded Picker**: Provides album browsing and search through components derived from ImageToolbox. It requires the applicable media permission and may need time to index media on first use. On Android 14 and later, granting selected-photo access limits the embedded library to those photos.
+- **System Photo Picker**: Grants access only to selected images without requiring storage permissions.
+- **Storage Access Framework (SAF)**: Selects image files through the system file picker.
+- **Embedded Picker**: Built with components from ImageToolbox, supporting album browsing and search. Requires media read permission (on Android 14+, partial access shows only the photos you grant).
 
 ### Stitching and cutting
 
-- Direct vertical or horizontal stitching, with configurable spacing and fill color.
+- Direct vertical or horizontal stitching with configurable spacing and fill color.
 - Original, minimum-alignment, and maximum-alignment scaling modes.
-- Overlay mode that keeps a configurable trailing section from each subsequent image; this is intended for workflows such as combining subtitle screenshots.
-- Drag-and-drop ordering of selected images.
-- 2 x 2 and 3 x 3 grid cutting, as well as 1 x 3 and 1 x 4 panoramic equal-width splitting with batch saving.
+- Overlay mode for keeping a configurable trailing section of each subsequent image (useful for stitching subtitle screenshots).
+- Drag-and-drop reordering of selected images.
+- 2 x 2 and 3 x 3 grid cutting, plus 1 x 3 and 1 x 4 equal-width splitting with batch saving.
 
 ### Display and output
 
-- Adaptive Multi-Form-Factor Layout.
-- Light, dark, and automatic themes.
-- Material You dynamic color on supported Android versions; results depend on the wallpaper information exposed by the operating system.
-- JPEG, PNG, and WebP output. The quality setting applies to JPEG and WebP.
-- Optional multithreaded decoding and scaling. The result depends on image dimensions, device cores, and available memory.
+- Adaptive layout for phones and tablets.
+- Light, dark, and system-default themes.
+- Material You dynamic color on Android 12+.
+- JPEG, PNG, and WebP output (quality setting applies to JPEG and WebP).
+- Optional multithreaded decoding and scaling.
 
 ## Performance
 
-The following results compare sequential and bounded parallel scaling on the same Pixel 9 Pro AVD, Android 15, x86_64, with ART `speed` compilation. They are medians from deterministic synthetic datasets and are intended for before-and-after comparison, not as performance guarantees for physical devices.
+### Multithreaded stitching
+
+Median runtime on fixed synthetic datasets (Pixel 9 Pro AVD, Android 15 x86_64, ART `speed`):
 
 | Scenario | Sequential | Multithreaded | Change |
 | --- | ---: | ---: | ---: |
-| Direct horizontal, 10 medium images, MIN | 78.47 ms | 46.28 ms | -41.0% |
-| Direct vertical, 50 small images, MAX | 83.53 ms | 51.45 ms | -38.4% |
-| Overlay vertical, 10 medium images, MIN | 54.99 ms | 32.47 ms | -41.0% |
+| Direct horizontal (10 × 720×480, min align) | 78.47 ms | 46.28 ms | **-41.0%** |
+| Direct vertical (50 × 320×180, max align) | 83.53 ms | 51.45 ms | **-38.4%** |
+| Overlay vertical (10 × 720×480, min align) | 54.99 ms | 32.47 ms | **-41.0%** |
 
-The current Baseline Profile was measured on two physical devices with eight iterations per case. The mandatory first-launch agreement countdown was completed before measurement and is not included in startup timing.
+### Baseline Profile
 
-| Device | Scenario | No compilation | Baseline Profile | Median change |
-| --- | --- | ---: | ---: | ---: |
-| Xiaomi 25113PN0EC, Android 16 | Cold startup | 203.1 ms | 162.3 ms | -20.0% |
-| Xiaomi 25113PN0EC, Android 16 | Settings flow | 2,079.6 ms | 2,032.3 ms | -2.3% |
-| Samsung SM-T733, Android 14 | Cold startup | 704.2 ms | 678.9 ms | -3.6% |
-| Samsung SM-T733, Android 14 | Settings flow | 3,913.7 ms | 3,782.8 ms | -3.3% |
+Physical device medians (8 iterations per case, excluding the first-launch agreement countdown):
 
-Cold startup improved on both devices, most clearly on the Xiaomi. Settings-flow ranges overlapped substantially, so the small median differences indicate no obvious regression rather than a reliable speedup.
+| Device | Cold startup (Uncompiled → Profile) | Settings flow (Uncompiled → Profile) |
+| --- | ---: | ---: |
+| Xiaomi 25113PN0EC (Android 16) | 203.1 ms → 162.3 ms (**-20.0%**) | 2,079.6 ms → 2,032.3 ms (-2.3%) |
+| Samsung SM-T733 (Android 14) | 704.2 ms → 678.9 ms (**-3.6%**) | 3,913.7 ms → 3,782.8 ms (-3.3%) |
 
-See [Image Processing Performance Baseline](Performance_Baseline.md) for datasets, stage timings, codec measurements, commands, and limitations.
+See [Image Processing Performance Baseline](Performance_Baseline.md) for full datasets, stage timings, and test commands.
 
 ## Technical limits
 
 ### Output dimensions
 
-- JPEG output is validated against a maximum dimension of 65,535 pixels.
-- WebP output is validated against a maximum dimension of 16,383 pixels.
-- PNG is not subject to those encoder-specific limits, but Android Bitmap dimensions and available device memory still apply.
+- JPEG: maximum 65,535 pixels per side.
+- WebP: maximum 16,383 pixels per side.
+- PNG: no format-specific dimension cap, limited only by Android Bitmap limits and available memory.
 
-Changing the output format does not reduce the memory required by decoded source images or the stitching canvas.
+Output format does not affect memory usage during decoding or stitching.
 
 ### Memory
 
-Bitmap processing commonly requires approximately 2-4 bytes per pixel, plus source images, scaled intermediates, previews, and the output bitmap. Peak memory therefore cannot be estimated from the final file size alone.
+Uncompressed bitmaps take roughly 2–4 bytes per pixel in memory (covering source images, scaled copies, previews, and the output canvas), which is much larger than the saved file size.
 
-If processing fails because of memory pressure, first reduce the number or dimensions of the input images and close other memory-intensive applications. The increased memory threshold setting only relaxes Chimera's internal preflight limit; it does not add RAM and can increase the risk of process termination or an out-of-memory failure.
+If stitching fails due to low memory, reduce the number or resolution of input images. The "High Memory Limit" option relaxes Chimera's built-in preflight check, which allows larger outputs but increases the chance of OOM crashes.
 
 ### Photo Picker ordering
 
-The Android Photo Picker may return selected URIs in an order different from the visual selection order. This remains tracked as [a known bug](https://issuetracker.google.com/issues/264215151). Use the embedded picker, SAF, or reorder the images manually.
+Android's Photo Picker may return images out of selection order ([known Android bug](https://issuetracker.google.com/issues/264215151)). Use the Embedded Picker, SAF, or reorder images manually if order matters.
 
 ## Build and verification
 
@@ -159,7 +159,7 @@ Release builds use the debug signing key when no release keystore is configured.
 
 - Components derived from [ImageToolbox](https://github.com/T8RIN/ImageToolbox): Embedded Picker, Fancy Slider, and Image Reorder Carousel.
 - Application icon designed by [Freepik](https://www.freepik.com/icon/animal_13228011).
-- Some existing project screenshots and background assets reference *Bocchi the Rock!*. Those works remain the property of their respective rights holders. Attribution does not imply endorsement of this project.
+- Sample screenshots and background assets feature *Bocchi the Rock!*, whose rights belong to their respective owners.
 
 ## Dependencies
 
