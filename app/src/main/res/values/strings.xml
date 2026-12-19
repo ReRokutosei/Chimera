@@ -238,4 +238,42 @@
     <string name="help_card_content_setting_picker">Auto Clear Selected Images: Removes completed items from the selection list after stitching. It does not delete the source files.
         \n\nStorage Access Framework (SAF): Selects files through the system document provider without broad media-library access.
         \n\nEmbedded Picker: Provides album browsing and search through components derived from ImageToolbox. It requires the applicable media permission, and the initial media index may take time to load. The system Photo Picker can still be used when broad media access is not desired.</string>
+    <!-- Mosaic -->
+    <string name="mosaic_mode">Mosaic</string>
+    <string name="mosaic_tools_title">Tools</string>
+    <string name="mosaic_tool_mosaic">Mosaic</string>
+    <string name="mosaic_tool_blur">Blur</string>
+    <string name="mosaic_tool_low_poly">Low-Poly</string>
+    <string name="mosaic_tool_highlight">Highlight</string>
+    <string name="mosaic_tool_solid">Solid</string>
+    <string name="mosaic_tool_eraser">Eraser</string>
+    <string name="mosaic_shape_rect">Rect</string>
+    <string name="mosaic_shape_brush">Brush</string>
+    <string name="mosaic_block_size">Block size</string>
+    <string name="mosaic_blur_radius">Blur radius</string>
+    <string name="mosaic_low_poly_density">Detail</string>
+    <string name="mosaic_low_poly_full">Full image</string>
+    <string name="mosaic_low_poly_shuffle">Reshuffle</string>
+    <string name="mosaic_highlight_dim">Dim</string>
+    <string name="mosaic_highlight_blur">Blur outside</string>
+    <string name="mosaic_highlight_strength">Strength</string>
+    <string name="mosaic_auto_color">Auto match</string>
+    <string name="mosaic_brush_width">Brush size</string>
+    <string name="mosaic_corner_radius">Corner radius</string>
+    <string name="mosaic_undo">Undo</string>
+    <string name="mosaic_redo">Redo</string>
+    <string name="mosaic_compare">Compare original</string>
+    <string name="mosaic_original_badge">Original</string>
+    <string name="mosaic_more">More</string>
+    <string name="mosaic_change_image">Change image</string>
+    <string name="mosaic_clear_all">Clear all</string>
+    <string name="mosaic_output_override">Output format</string>
+    <string name="mosaic_output_override_desc">Temporarily override output format for this edit. Global settings stay unchanged. Exported images exclude original EXIF metadata.</string>
+    <string name="mosaic_follow_global">Use default</string>
+    <string name="mosaic_pick_image">Pick image</string>
+    <string name="mosaic_share_title">Share mosaic image</string>
+    <string name="mosaic_share_failed_title">Share failed</string>
+    <string name="mosaic_load_failed_title">Load failed</string>
+    <string name="mosaic_load_failed">Failed to load image</string>
+
 </resources>

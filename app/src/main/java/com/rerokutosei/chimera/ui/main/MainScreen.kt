@@ -115,6 +115,7 @@ fun MainScreen(
     val isWorkstationMode = containerWidth >= 840.dp
     val imageSavedMessage = stringResource(R.string.image_saved_to_album)
     val saveFailedMessage = stringResource(R.string.save_failed)
+    val mosaicNavigator = com.rerokutosei.chimera.ui.mosaic.LocalMosaicNavigator.current
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isDataLoaded by viewModel.isDataLoaded.collectAsStateWithLifecycle()
@@ -260,6 +261,7 @@ fun MainScreen(
                     viewModel.setShowSettingsInCanvas(false)
                     if (isCut != uiState.isCutMode) viewModel.toggleCutMode()
                 },
+                onNavigateToMosaic = mosaicNavigator.openEmpty,
                 onNavigateToSettings = {
                     if (isWorkstationMode) {
                         viewModel.setShowSettingsInCanvas(!showSettingsInCanvas)
@@ -877,6 +879,7 @@ fun MainScreen(
                         viewModel.toggleCutMode()
                     }
                 },
+                onNavigateToMosaic = mosaicNavigator.openEmpty,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }

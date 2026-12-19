@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Help
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Settings
@@ -66,6 +67,7 @@ import com.rerokutosei.chimera.utils.common.ToastUtil
 fun AppNavigationRail(
     isCutMode: Boolean,
     onToggleCutMode: (Boolean) -> Unit,
+    onNavigateToMosaic: () -> Unit = {},
     onNavigateToSettings: () -> Unit,
     isSettingsSelected: Boolean = false,
     modifier: Modifier = Modifier
@@ -163,6 +165,13 @@ fun AppNavigationRail(
             },
             icon = { Icon(Icons.Rounded.ContentCut, contentDescription = stringResource(R.string.cut_mode)) },
             label = { Text(stringResource(R.string.cut_mode)) }
+        )
+
+        NavigationRailItem(
+            selected = false,
+            onClick = onNavigateToMosaic,
+            icon = { Icon(Icons.Rounded.BlurOn, contentDescription = stringResource(R.string.mosaic_mode)) },
+            label = { Text(stringResource(R.string.mosaic_mode)) }
         )
 
         Spacer(modifier = Modifier.weight(1f))

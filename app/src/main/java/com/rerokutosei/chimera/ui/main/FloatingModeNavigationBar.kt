@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material3.Icon
@@ -58,6 +59,7 @@ import com.rerokutosei.chimera.R
 fun FloatingModeNavigationBar(
     isCutMode: Boolean,
     onToggleCutMode: (Boolean) -> Unit,
+    onNavigateToMosaic: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -84,6 +86,13 @@ fun FloatingModeNavigationBar(
                 icon = Icons.Rounded.ContentCut,
                 label = stringResource(R.string.cut_mode),
                 onClick = { if (!isCutMode) onToggleCutMode(true) },
+                modifier = Modifier.weight(1f)
+            )
+            ModePillItem(
+                selected = false,
+                icon = Icons.Rounded.BlurOn,
+                label = stringResource(R.string.mosaic_mode),
+                onClick = onNavigateToMosaic,
                 modifier = Modifier.weight(1f)
             )
         }

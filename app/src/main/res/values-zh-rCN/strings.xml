@@ -237,4 +237,42 @@
         \n\n存储访问框架（SAF）：通过系统文档提供程序选择文件，不需要广泛访问媒体库。
         \n\n嵌入式选择器：通过源自 ImageToolbox 的组件提供相册浏览和搜索。该方式需要对应的媒体访问权限，首次建立媒体索引时可能需要等待。如果不希望授予广泛的媒体权限，仍可使用系统 Photo Picker。</string>
 
+    <!-- Mosaic -->
+    <string name="mosaic_mode">打码</string>
+    <string name="mosaic_tools_title">工具</string>
+    <string name="mosaic_tool_mosaic">马赛克</string>
+    <string name="mosaic_tool_blur">模糊</string>
+    <string name="mosaic_tool_low_poly">低多边形</string>
+    <string name="mosaic_tool_highlight">高亮</string>
+    <string name="mosaic_tool_solid">纯色</string>
+    <string name="mosaic_tool_eraser">橡皮擦</string>
+    <string name="mosaic_shape_rect">矩形</string>
+    <string name="mosaic_shape_brush">涂抹</string>
+    <string name="mosaic_block_size">块大小</string>
+    <string name="mosaic_blur_radius">模糊半径</string>
+    <string name="mosaic_low_poly_density">精细度</string>
+    <string name="mosaic_low_poly_full">一键整图</string>
+    <string name="mosaic_low_poly_shuffle">换一组</string>
+    <string name="mosaic_highlight_dim">压暗</string>
+    <string name="mosaic_highlight_blur">区域外模糊</string>
+    <string name="mosaic_highlight_strength">强度</string>
+    <string name="mosaic_auto_color">自动吸色</string>
+    <string name="mosaic_brush_width">画笔粗细</string>
+    <string name="mosaic_corner_radius">圆角</string>
+    <string name="mosaic_undo">撤销</string>
+    <string name="mosaic_redo">重做</string>
+    <string name="mosaic_compare">按住对比原图</string>
+    <string name="mosaic_original_badge">原图</string>
+    <string name="mosaic_more">更多</string>
+    <string name="mosaic_change_image">换图</string>
+    <string name="mosaic_clear_all">清空操作</string>
+    <string name="mosaic_output_override">临时输出格式</string>
+    <string name="mosaic_output_override_desc">仅对本次打码临时生效，不修改全局设置。导出图片默认不包含原图 EXIF 信息。</string>
+    <string name="mosaic_follow_global">跟随默认</string>
+    <string name="mosaic_pick_image">选择图片</string>
+    <string name="mosaic_share_title">分享打码图片</string>
+    <string name="mosaic_share_failed_title">分享失败</string>
+    <string name="mosaic_load_failed_title">加载失败</string>
+    <string name="mosaic_load_failed">图片加载失败</string>
+
 </resources>

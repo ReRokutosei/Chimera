@@ -51,16 +51,35 @@ class ImageSharer(private val context: Context) {
         title: String = context.getString(R.string.share_stitched_image)
     ): Boolean {
         return try {
+            val formatCode = imageSettingsManager.getOutputImageFormatFlow().first()
+            val quality = imageSettingsManager.getOutputImageQualityFlow().first()
+            val options = ImageSaveOptions(
+                format = OutputImageFormat.fromCode(formatCode),
+                quality = quality
+            )
+            shareBitmap(bitmap, options, title)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logManager.error("ImageSharer", "位图分享失败", e)
+            false
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught") // Sharing is a best-effort UI boundary.
+    suspend fun shareBitmap(
+        bitmap: Bitmap,
+        options: ImageSaveOptions,
+        title: String = context.getString(R.string.share_stitched_image)
+    ): Boolean {
+        return try {
             if (bitmap.isRecycled) {
                 logManager.error("ImageSharer", "尝试分享已回收的位图")
                 return false
             }
 
-            // 从DataStore获取设置
-            val formatCode = imageSettingsManager.getOutputImageFormatFlow().first()
-            val quality = imageSettingsManager.getOutputImageQualityFlow().first()
-
-            val format = OutputImageFormat.fromCode(formatCode)
+            val format = options.format
+            val quality = options.quality
             val compressFormat = when (format) {
                 OutputImageFormat.PNG -> Bitmap.CompressFormat.PNG
                 OutputImageFormat.JPEG -> Bitmap.CompressFormat.JPEG
@@ -101,7 +120,12 @@ class ImageSharer(private val context: Context) {
                 addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
 
-            context.startActivity(android.content.Intent.createChooser(shareIntent, title))
+            val chooserIntent = android.content.Intent.createChooser(shareIntent, title).apply {
+                if (context !is android.app.Activity) {
+                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            }
+            context.startActivity(chooserIntent)
             true
         } catch (e: CancellationException) {
             throw e

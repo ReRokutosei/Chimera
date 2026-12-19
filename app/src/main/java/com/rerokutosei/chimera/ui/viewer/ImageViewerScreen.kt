@@ -39,6 +39,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -533,10 +534,26 @@ private fun ActionButtons(
     onShareClick: (PreviewSource) -> Unit,
     onSaveClick: (PreviewSource) -> Unit
 ) {
+    val mosaicNavigator = com.rerokutosei.chimera.ui.mosaic.LocalMosaicNavigator.current
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        FilledTonalButton(
+            onClick = {
+                val bmp = (previewSource as? PreviewSource.FromBitmap)?.bitmap
+                if (bmp != null) mosaicNavigator.openWithBitmap(bmp)
+            },
+            enabled = !isProcessing && previewSource is PreviewSource.FromBitmap
+        ) {
+            Icon(imageVector = Icons.Rounded.BlurOn, contentDescription = null)
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(stringResource(R.string.mosaic_mode))
+        }
+
         Button(
             onClick = { previewSource?.let(onShareClick) },
             colors = ButtonDefaults.buttonColors(
@@ -546,7 +563,7 @@ private fun ActionButtons(
             enabled = !isProcessing && previewSource != null
         ) {
             Icon(imageVector = Icons.Default.Share, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Text(stringResource(R.string.share))
         }
 
@@ -563,7 +580,7 @@ private fun ActionButtons(
             } else {
                 Icon(imageVector = Icons.Default.Save, contentDescription = null)
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Text(if (isSaving) stringResource(R.string.saving) else stringResource(R.string.save))
         }
     }

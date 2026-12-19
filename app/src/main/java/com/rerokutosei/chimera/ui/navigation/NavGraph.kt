@@ -21,6 +21,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -39,6 +40,10 @@ import com.rerokutosei.chimera.ui.main.MainViewModel
 import com.rerokutosei.chimera.ui.main.OverlayMode
 import com.rerokutosei.chimera.ui.main.StitchMode
 import com.rerokutosei.chimera.ui.main.WidthScale
+import com.rerokutosei.chimera.ui.mosaic.LocalMosaicNavigator
+import com.rerokutosei.chimera.ui.mosaic.MosaicNavigator
+import com.rerokutosei.chimera.ui.mosaic.MosaicScreen
+import com.rerokutosei.chimera.ui.mosaic.MosaicViewModel
 import com.rerokutosei.chimera.ui.settings.SettingsScreen
 import com.rerokutosei.chimera.ui.stitch.StitchState
 import com.rerokutosei.chimera.ui.stitch.StitchViewModel
@@ -90,46 +95,61 @@ fun AppNavGraph(
             val mainUiState by mainViewModel.uiState.collectAsStateWithLifecycle()
 
             val context = LocalContext.current
-            MainScreen(
-                viewModel = mainViewModel,
-                onNavigateToStitch = {
-                    val imageUris = mainUiState.selectedImages.map { it.uri }
-                    mainViewModel.setPendingStitchUris(imageUris)
+            val mosaicNavigator = remember(mainViewModel, navController) {
+                MosaicNavigator(
+                    openEmpty = {
+                        mainViewModel.setPendingMosaicBitmap(null)
+                        navController.navigate(Route.Mosaic)
+                    },
+                    openWithBitmap = { bitmap ->
+                        mainViewModel.setPendingMosaicBitmap(bitmap)
+                        navController.navigate(Route.Mosaic)
+                    }
+                )
+            }
 
-                    val widthScale = when (mainUiState.widthScale) {
-                        WidthScale.MAX_WIDTH -> "MAX_WIDTH"
-                        WidthScale.MIN_WIDTH -> "MIN_WIDTH"
-                        else -> "NONE"
-                    }
-                    val stitchMode = when (mainUiState.stitchMode) {
-                        StitchMode.DIRECT_HORIZONTAL -> "DIRECT_HORIZONTAL"
-                        StitchMode.DIRECT_VERTICAL -> "DIRECT_VERTICAL"
-                    }
-                    navController.navigate(
-                        Route.ImageViewer(
-                            widthScale = widthScale,
-                            stitchMode = stitchMode,
-                            imageSpacing = mainUiState.imageSpacing.toString(),
-                            triggerStitch = "true"
+            CompositionLocalProvider(LocalMosaicNavigator provides mosaicNavigator) {
+                MainScreen(
+                    viewModel = mainViewModel,
+                    onNavigateToStitch = {
+                        val imageUris = mainUiState.selectedImages.map { it.uri }
+                        mainViewModel.setPendingStitchUris(imageUris)
+
+                        val widthScale = when (mainUiState.widthScale) {
+                            WidthScale.MAX_WIDTH -> "MAX_WIDTH"
+                            WidthScale.MIN_WIDTH -> "MIN_WIDTH"
+                            else -> "NONE"
+                        }
+                        val stitchMode = when (mainUiState.stitchMode) {
+                            StitchMode.DIRECT_HORIZONTAL -> "DIRECT_HORIZONTAL"
+                            StitchMode.DIRECT_VERTICAL -> "DIRECT_VERTICAL"
+                        }
+                        navController.navigate(
+                            Route.ImageViewer(
+                                widthScale = widthScale,
+                                stitchMode = stitchMode,
+                                imageSpacing = mainUiState.imageSpacing.toString(),
+                                triggerStitch = "true"
+                            )
                         )
-                    )
-                },
-                onNavigateToCut = {
-                    val imageUris = mainUiState.selectedImages.map { it.uri }
-                    mainViewModel.setPendingStitchUris(imageUris)
-                    navController.navigate(
-                        Route.ImageViewer(
-                            isCutMode = "true",
-                            cutGrid = mainUiState.cutPreset.id
-                        )
-                    ) {
-                        popUpTo(Route.Main) { inclusive = false }
+                    },
+                    onNavigateToCut = {
+                        val imageUris = mainUiState.selectedImages.map { it.uri }
+                        mainViewModel.setPendingStitchUris(imageUris)
+                        navController.navigate(
+                            Route.ImageViewer(
+                                isCutMode = "true",
+                                cutGrid = mainUiState.cutPreset.id
+                            )
+                        ) {
+                            popUpTo(Route.Main) { inclusive = false }
+                        }
+                    },
+                    onNavigateToSettings = {
+                        navController.navigate(Route.Settings)
                     }
-                },
-                onNavigateToSettings = {
-                    navController.navigate(Route.Settings)
-                }
-            )
+                )
+            }
         }
 
         composable<Route.Settings> { backStackEntry ->
@@ -278,10 +298,46 @@ fun AppNavGraph(
                 }
             }
 
-            ImageViewerScreen(
-                viewModel = imageViewerViewModel,
-                stitchState = stitchUiState.stitchState,
-                onBackClick = { navController.popBackStack() },
+            val mosaicNavigator = remember(mainViewModel, navController) {
+                MosaicNavigator(
+                    openEmpty = {
+                        mainViewModel.setPendingMosaicBitmap(null)
+                        navController.navigate(Route.Mosaic)
+                    },
+                    openWithBitmap = { bitmap ->
+                        mainViewModel.setPendingMosaicBitmap(bitmap)
+                        navController.navigate(Route.Mosaic)
+                    }
+                )
+            }
+
+            CompositionLocalProvider(LocalMosaicNavigator provides mosaicNavigator) {
+                ImageViewerScreen(
+                    viewModel = imageViewerViewModel,
+                    stitchState = stitchUiState.stitchState,
+                    onBackClick = { navController.popBackStack() },
+                )
+            }
+        }
+
+        composable<Route.Mosaic> { backStackEntry ->
+            val mainViewModel: MainViewModel = viewModel(
+                viewModelStoreOwner = remember(backStackEntry) {
+                    navController.getBackStackEntry(Route.Main)
+                }
+            )
+            val mosaicViewModel: MosaicViewModel = viewModel()
+
+            LaunchedEffect(Unit) {
+                val borrowed = mainViewModel.consumePendingMosaicBitmap()
+                if (borrowed != null && !borrowed.isRecycled) {
+                    mosaicViewModel.loadFromBorrowedBitmap(borrowed)
+                }
+            }
+
+            MosaicScreen(
+                viewModel = mosaicViewModel,
+                onBackClick = { navController.popBackStack() }
             )
         }
     }

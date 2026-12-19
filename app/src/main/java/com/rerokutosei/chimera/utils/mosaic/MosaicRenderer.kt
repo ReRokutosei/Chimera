@@ -1,0 +1,564 @@
+/*
+ * Chimera is an image stitching tool
+ * Copyright (c) 2025 ReRokutosei
+ *
+ * Licensed under the GNU General Public License v3.0 (the "License");
+ * you may redistribute and/or modify this program under the terms of the GNU
+ * General Public License as published by the Free Software Foundation, version 3 of the License.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.en.html>.
+ */
+
+package com.rerokutosei.chimera.utils.mosaic
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
+import android.graphics.RectF
+import com.rerokutosei.chimera.data.model.HighlightMode
+import com.rerokutosei.chimera.data.model.MosaicEffect
+import com.rerokutosei.chimera.data.model.MosaicOperation
+import com.rerokutosei.chimera.data.model.NormalizedPoint
+import com.rerokutosei.chimera.data.model.NormalizedRect
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * Renders a non-destructive [MosaicOperation] stack onto a source [Bitmap].
+ * All normalized coordinates and reference-scaled parameters produce visually
+ * consistent output between the interactive preview and full-resolution export.
+ */
+class MosaicRenderer {
+
+    private companion object {
+        const val REFERENCE_DIMENSION = 1080f
+        const val MAX_LOW_POLY_WORKING_DIM = 900
+        const val MAX_BLUR_WORKING_DIM = 1440
+        const val MIN_LOW_POLY_REGION_PX = 24
+        const val DEFAULT_HIGHLIGHT_BLUR_RATIO = 28
+    }
+
+    /**
+     * Renders [operations] on top of [source], returning a newly allocated ARGB_8888 [Bitmap].
+     * Caller owns the returned bitmap and is responsible for recycling it.
+     *
+     * When [previewCache] is provided, expensive per-layer bitmaps (e.g. Low-Poly or blur layers)
+     * are cached across renders for smooth interactive drawing.
+     */
+    fun render(
+        source: Bitmap,
+        operations: List<MosaicOperation>,
+        previewCache: MosaicRenderCache? = null
+    ): Bitmap {
+        val width = source.width
+        val height = source.height
+        val output = source.copy(Bitmap.Config.ARGB_8888, true)
+            ?: Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        if (operations.isEmpty()) return output
+
+        val canvas = Canvas(output)
+        val scaleFactor = min(width, height) / REFERENCE_DIMENSION
+
+        val hasBrushOps = operations.any { it is MosaicOperation.BrushOp }
+        val brushLayer = if (hasBrushOps) {
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        } else {
+            null
+        }
+        val brushCanvas = brushLayer?.let { Canvas(it) }
+
+        try {
+            for (op in operations) {
+                when (op) {
+                    is MosaicOperation.FullLowPolyOp -> {
+                        val poly = getOrBuildLowPolyBitmap(
+                            source = source,
+                            pointCount = op.pointCount,
+                            seed = op.seed,
+                            cacheKey = "full_${op.pointCount}_${op.seed}",
+                            cache = previewCache
+                        )
+                        canvas.drawBitmap(poly, null, Rect(0, 0, width, height), null)
+                        if (previewCache == null) poly.recycle()
+                    }
+
+                    is MosaicOperation.RectOp -> {
+                        drawRectOp(canvas, source, op, width, height, scaleFactor, previewCache)
+                    }
+
+                    is MosaicOperation.BrushOp -> {
+                        if (brushCanvas != null) {
+                            drawBrushOp(brushCanvas, source, op, width, height, scaleFactor, previewCache)
+                        }
+                    }
+
+                    is MosaicOperation.EraseBrushOp -> {
+                        if (brushCanvas != null) {
+                            eraseBrushOp(brushCanvas, op, width, height)
+                        }
+                    }
+                }
+            }
+
+            if (brushLayer != null) {
+                canvas.drawBitmap(brushLayer, 0f, 0f, null)
+            }
+        } finally {
+            brushLayer?.recycle()
+        }
+
+        return output
+    }
+
+    /**
+     * Samples the median border color around [rect] from [source] for smart background-matching
+     * solid coverage.
+     */
+    fun sampleBorderColor(source: Bitmap, rect: NormalizedRect): Int {
+        val norm = rect.normalized()
+        val w = source.width
+        val h = source.height
+        val l = (norm.left * w).roundToInt().coerceIn(0, w - 1)
+        val t = (norm.top * h).roundToInt().coerceIn(0, h - 1)
+        val r = (norm.right * w).roundToInt().coerceIn(l, w - 1)
+        val b = (norm.bottom * h).roundToInt().coerceIn(t, h - 1)
+
+        // Downsample large bitmaps when sampling just border colors to keep it instantaneous.
+        val sampleScale = max(1, max(w, h) / 640)
+        val sw = max(1, w / sampleScale)
+        val sh = max(1, h / sampleScale)
+        val working = if (sampleScale > 1) {
+            Bitmap.createScaledBitmap(source, sw, sh, false)
+        } else {
+            source
+        }
+        return try {
+            val pixels = IntArray(sw * sh)
+            working.getPixels(pixels, 0, sw, 0, 0, sw, sh)
+            MosaicAlgorithms.sampleBorderColorArgb(
+                pixels = pixels,
+                width = sw,
+                height = sh,
+                left = l / sampleScale,
+                top = t / sampleScale,
+                right = r / sampleScale,
+                bottom = b / sampleScale
+            )
+        } finally {
+            if (working !== source) working.recycle()
+        }
+    }
+
+    private fun drawRectOp(
+        canvas: Canvas,
+        source: Bitmap,
+        op: MosaicOperation.RectOp,
+        width: Int,
+        height: Int,
+        scaleFactor: Float,
+        cache: MosaicRenderCache?
+    ) {
+        val norm = op.rect.normalized()
+        if (!norm.isValid(minSize = 0.002f)) return
+
+        val rectF = RectF(
+            norm.left * width,
+            norm.top * height,
+            norm.right * width,
+            norm.bottom * height
+        )
+        val cornerPx = min(rectF.width(), rectF.height()) * op.cornerRadiusRatio.coerceIn(0f, 0.45f)
+        val clipPath = Path().apply {
+            addRoundRect(rectF, cornerPx, cornerPx, Path.Direction.CW)
+        }
+
+        if (op.effect == MosaicEffect.HIGHLIGHT) {
+            drawRectHighlight(canvas, source, clipPath, op, width, height, scaleFactor, cache)
+            return
+        }
+
+        if (op.effect == MosaicEffect.SOLID) {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                color = op.solidColorArgb
+            }
+            canvas.drawRoundRect(rectF, cornerPx, cornerPx, paint)
+            return
+        }
+
+        val effectBitmap = getOrBuildEffectBitmap(
+            source = source,
+            effect = op.effect,
+            intensity = op.intensity,
+            scaleFactor = scaleFactor,
+            seed = op.seed,
+            cacheKey = "${op.effect.name}_${op.intensity}_${op.seed}",
+            cache = cache
+        ) ?: return
+
+        canvas.save()
+        canvas.clipPath(clipPath)
+        canvas.drawBitmap(effectBitmap, null, Rect(0, 0, width, height), null)
+        canvas.restore()
+
+        if (cache == null) {
+            effectBitmap.recycle()
+        }
+    }
+
+    private fun drawRectHighlight(
+        canvas: Canvas,
+        source: Bitmap,
+        cutoutPath: Path,
+        op: MosaicOperation.RectOp,
+        width: Int,
+        height: Int,
+        scaleFactor: Float,
+        cache: MosaicRenderCache?
+    ) {
+        val saved = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
+        when (op.highlightMode) {
+            HighlightMode.DIM -> {
+                canvas.drawColor(Color.argb(op.intensity.coerceIn(0, 255), 0, 0, 0))
+            }
+
+            HighlightMode.BLUR -> {
+                val radius = max(DEFAULT_HIGHLIGHT_BLUR_RATIO, op.intensity / 4)
+                val blurred = getOrBuildBlurBitmap(
+                    source = source,
+                    radiusPx = (radius * scaleFactor).roundToInt().coerceAtLeast(3),
+                    cacheKey = "hl_blur_$radius",
+                    cache = cache
+                )
+                canvas.drawBitmap(blurred, null, Rect(0, 0, width, height), null)
+                if (cache == null) blurred.recycle()
+            }
+        }
+        val clearPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+        }
+        canvas.drawPath(cutoutPath, clearPaint)
+        canvas.restoreToCount(saved)
+    }
+
+    private fun drawBrushOp(
+        brushCanvas: Canvas,
+        source: Bitmap,
+        op: MosaicOperation.BrushOp,
+        width: Int,
+        height: Int,
+        scaleFactor: Float,
+        cache: MosaicRenderCache?
+    ) {
+        if (op.points.isEmpty()) return
+        val strokePx = (min(width, height) * op.brushWidthRatio).coerceAtLeast(6f)
+        val path = buildStrokePath(op.points, width, height)
+        val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = strokePx
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            color = Color.WHITE
+        }
+
+        if (op.effect == MosaicEffect.SOLID) {
+            maskPaint.color = op.solidColorArgb
+            brushCanvas.drawPath(path, maskPaint)
+            return
+        }
+
+        if (op.effect == MosaicEffect.HIGHLIGHT) {
+            drawBrushHighlight(brushCanvas, source, path, strokePx, op, width, height, scaleFactor, cache)
+            return
+        }
+
+        val effectBitmap = getOrBuildEffectBitmap(
+            source = source,
+            effect = op.effect,
+            intensity = op.intensity,
+            scaleFactor = scaleFactor,
+            seed = op.seed,
+            cacheKey = "${op.effect.name}_${op.intensity}_${op.seed}",
+            cache = cache
+        ) ?: return
+
+        val saved = brushCanvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
+        brushCanvas.drawPath(path, maskPaint)
+        val srcInPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        }
+        brushCanvas.drawBitmap(effectBitmap, null, Rect(0, 0, width, height), srcInPaint)
+        brushCanvas.restoreToCount(saved)
+
+        if (cache == null) {
+            effectBitmap.recycle()
+        }
+    }
+
+    private fun drawBrushHighlight(
+        brushCanvas: Canvas,
+        source: Bitmap,
+        path: Path,
+        strokePx: Float,
+        op: MosaicOperation.BrushOp,
+        width: Int,
+        height: Int,
+        scaleFactor: Float,
+        cache: MosaicRenderCache?
+    ) {
+        val saved = brushCanvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
+        when (op.highlightMode) {
+            HighlightMode.DIM -> {
+                brushCanvas.drawColor(Color.argb(op.intensity.coerceIn(0, 255), 0, 0, 0))
+            }
+
+            HighlightMode.BLUR -> {
+                val radius = max(DEFAULT_HIGHLIGHT_BLUR_RATIO, op.intensity / 4)
+                val blurred = getOrBuildBlurBitmap(
+                    source = source,
+                    radiusPx = (radius * scaleFactor).roundToInt().coerceAtLeast(3),
+                    cacheKey = "hl_blur_$radius",
+                    cache = cache
+                )
+                brushCanvas.drawBitmap(blurred, null, Rect(0, 0, width, height), null)
+                if (cache == null) blurred.recycle()
+            }
+        }
+        val clearPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = strokePx
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+        }
+        brushCanvas.drawPath(path, clearPaint)
+        brushCanvas.restoreToCount(saved)
+    }
+
+    private fun eraseBrushOp(
+        brushCanvas: Canvas,
+        op: MosaicOperation.EraseBrushOp,
+        width: Int,
+        height: Int
+    ) {
+        if (op.points.isEmpty()) return
+        val strokePx = (min(width, height) * op.brushWidthRatio).coerceAtLeast(6f)
+        val path = buildStrokePath(op.points, width, height)
+        val erasePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = strokePx
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+        }
+        brushCanvas.drawPath(path, erasePaint)
+    }
+
+    private fun buildStrokePath(
+        points: List<NormalizedPoint>,
+        width: Int,
+        height: Int
+    ): Path {
+        val path = Path()
+        val first = points.first()
+        val fx = first.x * width
+        val fy = first.y * height
+        if (points.size == 1) {
+            path.moveTo(fx, fy)
+            path.lineTo(fx + 0.1f, fy + 0.1f)
+            return path
+        }
+        path.moveTo(fx, fy)
+        for (i in 1 until points.size) {
+            val prev = points[i - 1]
+            val curr = points[i]
+            val midX = (prev.x + curr.x) * 0.5f * width
+            val midY = (prev.y + curr.y) * 0.5f * height
+            path.quadTo(prev.x * width, prev.y * height, midX, midY)
+        }
+        val last = points.last()
+        path.lineTo(last.x * width, last.y * height)
+        return path
+    }
+
+    private fun getOrBuildEffectBitmap(
+        source: Bitmap,
+        effect: MosaicEffect,
+        intensity: Int,
+        scaleFactor: Float,
+        seed: Int,
+        cacheKey: String,
+        cache: MosaicRenderCache?
+    ): Bitmap? = when (effect) {
+        MosaicEffect.MOSAIC -> {
+            val blockPx = (intensity * scaleFactor).roundToInt().coerceAtLeast(3)
+            getOrBuildMosaicBitmap(source, blockPx, cacheKey, cache)
+        }
+
+        MosaicEffect.BLUR -> {
+            val radiusPx = (intensity * scaleFactor).roundToInt().coerceAtLeast(2)
+            getOrBuildBlurBitmap(source, radiusPx, cacheKey, cache)
+        }
+
+        MosaicEffect.LOW_POLY -> {
+            getOrBuildLowPolyBitmap(source, intensity, seed, cacheKey, cache)
+        }
+
+        MosaicEffect.HIGHLIGHT, MosaicEffect.SOLID -> null
+    }
+
+    private fun getOrBuildMosaicBitmap(
+        source: Bitmap,
+        blockPx: Int,
+        cacheKey: String,
+        cache: MosaicRenderCache?
+    ): Bitmap {
+        cache?.get(cacheKey)?.let { return it }
+        val w = source.width
+        val h = source.height
+        val pixels = IntArray(w * h)
+        source.getPixels(pixels, 0, w, 0, 0, w, h)
+        MosaicAlgorithms.applyPixelMosaic(pixels, w, h, blockPx)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        bitmap.setPixels(pixels, 0, w, 0, 0, w, h)
+        cache?.put(cacheKey, bitmap)
+        return bitmap
+    }
+
+    private fun getOrBuildBlurBitmap(
+        source: Bitmap,
+        radiusPx: Int,
+        cacheKey: String,
+        cache: MosaicRenderCache?
+    ): Bitmap {
+        cache?.get(cacheKey)?.let { return it }
+        val w = source.width
+        val h = source.height
+        val maxDim = max(w, h)
+        val downscale = if (maxDim > MAX_BLUR_WORKING_DIM) {
+            maxDim.toFloat() / MAX_BLUR_WORKING_DIM
+        } else {
+            1f
+        }
+        val bw = max(1, (w / downscale).roundToInt())
+        val bh = max(1, (h / downscale).roundToInt())
+        val scaledRadius = max(1, (radiusPx / downscale).roundToInt()).coerceAtMost(120)
+
+        val working = if (bw != w || bh != h) {
+            Bitmap.createScaledBitmap(source, bw, bh, true)
+        } else {
+            source.copy(Bitmap.Config.ARGB_8888, true)
+        }
+        val pixels = IntArray(bw * bh)
+        working.getPixels(pixels, 0, bw, 0, 0, bw, bh)
+        MosaicAlgorithms.stackBlur(pixels, bw, bh, scaledRadius)
+        working.setPixels(pixels, 0, bw, 0, 0, bw, bh)
+        cache?.put(cacheKey, working)
+        return working
+    }
+
+    private fun getOrBuildLowPolyBitmap(
+        source: Bitmap,
+        pointCount: Int,
+        seed: Int,
+        cacheKey: String,
+        cache: MosaicRenderCache?
+    ): Bitmap {
+        cache?.get(cacheKey)?.let { return it }
+        val w = source.width
+        val h = source.height
+        val maxDim = max(w, h)
+        val workingScale = if (maxDim > MAX_LOW_POLY_WORKING_DIM) {
+            MAX_LOW_POLY_WORKING_DIM.toFloat() / maxDim
+        } else {
+            1f
+        }
+        val sw = max(MIN_LOW_POLY_REGION_PX, (w * workingScale).roundToInt())
+        val sh = max(MIN_LOW_POLY_REGION_PX, (h * workingScale).roundToInt())
+
+        val sampled = if (sw != w || sh != h) {
+            Bitmap.createScaledBitmap(source, sw, sh, true)
+        } else {
+            source
+        }
+        val triangles = try {
+            val pixels = IntArray(sw * sh)
+            sampled.getPixels(pixels, 0, sw, 0, 0, sw, sh)
+            MosaicAlgorithms.generateLowPolyTriangles(pixels, sw, sh, pointCount, seed)
+        } finally {
+            if (sampled !== source) sampled.recycle()
+        }
+
+        // Render triangles directly at output size (or reasonable cap for cache).
+        val targetW = w
+        val targetH = h
+        val scaleX = targetW.toFloat() / sw
+        val scaleY = targetH.toFloat() / sh
+        val output = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL_AND_STROKE
+            strokeWidth = 1f
+        }
+        val path = Path()
+        for (tri in triangles) {
+            path.reset()
+            path.moveTo(tri.x1 * scaleX, tri.y1 * scaleY)
+            path.lineTo(tri.x2 * scaleX, tri.y2 * scaleY)
+            path.lineTo(tri.x3 * scaleX, tri.y3 * scaleY)
+            path.close()
+            paint.color = tri.colorArgb
+            canvas.drawPath(path, paint)
+        }
+        cache?.put(cacheKey, output)
+        return output
+    }
+}
+
+/**
+ * Bounded LRU bitmap cache used during interactive Mosaic preview rendering.
+ * Call [clear] whenever the source image changes or the ViewModel is cleared.
+ */
+class MosaicRenderCache(private val maxEntries: Int = 8) {
+    private val entries = object : LinkedHashMap<String, Bitmap>(maxEntries, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?): Boolean {
+            if (size > maxEntries && eldest != null) {
+                val bmp = eldest.value
+                if (!bmp.isRecycled) bmp.recycle()
+                return true
+            }
+            return false
+        }
+    }
+
+    @Synchronized
+    fun get(key: String): Bitmap? = entries[key]?.takeIf { !it.isRecycled }
+
+    @Synchronized
+    fun put(key: String, bitmap: Bitmap) {
+        val old = entries.put(key, bitmap)
+        if (old != null && old !== bitmap && !old.isRecycled) {
+            old.recycle()
+        }
+    }
+
+    @Synchronized
+    fun clear() {
+        entries.values.forEach { bmp ->
+            if (!bmp.isRecycled) bmp.recycle()
+        }
+        entries.clear()
+    }
+}

@@ -59,6 +59,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
     private val _pendingStitchUris = MutableStateFlow<List<Uri>>(emptyList())
     val pendingStitchUris: StateFlow<List<Uri>> = _pendingStitchUris.asStateFlow()
+    private val _pendingMosaicBitmap = MutableStateFlow<android.graphics.Bitmap?>(null)
+    val pendingMosaicBitmap: StateFlow<android.graphics.Bitmap?> = _pendingMosaicBitmap.asStateFlow()
     private val _isDataLoaded = MutableStateFlow(false)
     val isDataLoaded: StateFlow<Boolean> = _isDataLoaded.asStateFlow()
     private val _resolutionValidationState =
@@ -177,6 +179,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setPendingStitchUris(uris: List<Uri>) {
         _pendingStitchUris.value = uris
+    }
+
+    /**
+     * Stores a borrowed reference to a stitched bitmap while navigating to the Mosaic screen.
+     * Caller keeps ownership and must not recycle the bitmap while Mosaic is open.
+     */
+    fun setPendingMosaicBitmap(bitmap: android.graphics.Bitmap?) {
+        _pendingMosaicBitmap.value = bitmap
+    }
+
+    fun consumePendingMosaicBitmap(): android.graphics.Bitmap? {
+        val bmp = _pendingMosaicBitmap.value
+        _pendingMosaicBitmap.value = null
+        return bmp
     }
 
 

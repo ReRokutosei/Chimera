@@ -34,4 +34,6 @@ sealed class Route {
         val isCutMode: String = "",
         val cutGrid: String = ""
     ) : Route()
+    @Serializable
+    data object Mosaic : Route()
 }
