@@ -21,6 +21,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -32,8 +33,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -41,16 +46,24 @@ import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DividerDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +72,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -75,18 +89,131 @@ import com.rerokutosei.chimera.utils.common.ToastUtil
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OcrModelSettingsSection(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val manager = remember { OcrModelManager.getInstance(context) }
     val models by manager.modelsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val settings by manager.settingsFlow.collectAsStateWithLifecycle(initialValue = OcrSettings())
+    var showSheet by remember { mutableStateOf(false) }
 
+    val activeModel = remember(models, settings.activeModelId) {
+        models.firstOrNull { it.id == settings.activeModelId } ?: models.firstOrNull()
+    }
+    val statusText = if (activeModel != null) {
+        stringResource(R.string.ocr_status_active, activeModel.name)
+    } else {
+        stringResource(R.string.ocr_status_none)
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showSheet = true },
+            leadingContent = {
+                Icon(
+                    imageVector = Icons.Rounded.DocumentScanner,
+                    contentDescription = null
+                )
+            },
+            supportingContent = {
+                Text(
+                    text = "${stringResource(R.string.ocr_settings_subtitle)}\n$statusText",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            trailingContent = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null
+                )
+            }
+        ) {
+            Text(
+                text = stringResource(R.string.ocr_settings_section),
+                style = MaterialTheme.typography.bodyLarge
+            )
+        }
+
+        HorizontalDivider(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            thickness = DividerDefaults.Thickness,
+            color = DividerDefaults.color.copy(alpha = 0.5f)
+        )
+    }
+
+    if (showSheet) {
+        OcrModelSettingsSheet(
+            manager = manager,
+            models = models,
+            settings = settings,
+            onDismiss = { showSheet = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OcrModelSettingsSheet(
+    manager: OcrModelManager,
+    models: List<OcrModelInfo>,
+    settings: OcrSettings,
+    onDismiss: () -> Unit
+) {
+    val bottomSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = bottomSheetState
+    ) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.ocr_settings_section)) },
+                    navigationIcon = {
+                        IconButton(onClick = onDismiss) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.back)
+                            )
+                        }
+                    }
+                )
+            }
+        ) { paddingValues ->
+            OcrModelSettingsContent(
+                manager = manager,
+                models = models,
+                settings = settings,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(paddingValues)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .verticalScroll(rememberScrollState())
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OcrModelSettingsContent(
+    manager: OcrModelManager,
+    models: List<OcrModelInfo>,
+    settings: OcrSettings,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var isImporting by remember { mutableStateOf(false) }
+
     val importOkText = stringResource(R.string.ocr_import_success)
     val importMissingDetText = stringResource(R.string.ocr_import_missing_det)
     val importInvalidText = stringResource(R.string.ocr_import_invalid)
@@ -108,22 +235,14 @@ fun OcrModelSettingsSection(
         }
     }
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.DocumentScanner,
-                contentDescription = null,
-                modifier = Modifier.padding(end = 8.dp)
-            )
-            Text(
-                text = stringResource(R.string.ocr_settings_section),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-            )
-        }
+    Column(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.ocr_settings_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -154,7 +273,7 @@ fun OcrModelSettingsSection(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         if (models.isEmpty()) {
             Text(
@@ -176,59 +295,62 @@ fun OcrModelSettingsSection(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = stringResource(R.string.ocr_sensitive_rules),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            OcrSensitiveCategory.entries.forEach { category ->
-                val selected = category in settings.enabledCategories
-                FilterChip(
-                    selected = selected,
-                    onClick = {
-                        val updated = if (selected) {
-                            settings.enabledCategories - category
-                        } else {
-                            settings.enabledCategories + category
-                        }
-                        scope.launch {
-                            manager.updateSensitiveSettings(updated, settings.customKeywords)
-                        }
-                    },
-                    label = { Text(stringResource(categoryLabelRes(category))) }
-                )
+        Spacer(modifier = Modifier.height(16.dp))
+        OcrSensitiveRulesEditor(
+            settings = settings,
+            onUpdate = { updatedCategories, keywords ->
+                scope.launch {
+                    manager.updateSensitiveSettings(updatedCategories, keywords)
+                }
             }
-        }
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+}
 
-        if (OcrSensitiveCategory.CUSTOM_KEYWORD in settings.enabledCategories) {
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedTextField(
-                value = settings.customKeywords,
-                onValueChange = { kw ->
-                    scope.launch {
-                        manager.updateSensitiveSettings(settings.enabledCategories, kw)
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OcrSensitiveRulesEditor(
+    settings: OcrSettings,
+    onUpdate: (Set<OcrSensitiveCategory>, String) -> Unit
+) {
+    Text(
+        text = stringResource(R.string.ocr_sensitive_rules),
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.Medium
+    )
+    Spacer(modifier = Modifier.height(6.dp))
+
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        OcrSensitiveCategory.entries.forEach { category ->
+            val selected = category in settings.enabledCategories
+            FilterChip(
+                selected = selected,
+                onClick = {
+                    val updated = if (selected) {
+                        settings.enabledCategories - category
+                    } else {
+                        settings.enabledCategories + category
                     }
+                    onUpdate(updated, settings.customKeywords)
                 },
-                label = { Text(stringResource(R.string.ocr_custom_keywords_label)) },
-                placeholder = { Text(stringResource(R.string.ocr_custom_keywords_hint)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                label = { Text(stringResource(categoryLabelRes(category))) }
             )
         }
+    }
 
-        HorizontalDivider(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp),
-            thickness = DividerDefaults.Thickness,
-            color = DividerDefaults.color.copy(alpha = 0.5f)
+    if (OcrSensitiveCategory.CUSTOM_KEYWORD in settings.enabledCategories) {
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedTextField(
+            value = settings.customKeywords,
+            onValueChange = { kw -> onUpdate(settings.enabledCategories, kw) },
+            label = { Text(stringResource(R.string.ocr_custom_keywords_label)) },
+            placeholder = { Text(stringResource(R.string.ocr_custom_keywords_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }

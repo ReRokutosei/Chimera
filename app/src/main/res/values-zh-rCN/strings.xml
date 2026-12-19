@@ -277,6 +277,9 @@
     <string name="ocr_settings_section">OCR 模型</string>
     <string name="ocr_button">OCR 智能打码</string>
     <string name="ocr_import_zip">导入 ZIP</string>
+    <string name="ocr_settings_subtitle">用于打码页离线识别并自动遮挡敏感文字</string>
+    <string name="ocr_status_none">当前：未导入</string>
+    <string name="ocr_status_active">当前：%1$s</string>
     <string name="ocr_download_models">获取模型</string>
     <string name="ocr_import_success">OCR 模型已导入</string>
     <string name="ocr_import_missing_det">压缩包内缺少 *det*.onnx 检测模型</string>

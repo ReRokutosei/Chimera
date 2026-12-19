@@ -277,6 +277,9 @@
     <!-- OCR Smart Censor -->
     <string name="ocr_settings_section">OCR Model</string>
     <string name="ocr_button">OCR smart censor</string>
+    <string name="ocr_settings_subtitle">Offline text recognition for auto-censoring in Mosaic</string>
+    <string name="ocr_status_none">Current: Not imported</string>
+    <string name="ocr_status_active">Current: %1$s</string>
     <string name="ocr_import_zip">Import ZIP</string>
     <string name="ocr_download_models">Get models</string>
     <string name="ocr_import_success">OCR model imported</string>
