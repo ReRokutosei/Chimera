@@ -358,30 +358,20 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(message = null) }
     }
 
-    fun commitRectOperation(rect: NormalizedRect) {
-        val norm = rect.normalized()
-        if (!norm.isValid()) return
+    fun commitRectOperations(rects: List<NormalizedRect>, autoSelectSingle: Boolean = false) {
+        if (rects.isEmpty()) return
         val state = _uiState.value
-        val settings = state.toolSettings
-        val effect = settings.tool.toEffectOrNull() ?: return
-        val preview = state.previewSourceBitmap ?: return
-
-        val solidColor = if (effect == MosaicEffect.SOLID && settings.autoSampleColor) {
-            renderer.sampleBorderColor(preview, norm)
-        } else {
-            settings.solidColorArgb
+        val newOps = rects.mapNotNull { rect ->
+            val norm = rect.normalized()
+            if (norm.isValid()) {
+                MosaicOperationSync.createRectOp(norm, state.toolSettings, state.previewSourceBitmap, renderer)
+            } else {
+                null
+            }
         }
-
-        val op = MosaicOperation.RectOp(
-            effect = effect,
-            rect = norm,
-            intensity = settings.currentIntensity(),
-            cornerRadiusRatio = settings.cornerRadiusRatio,
-            highlightMode = settings.highlightMode,
-            solidColorArgb = solidColor,
-            seed = settings.lowPolySeed
-        )
-        commitOperations(_uiState.value.operations + op, selectedOpId = op.id)
+        if (newOps.isEmpty()) return
+        val selectedId = if (autoSelectSingle && newOps.size == 1) newOps.first().id else null
+        commitOperations(state.operations + newOps, selectedOpId = selectedId)
     }
 
     fun commitBrushOperation(points: List<NormalizedPoint>) {

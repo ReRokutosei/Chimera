@@ -54,6 +54,8 @@ fun SettingsScreen(
 
         OtherSettingsSection(uiState, viewModel)
 
+        OcrModelSettingsSection()
+
         AboutSection()
     }
 }

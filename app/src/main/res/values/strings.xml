@@ -277,4 +277,40 @@
     <string name="mosaic_load_failed_title">Load failed</string>
     <string name="mosaic_load_failed">Failed to load image</string>
 
+    <!-- OCR Smart Censor -->
+    <string name="ocr_settings_section">OCR Model</string>
+    <string name="ocr_button">OCR smart censor</string>
+    <string name="ocr_import_zip">Import ZIP</string>
+    <string name="ocr_download_models">Get models</string>
+    <string name="ocr_import_success">OCR model imported</string>
+    <string name="ocr_import_missing_det">Archive must contain a *det*.onnx model</string>
+    <string name="ocr_import_invalid">Invalid or unsupported model archive</string>
+    <string name="ocr_no_model_hint">No OCR model imported. Download a PP-OCR zip from eSearch-OCR releases and import it here.</string>
+    <string name="ocr_no_model_title">No OCR model yet</string>
+    <string name="ocr_no_model_dialog_desc">Chimera keeps models outside the APK. Download a PP-OCR zip (e.g. ppocr_v6_small.zip) and import it locally.</string>
+    <string name="ocr_mode_det_rec">Det + Rec</string>
+    <string name="ocr_mode_det_only">Det only</string>
+    <string name="ocr_delete_model">Delete model</string>
+    <string name="ocr_sensitive_rules">Auto-select rules</string>
+    <string name="ocr_cat_phone">Phone</string>
+    <string name="ocr_cat_id_card">ID card</string>
+    <string name="ocr_cat_email">Email</string>
+    <string name="ocr_cat_bank_card">Bank card</string>
+    <string name="ocr_cat_url_ip">URL / IP</string>
+    <string name="ocr_cat_long_number">Long digits</string>
+    <string name="ocr_cat_custom">Keywords</string>
+    <string name="ocr_custom_keywords_label">Custom keywords</string>
+    <string name="ocr_custom_keywords_hint">Separated by commas or new lines</string>
+    <string name="ocr_detecting">Detecting text...</string>
+    <string name="ocr_recognizing_progress">Recognizing %1$d / %2$d</string>
+    <string name="ocr_summary_full">%1$d boxes, %2$d sensitive</string>
+    <string name="ocr_summary_det_only">%1$d text boxes detected</string>
+    <string name="ocr_select_sensitive">Sensitive</string>
+    <string name="ocr_select_all">All</string>
+    <string name="ocr_clear_selection">Clear</string>
+    <string name="ocr_apply_count">Apply (%1$d)</string>
+    <string name="ocr_error_title">OCR failed</string>
+    <string name="ocr_error_model_invalid">Model could not be loaded or is incompatible</string>
+    <string name="ocr_error_failed">Text recognition failed</string>
+
 </resources>

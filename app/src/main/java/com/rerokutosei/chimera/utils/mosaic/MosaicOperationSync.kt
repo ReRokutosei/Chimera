@@ -23,8 +23,33 @@ import com.rerokutosei.chimera.data.model.MosaicOperation
 import com.rerokutosei.chimera.data.model.MosaicShape
 import com.rerokutosei.chimera.data.model.MosaicTool
 import com.rerokutosei.chimera.data.model.MosaicToolSettings
+import com.rerokutosei.chimera.data.model.NormalizedRect
 
 object MosaicOperationSync {
+
+    fun createRectOp(
+        norm: NormalizedRect,
+        settings: MosaicToolSettings,
+        preview: Bitmap?,
+        renderer: MosaicRenderer
+    ): MosaicOperation.RectOp? {
+        val effect = settings.tool.toEffectOrNull() ?: return null
+        if (preview == null) return null
+        val solidColor = if (effect == MosaicEffect.SOLID && settings.autoSampleColor) {
+            renderer.sampleBorderColor(preview, norm)
+        } else {
+            settings.solidColorArgb
+        }
+        return MosaicOperation.RectOp(
+            effect = effect,
+            rect = norm,
+            intensity = settings.currentIntensity(),
+            cornerRadiusRatio = settings.cornerRadiusRatio,
+            highlightMode = settings.highlightMode,
+            solidColorArgb = solidColor,
+            seed = settings.lowPolySeed
+        )
+    }
 
     fun buildUpdatedEffectRect(
         rect: MosaicOperation.RectOp,

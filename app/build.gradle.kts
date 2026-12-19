@@ -249,6 +249,8 @@ dependencies {
 
     // AboutLibraries 核心库
     implementation(libs.aboutlibraries.core)
+    // ONNX Runtime for optional external-model local OCR in Mosaic editor
+    implementation(libs.onnxruntime.android)
     add("baselineProfile", project(":baselineprofile"))
 
     // 用于调试和Compose预览功能

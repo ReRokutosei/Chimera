@@ -276,4 +276,40 @@
     <string name="mosaic_load_failed_title">加载失败</string>
     <string name="mosaic_load_failed">图片加载失败</string>
 
+    <!-- OCR Smart Censor -->
+    <string name="ocr_settings_section">OCR 模型</string>
+    <string name="ocr_button">OCR 智能打码</string>
+    <string name="ocr_import_zip">导入 ZIP</string>
+    <string name="ocr_download_models">获取模型</string>
+    <string name="ocr_import_success">OCR 模型已导入</string>
+    <string name="ocr_import_missing_det">压缩包内缺少 *det*.onnx 检测模型</string>
+    <string name="ocr_import_invalid">模型压缩包无效或不受支持</string>
+    <string name="ocr_no_model_hint">尚未导入 OCR 模型。可从 eSearch-OCR Releases 下载 PP-OCR 压缩包后导入。</string>
+    <string name="ocr_no_model_title">尚未导入 OCR 模型</string>
+    <string name="ocr_no_model_dialog_desc">模型不内置于安装包中。请先下载 PP-OCR 模型包（如 ppocr_v6_small.zip）并在本地导入。</string>
+    <string name="ocr_mode_det_rec">检测+识别</string>
+    <string name="ocr_mode_det_only">仅检测框</string>
+    <string name="ocr_delete_model">删除模型</string>
+    <string name="ocr_sensitive_rules">自动勾选规则</string>
+    <string name="ocr_cat_phone">手机号</string>
+    <string name="ocr_cat_id_card">身份证</string>
+    <string name="ocr_cat_email">邮箱</string>
+    <string name="ocr_cat_bank_card">银行卡</string>
+    <string name="ocr_cat_url_ip">网址/IP</string>
+    <string name="ocr_cat_long_number">长数字</string>
+    <string name="ocr_cat_custom">自定义词</string>
+    <string name="ocr_custom_keywords_label">自定义关键词</string>
+    <string name="ocr_custom_keywords_hint">用逗号或换行分隔</string>
+    <string name="ocr_detecting">正在检测文字...</string>
+    <string name="ocr_recognizing_progress">正在识别 %1$d / %2$d</string>
+    <string name="ocr_summary_full">检测到 %1$d 处，命中敏感 %2$d 处</string>
+    <string name="ocr_summary_det_only">检测到 %1$d 处文字框</string>
+    <string name="ocr_select_sensitive">敏感词</string>
+    <string name="ocr_select_all">全选</string>
+    <string name="ocr_clear_selection">清空</string>
+    <string name="ocr_apply_count">应用打码 (%1$d)</string>
+    <string name="ocr_error_title">OCR 失败</string>
+    <string name="ocr_error_model_invalid">模型无法加载或格式不兼容</string>
+    <string name="ocr_error_failed">文字识别失败</string>
+
 </resources>
