@@ -17,6 +17,7 @@ android {
     defaultConfig {
         minSdk = 29
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        missingDimensionStrategy("ocr", "lite")
     }
 
     experimentalProperties["android.experimental.self-instrumenting"] = true

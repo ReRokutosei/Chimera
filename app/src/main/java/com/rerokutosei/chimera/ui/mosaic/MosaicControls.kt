@@ -105,18 +105,20 @@ fun MosaicCompactBottomControls(
             enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
             exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom)
         ) {
-            FilledTonalButton(
-                onClick = onRunOcr,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.DocumentScanner,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.ocr_button))
+            if (com.rerokutosei.chimera.utils.ocr.OcrEngine.IS_AVAILABLE) {
+                FilledTonalButton(
+                    onClick = onRunOcr,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DocumentScanner,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.ocr_button))
+                }
             }
 
             MosaicParameterCard(
@@ -146,19 +148,21 @@ fun MosaicCompactBottomControls(
                         onClick = { callbacks.onSelectTool(item.tool) }
                     )
                 }
-                VerticalDivider(
-                    modifier = Modifier
-                        .height(22.dp)
-                        .padding(horizontal = 2.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-                IconButton(onClick = onRunOcr, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        imageVector = Icons.Rounded.DocumentScanner,
-                        contentDescription = stringResource(R.string.ocr_button),
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                if (com.rerokutosei.chimera.utils.ocr.OcrEngine.IS_AVAILABLE) {
+                    VerticalDivider(
+                        modifier = Modifier
+                            .height(22.dp)
+                            .padding(horizontal = 2.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant
                     )
+                    IconButton(onClick = onRunOcr, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            imageVector = Icons.Rounded.DocumentScanner,
+                            contentDescription = stringResource(R.string.ocr_button),
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
         }
@@ -242,18 +246,20 @@ fun MosaicWideSideControls(
                 }
             }
 
-            FilledTonalButton(
-                onClick = onRunOcr,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.DocumentScanner,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.ocr_button))
+            if (com.rerokutosei.chimera.utils.ocr.OcrEngine.IS_AVAILABLE) {
+                FilledTonalButton(
+                    onClick = onRunOcr,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DocumentScanner,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.ocr_button))
+                }
             }
 
             MosaicParameterCard(

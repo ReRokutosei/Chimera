@@ -82,3 +82,5 @@ enum class OcrErrorReason {
     MODEL_INVALID,
     INFERENCE_FAILED
 }
+
+class OcrModelException(message: String, cause: Throwable? = null) : Exception(message, cause)

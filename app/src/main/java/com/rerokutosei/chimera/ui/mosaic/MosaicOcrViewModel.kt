@@ -26,6 +26,7 @@ import com.rerokutosei.chimera.data.local.OcrImportResult
 import com.rerokutosei.chimera.data.local.OcrModelManager
 import com.rerokutosei.chimera.data.model.NormalizedRect
 import com.rerokutosei.chimera.data.model.OcrErrorReason
+import com.rerokutosei.chimera.data.model.OcrModelException
 import com.rerokutosei.chimera.data.model.OcrRunState
 import com.rerokutosei.chimera.utils.common.LogManager
 import com.rerokutosei.chimera.utils.ocr.OcrEngine
@@ -75,7 +76,7 @@ class MosaicOcrViewModel(application: Application) : AndroidViewModel(applicatio
             } catch (e: CancellationException) {
                 _runState.value = OcrRunState.Idle
                 throw e
-            } catch (e: ai.onnxruntime.OrtException) {
+            } catch (e: OcrModelException) {
                 logManager.error(TAG, "ONNX Runtime OCR failed", e)
                 _runState.value = OcrRunState.Error(OcrErrorReason.MODEL_INVALID)
             } catch (e: IllegalStateException) {

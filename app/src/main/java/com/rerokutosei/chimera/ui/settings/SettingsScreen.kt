@@ -52,7 +52,9 @@ fun SettingsScreen(
 
         FilePickerSettingsSection(uiState, viewModel)
 
-        OcrModelSettingsSection()
+        if (com.rerokutosei.chimera.utils.ocr.OcrEngine.IS_AVAILABLE) {
+            OcrModelSettingsSection()
+        }
 
         AboutSection()
     }

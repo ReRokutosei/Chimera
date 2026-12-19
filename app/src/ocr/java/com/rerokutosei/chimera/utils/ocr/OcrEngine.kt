@@ -26,6 +26,7 @@ import android.graphics.Matrix
 import com.rerokutosei.chimera.data.local.ResolvedOcrModelFiles
 import com.rerokutosei.chimera.data.model.NormalizedRect
 import com.rerokutosei.chimera.data.model.OcrDetectedBox
+import com.rerokutosei.chimera.data.model.OcrModelException
 import com.rerokutosei.chimera.data.model.OcrSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -43,6 +44,10 @@ import kotlin.math.roundToInt
  */
 class OcrEngine {
 
+    companion object {
+        const val IS_AVAILABLE: Boolean = true
+    }
+
     private var activeModelId: String? = null
     private var detSession: OrtSession? = null
     private var recSession: OrtSession? = null
@@ -54,46 +59,50 @@ class OcrEngine {
         settings: OcrSettings,
         onRecognizingProgress: (current: Int, total: Int) -> Unit
     ): Pair<List<OcrDetectedBox>, Boolean> = withContext(Dispatchers.Default) {
-        ensureSessionsLoaded(modelFiles)
-        currentCoroutineContext().ensureActive()
+        try {
+            ensureSessionsLoaded(modelFiles)
+            currentCoroutineContext().ensureActive()
 
-        val detBoxes = runDetection(bitmap)
-        currentCoroutineContext().ensureActive()
+            val detBoxes = runDetection(bitmap)
+            currentCoroutineContext().ensureActive()
 
-        val rec = recSession
-        val dic = dictionary
-        val canRecognize = rec != null && !dic.isNullOrEmpty()
-        if (!canRecognize) {
-            val boxes = detBoxes.map { rect ->
-                OcrDetectedBox(
-                    id = UUID.randomUUID().toString(),
-                    rect = rect,
-                    isSelected = false
+            val rec = recSession
+            val dic = dictionary
+            val canRecognize = rec != null && !dic.isNullOrEmpty()
+            if (!canRecognize) {
+                val boxes = detBoxes.map { rect ->
+                    OcrDetectedBox(
+                        id = UUID.randomUUID().toString(),
+                        rect = rect,
+                        isSelected = false
+                    )
+                }
+                return@withContext boxes to false
+            }
+
+            val results = ArrayList<OcrDetectedBox>(detBoxes.size)
+            val total = detBoxes.size
+            for (i in detBoxes.indices) {
+                currentCoroutineContext().ensureActive()
+                onRecognizingProgress(i + 1, total)
+                val rect = detBoxes[i]
+                val decoded = runRecognition(bitmap, rect, rec, dic)
+                val categories = SensitiveTextMatcher.matchCategories(decoded.text, settings)
+                results.add(
+                    OcrDetectedBox(
+                        id = UUID.randomUUID().toString(),
+                        rect = rect,
+                        text = decoded.text,
+                        confidence = decoded.confidence,
+                        matchedCategories = categories,
+                        isSelected = categories.isNotEmpty()
+                    )
                 )
             }
-            return@withContext boxes to false
+            results to true
+        } catch (e: OrtException) {
+            throw OcrModelException("ONNX Runtime inference failed", e)
         }
-
-        val results = ArrayList<OcrDetectedBox>(detBoxes.size)
-        val total = detBoxes.size
-        for (i in detBoxes.indices) {
-            currentCoroutineContext().ensureActive()
-            onRecognizingProgress(i + 1, total)
-            val rect = detBoxes[i]
-            val decoded = runRecognition(bitmap, rect, rec, dic)
-            val categories = SensitiveTextMatcher.matchCategories(decoded.text, settings)
-            results.add(
-                OcrDetectedBox(
-                    id = UUID.randomUUID().toString(),
-                    rect = rect,
-                    text = decoded.text,
-                    confidence = decoded.confidence,
-                    matchedCategories = categories,
-                    isSelected = categories.isNotEmpty()
-                )
-            )
-        }
-        results to true
     }
 
     private fun ensureSessionsLoaded(modelFiles: ResolvedOcrModelFiles) {

@@ -205,5 +205,15 @@ shopt -u nocasematch
     echo
   fi
 
+  cat <<'EOF'
+| APK | 说明 / Notes |
+| :--- | :--- |
+| **`ocr-arm64-v8a`** | 含本地离线 OCR 文本打码，需下载并导入 [eSearch-OCR](https://github.com/xushengfeng/eSearch-OCR) 模型 / With offline OCR text redaction; download and import eSearch-OCR models in Settings |
+| **`lite`** | 仅基础功能，不含 OCR / Core features only, no OCR |
+
+包名相同，可覆盖安装。 / Same package name; install either variant over the other.
+
+EOF
+
   echo "**Full Changelog**: https://github.com/${repo}/compare/${range}"
 } > "$out"
