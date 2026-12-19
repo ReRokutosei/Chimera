@@ -75,13 +75,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 }
 
                 launch {
-                    themeSettingsManager.getLogLevelFlow().collect { logLevel ->
-                        _uiState.value = _uiState.value.copy(logLevel = logLevel)
-                    }
-                }
-
-
-                launch {
                     imageSettingsManager.getAutoClearImagesFlow().collect { autoClearImages ->
                         _uiState.value = _uiState.value.copy(autoClearImages = autoClearImages)
                     }
@@ -188,12 +181,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun setLogLevel(level: Int) {
-        viewModelScope.launch {
-            themeSettingsManager.setLogLevel(level)
-        }
-    }
-
     fun setAutoClearImages(enabled: Boolean) {
         viewModelScope.launch {
             imageSettingsManager.setAutoClearImages(enabled)
@@ -290,7 +277,6 @@ data class SettingsUiState(
     val multiThreadEnabled: Boolean = false,
     val outputImageFormat: Int = 0, // 0: PNG, 1: JPEG, 2: WEBP
     val outputImageQuality: Int = 85, // 0-100
-    val logLevel: Int = 1, // 0: DEBUG, 1: INFO, 2: WARN, 3: ERROR
     val autoClearImages: Boolean = true, // 是否自动清理已选图片
     val highMemoryLimit: Boolean = false, // 是否提高内存阈值
     val useSafPicker: Boolean = false, // 是否使用存储访问框架选择器

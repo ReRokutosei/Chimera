@@ -52,8 +52,6 @@ fun SettingsScreen(
 
         FilePickerSettingsSection(uiState, viewModel)
 
-        OtherSettingsSection(uiState, viewModel)
-
         OcrModelSettingsSection()
 
         AboutSection()

@@ -89,9 +89,6 @@
     <string name="light_blue">浅蓝</string>
     <string name="output_quality">输出图片质量</string>
     <string name="back">返回</string>
-    <string name="other_settings">其他</string>
-    <string name="log_level">日志等级</string>
-    <string name="select_log_level">选择日志等级</string>
     <string name="performance_settings">性能设置</string>
     <string name="engine_selection">引擎选择</string>
     <string name="select_stitching_engine">选择图片拼接引擎</string>

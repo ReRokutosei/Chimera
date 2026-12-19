@@ -57,7 +57,6 @@ class ThemeRepository private constructor(private val context: Context) {
         val DARK_THEME = booleanPreferencesKey("dark_theme")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val FOLLOW_SYSTEM_THEME = booleanPreferencesKey("follow_system_theme")
-        val LOG_LEVEL = intPreferencesKey("log_level")
         val THEME_MODE = intPreferencesKey("theme_mode")
         val SELECTED_COLOR_SCHEME = stringPreferencesKey("selected_color_scheme")
         val CUSTOM_PRIMARY_COLOR = stringPreferencesKey("custom_primary_color")
@@ -253,32 +252,6 @@ class ThemeRepository private constructor(private val context: Context) {
     suspend fun setCustomTertiaryColor(color: String) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.CUSTOM_TERTIARY_COLOR] = color
-        }
-    }
-
-    /**
-     * 获取日志等级
-     */
-    fun getLogLevelFlow(): Flow<Int> {
-        return context.dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
-            .map { preferences ->
-                preferences[PreferencesKeys.LOG_LEVEL] ?: 1 // 默认INFO级别
-            }
-    }
-
-    /**
-     * 设置日志等级
-     */
-    suspend fun setLogLevel(level: Int) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.LOG_LEVEL] = level
         }
     }
 }

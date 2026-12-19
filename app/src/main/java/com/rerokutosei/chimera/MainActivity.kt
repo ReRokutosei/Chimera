@@ -85,10 +85,6 @@ class MainActivity : ComponentActivity() {
             val useDarkTheme = shouldUseDarkTheme()
             val dynamicColor by themeSettingsManager.getDynamicColorFlow()
                 .collectAsStateWithLifecycle(initialValue = true)
-            val logLevel by themeSettingsManager.getLogLevelFlow()
-                .collectAsStateWithLifecycle(initialValue = 1)
-
-            logManager.setLogLevel(logLevel)
 
             var showWelcomeDialog by remember { mutableStateOf(isFirstLaunch) }
             var agreedToTerms by remember { mutableStateOf(false) }

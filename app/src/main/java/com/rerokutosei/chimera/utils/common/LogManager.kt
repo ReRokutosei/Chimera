@@ -76,7 +76,7 @@ class LogManager private constructor(context: Context) {
     /**
      * 获取日志文件路径
      */
-    private fun getLogFile(): File {
+    internal fun getLogFile(): File {
         return try {
             // 保存到应用专属目录
             val logDir = File(applicationContext.getExternalFilesDir(null), "logs")
@@ -195,10 +195,6 @@ class LogManager private constructor(context: Context) {
                     FileOutputStream(logFile, true).use { fos ->
                         fos.write(logEntry.toByteArray())
                     }
-                }
-
-                if (tag != TAG) {
-                    this.debug(TAG, "日志写入成功: ${logFile.absolutePath}")
                 }
             }
         } catch (e: Exception) {

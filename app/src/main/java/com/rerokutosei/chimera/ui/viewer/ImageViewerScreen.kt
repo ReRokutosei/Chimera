@@ -481,8 +481,7 @@ private fun ErrorDialog(errorMessage: String, onBackClick: () -> Unit, context: 
                     if (!isLogDisplayed) {
                         val logManager = LogManager.getInstance(context)
                         coroutineScope.launch(Dispatchers.IO) {
-                            val logFile = logManager.javaClass.getDeclaredMethod("getLogFile")
-                                .apply { isAccessible = true }.invoke(logManager) as File
+                            val logFile = logManager.getLogFile()
                             logContent = if (logFile.exists()) {
                                 try {
                                     filterCurrentSessionLogs(logFile.readText())

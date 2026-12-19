@@ -102,9 +102,6 @@
     <string name="light_blue">Light Blue</string>
     <string name="output_quality">Output Image Quality</string>
     <string name="back">Back</string>
-    <string name="other_settings">Other Settings</string>
-    <string name="log_level">Log Level</string>
-    <string name="select_log_level">Select Log Level</string>
     <string name="performance_settings">Performance Settings</string>
     <string name="engine_selection">Engine Selection</string>
     <string name="select_stitching_engine">Select Image Stitching Engine</string>
