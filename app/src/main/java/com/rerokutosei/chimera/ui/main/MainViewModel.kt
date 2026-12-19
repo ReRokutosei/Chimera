@@ -61,6 +61,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val pendingStitchUris: StateFlow<List<Uri>> = _pendingStitchUris.asStateFlow()
     private val _pendingMosaicBitmap = MutableStateFlow<android.graphics.Bitmap?>(null)
     val pendingMosaicBitmap: StateFlow<android.graphics.Bitmap?> = _pendingMosaicBitmap.asStateFlow()
+    private val _pendingMosaicUri = MutableStateFlow<Uri?>(null)
+    val pendingMosaicUri: StateFlow<Uri?> = _pendingMosaicUri.asStateFlow()
     private val _isDataLoaded = MutableStateFlow(false)
     val isDataLoaded: StateFlow<Boolean> = _isDataLoaded.asStateFlow()
     private val _resolutionValidationState =
@@ -193,6 +195,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val bmp = _pendingMosaicBitmap.value
         _pendingMosaicBitmap.value = null
         return bmp
+    }
+
+    fun setPendingMosaicUri(uri: Uri?) {
+        _pendingMosaicUri.value = uri
+    }
+
+    fun consumePendingMosaicUri(): Uri? {
+        val uri = _pendingMosaicUri.value
+        _pendingMosaicUri.value = null
+        return uri
     }
 
 

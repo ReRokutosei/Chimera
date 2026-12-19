@@ -26,6 +26,7 @@ import com.rerokutosei.chimera.data.local.MosaicSettingsManager
 import com.rerokutosei.chimera.data.model.MosaicEffect
 import com.rerokutosei.chimera.data.model.MosaicOperation
 import com.rerokutosei.chimera.data.model.MosaicSaveOverride
+import com.rerokutosei.chimera.data.model.MosaicShape
 import com.rerokutosei.chimera.data.model.MosaicTool
 import com.rerokutosei.chimera.data.model.MosaicToolSettings
 import com.rerokutosei.chimera.data.model.NormalizedPoint
@@ -36,6 +37,7 @@ import com.rerokutosei.chimera.utils.image.ImageSaveResult
 import com.rerokutosei.chimera.utils.image.ImageSaver
 import com.rerokutosei.chimera.utils.image.ImageSharer
 import com.rerokutosei.chimera.utils.mosaic.MosaicImageLoader
+import com.rerokutosei.chimera.utils.mosaic.MosaicOperationSync
 import com.rerokutosei.chimera.utils.mosaic.MosaicRenderCache
 import com.rerokutosei.chimera.utils.mosaic.MosaicRenderer
 import kotlinx.coroutines.CancellationException
@@ -60,7 +62,9 @@ data class MosaicUiState(
     val previewSourceBitmap: Bitmap? = null,
     val renderedPreviewBitmap: Bitmap? = null,
     val operations: List<MosaicOperation> = emptyList(),
-    val redoStack: List<MosaicOperation> = emptyList(),
+    val undoStack: List<List<MosaicOperation>> = emptyList(),
+    val redoStack: List<List<MosaicOperation>> = emptyList(),
+    val selectedOpId: String? = null,
     val toolSettings: MosaicToolSettings = MosaicToolSettings(),
     val saveOverride: MosaicSaveOverride = MosaicSaveOverride(),
     val globalSaveOptions: ImageSaveOptions? = null,
@@ -68,9 +72,11 @@ data class MosaicUiState(
     val isComparingOriginal: Boolean = false,
     val message: MosaicFeedback? = null
 ) {
-    val canUndo: Boolean get() = operations.isNotEmpty()
+    val canUndo: Boolean get() = undoStack.isNotEmpty()
     val canRedo: Boolean get() = redoStack.isNotEmpty()
     val hasFullLowPoly: Boolean get() = operations.any { it is MosaicOperation.FullLowPolyOp }
+    val selectedRectOp: MosaicOperation.RectOp?
+        get() = operations.firstOrNull { it.id == selectedOpId } as? MosaicOperation.RectOp
 }
 
 sealed interface MosaicFeedback {
@@ -191,7 +197,9 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
                 previewSourceBitmap = previewBitmap,
                 renderedPreviewBitmap = null,
                 operations = emptyList(),
+                undoStack = emptyList(),
                 redoStack = emptyList(),
+                selectedOpId = null,
                 isComparingOriginal = false,
                 message = null
             )
@@ -206,22 +214,131 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun selectTool(tool: MosaicTool) {
-        val current = _uiState.value.toolSettings
-        val sameTool = current.tool == tool
+        val current = _uiState.value
+        val selectedRect = current.selectedRectOp
+        val newEffect = tool.toEffectOrNull()
+        if (selectedRect != null && newEffect != null) {
+            val updatedRect = MosaicOperationSync.buildUpdatedEffectRect(
+                selectedRect,
+                newEffect,
+                current.toolSettings,
+                current.previewSourceBitmap,
+                renderer
+            )
+            updateToolSettings { it.copy(tool = tool, shape = MosaicShape.RECT) }
+            replaceRectOperation(updatedRect, recordUndo = true)
+            _uiState.update { it.copy(isParameterPanelExpanded = true) }
+            return
+        }
+        val sameTool = current.toolSettings.tool == tool
         updateToolSettings { it.copy(tool = tool) }
         _uiState.update { state ->
             state.copy(
+                selectedOpId = if (tool == MosaicTool.ERASER) null else state.selectedOpId,
                 isParameterPanelExpanded = if (sameTool) !state.isParameterPanelExpanded else true
             )
         }
     }
 
+    fun selectRectOperation(opId: String?) {
+        val state = _uiState.value
+        if (opId == null) {
+            _uiState.update { it.copy(selectedOpId = null) }
+            return
+        }
+        val rectOp = state.operations.firstOrNull { it.id == opId } as? MosaicOperation.RectOp ?: return
+        val synced = MosaicOperationSync.syncSettingsToRect(state.toolSettings, rectOp)
+        _uiState.update {
+            it.copy(
+                selectedOpId = opId,
+                toolSettings = synced,
+                isParameterPanelExpanded = true
+            )
+        }
+    }
+
+    fun deleteSelectedOperation() {
+        val state = _uiState.value
+        val targetId = state.selectedOpId ?: return
+        val updated = state.operations.filterNot { it.id == targetId }
+        if (updated.size == state.operations.size) return
+        commitOperations(updated, selectedOpId = null)
+    }
+
+    fun replaceRectOperation(
+        updatedOp: MosaicOperation.RectOp,
+        recordUndo: Boolean,
+        previousSnapshot: List<MosaicOperation>? = null
+    ) {
+        val state = _uiState.value
+        val idx = state.operations.indexOfFirst { it.id == updatedOp.id }
+        if (idx < 0) return
+        val preview = state.previewSourceBitmap
+        val finalOp = if (
+            recordUndo &&
+            updatedOp.effect == MosaicEffect.SOLID &&
+            state.toolSettings.autoSampleColor &&
+            preview != null
+        ) {
+            updatedOp.copy(solidColorArgb = renderer.sampleBorderColor(preview, updatedOp.rect))
+        } else {
+            updatedOp
+        }
+        val updatedList = state.operations.toMutableList().apply { set(idx, finalOp) }
+        if (recordUndo) {
+            val baseSnapshot = previousSnapshot ?: state.operations
+            _uiState.update {
+                it.copy(
+                    operations = updatedList,
+                    undoStack = (it.undoStack + listOf(baseSnapshot)).takeLast(MAX_HISTORY),
+                    redoStack = emptyList()
+                )
+            }
+        } else {
+            _uiState.update { it.copy(operations = updatedList) }
+        }
+        schedulePreviewRender(updatedList)
+    }
+
+    fun randomizeLowPolySeed() {
+        val state = _uiState.value
+        val nextSeed = state.toolSettings.lowPolySeed + 1
+        updateToolSettings { it.copy(lowPolySeed = nextSeed) }
+
+        val selectedRect = state.selectedRectOp
+        if (selectedRect != null && selectedRect.effect == MosaicEffect.LOW_POLY) {
+            replaceRectOperation(selectedRect.copy(seed = nextSeed), recordUndo = true)
+            return
+        }
+        val lastFullIndex = state.operations.indexOfLast { it is MosaicOperation.FullLowPolyOp }
+        if (lastFullIndex >= 0) {
+            val existing = state.operations[lastFullIndex] as MosaicOperation.FullLowPolyOp
+            val updated = state.operations.toMutableList().apply {
+                set(lastFullIndex, existing.copy(seed = nextSeed))
+            }
+            commitOperations(updated, selectedOpId = state.selectedOpId)
+        }
+    }
+
     fun updateToolSettings(transform: (MosaicToolSettings) -> MosaicToolSettings) {
-        val updated = transform(_uiState.value.toolSettings)
+        val state = _uiState.value
+        val updated = transform(state.toolSettings)
         _uiState.update { it.copy(toolSettings = updated) }
         saveSettingsJob?.cancel()
         saveSettingsJob = viewModelScope.launch {
             settingsManager.saveToolSettings(updated)
+        }
+        val selectedRect = state.selectedRectOp
+        if (selectedRect != null) {
+            val syncedRect = MosaicOperationSync.applySettingsToSelectedRect(
+                selectedRect,
+                updated,
+                state.previewSourceBitmap,
+                renderer
+            )
+            if (syncedRect != selectedRect) {
+                replaceRectOperation(syncedRect, recordUndo = false)
+            }
         }
     }
 
@@ -264,7 +381,7 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
             solidColorArgb = solidColor,
             seed = settings.lowPolySeed
         )
-        pushOperation(op)
+        commitOperations(_uiState.value.operations + op, selectedOpId = op.id)
     }
 
     fun commitBrushOperation(points: List<NormalizedPoint>) {
@@ -273,11 +390,12 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
         val settings = state.toolSettings
 
         if (settings.tool == MosaicTool.ERASER) {
-            pushOperation(
-                MosaicOperation.EraseBrushOp(
+            commitOperations(
+                state.operations + MosaicOperation.EraseBrushOp(
                     points = points,
                     brushWidthRatio = settings.brushWidthRatio
-                )
+                ),
+                selectedOpId = null
             )
             return
         }
@@ -305,60 +423,58 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
             solidColorArgb = solidColor,
             seed = settings.lowPolySeed
         )
-        pushOperation(op)
+        commitOperations(state.operations + op, selectedOpId = null)
     }
 
     fun applyFullLowPoly() {
-        val settings = _uiState.value.toolSettings
-        if (!_uiState.value.hasImage) return
+        val state = _uiState.value
+        if (!state.hasImage) return
         val op = MosaicOperation.FullLowPolyOp(
-            pointCount = settings.lowPolyCount,
-            seed = settings.lowPolySeed
+            pointCount = state.toolSettings.lowPolyCount,
+            seed = state.toolSettings.lowPolySeed
         )
-        pushOperation(op)
+        commitOperations(state.operations + op, selectedOpId = null)
     }
 
     fun undo() {
         val state = _uiState.value
-        if (state.operations.isEmpty()) return
-        val popped = state.operations.last()
-        val updated = state.operations.dropLast(1)
+        if (state.undoStack.isEmpty()) return
+        val previous = state.undoStack.last()
+        val keepSelected = state.selectedOpId?.takeIf { id -> previous.any { it.id == id } }
         _uiState.update {
             it.copy(
-                operations = updated,
-                redoStack = it.redoStack + popped
+                operations = previous,
+                undoStack = it.undoStack.dropLast(1),
+                redoStack = it.redoStack + listOf(it.operations),
+                selectedOpId = keepSelected
             )
         }
-        schedulePreviewRender(updated)
+        schedulePreviewRender(previous)
     }
 
     fun redo() {
         val state = _uiState.value
         if (state.redoStack.isEmpty()) return
         val restored = state.redoStack.last()
-        val updated = state.operations + restored
+        val keepSelected = state.selectedOpId?.takeIf { id -> restored.any { it.id == id } }
         _uiState.update {
             it.copy(
-                operations = updated,
-                redoStack = it.redoStack.dropLast(1)
+                operations = restored,
+                undoStack = (it.undoStack + listOf(it.operations)).takeLast(MAX_HISTORY),
+                redoStack = it.redoStack.dropLast(1),
+                selectedOpId = keepSelected
             )
         }
-        schedulePreviewRender(updated)
+        schedulePreviewRender(restored)
     }
 
     fun clearAllOperations() {
         if (_uiState.value.operations.isEmpty()) return
-        _uiState.update {
-            it.copy(
-                operations = emptyList(),
-                redoStack = emptyList()
-            )
-        }
-        schedulePreviewRender(emptyList())
+        commitOperations(emptyList(), selectedOpId = null)
     }
 
-    @Suppress("TooGenericExceptionCaught") // Save boundary reports user-visible failure.
-    fun saveToGallery() {
+    @Suppress("TooGenericExceptionCaught") // Export boundary reports user-visible failure.
+    fun exportResult(shareTitle: String? = null) {
         val state = _uiState.value
         if (!state.hasImage || state.isSaving) return
         _uiState.update { it.copy(isSaving = true, message = null) }
@@ -368,74 +484,37 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 exportBitmap = renderFullResolutionBitmap()
                 if (exportBitmap == null) {
-                    _uiState.update { it.copy(isSaving = false, message = MosaicFeedback.SaveFailed) }
+                    val fail = if (shareTitle != null) MosaicFeedback.ShareFailed else MosaicFeedback.SaveFailed
+                    _uiState.update { it.copy(isSaving = false, message = fail) }
                     return@launch
                 }
-                val options = effectiveSaveOptions()
-                val result = imageSaver.saveToGallery(
-                    bitmap = exportBitmap,
-                    options = options,
-                    nameSuffix = "mosaic"
-                )
-                val feedback = when (result) {
-                    is ImageSaveResult.Success -> MosaicFeedback.SaveSuccess
-                    is ImageSaveResult.Failure -> MosaicFeedback.SaveFailed
+                val override = _uiState.value.saveOverride
+                val options = if (override.enabled && override.options != null) {
+                    override.options
+                } else {
+                    imageSaver.loadOptions()
+                }
+                val feedback = if (shareTitle != null) {
+                    val shared = imageSharer.shareBitmap(exportBitmap, options, shareTitle)
+                    if (shared) null else MosaicFeedback.ShareFailed
+                } else {
+                    when (imageSaver.saveToGallery(exportBitmap, options, nameSuffix = "mosaic")) {
+                        is ImageSaveResult.Success -> MosaicFeedback.SaveSuccess
+                        is ImageSaveResult.Failure -> MosaicFeedback.SaveFailed
+                    }
                 }
                 _uiState.update { it.copy(isSaving = false, message = feedback) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logManager.error(TAG, "Failed to save mosaic image", e)
-                _uiState.update { it.copy(isSaving = false, message = MosaicFeedback.SaveFailed) }
+                logManager.error(TAG, "Failed to export mosaic image", e)
+                val fail = if (shareTitle != null) MosaicFeedback.ShareFailed else MosaicFeedback.SaveFailed
+                _uiState.update { it.copy(isSaving = false, message = fail) }
             } finally {
                 if (exportBitmap != null && !exportBitmap.isRecycled) {
                     exportBitmap.recycle()
                 }
             }
-        }
-    }
-
-    @Suppress("TooGenericExceptionCaught") // Share boundary reports user-visible failure.
-    fun shareResult(title: String) {
-        val state = _uiState.value
-        if (!state.hasImage || state.isSaving) return
-        _uiState.update { it.copy(isSaving = true, message = null) }
-
-        viewModelScope.launch {
-            var exportBitmap: Bitmap? = null
-            try {
-                exportBitmap = renderFullResolutionBitmap()
-                if (exportBitmap == null) {
-                    _uiState.update { it.copy(isSaving = false, message = MosaicFeedback.ShareFailed) }
-                    return@launch
-                }
-                val options = effectiveSaveOptions()
-                val shared = imageSharer.shareBitmap(exportBitmap, options, title)
-                _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        message = if (shared) null else MosaicFeedback.ShareFailed
-                    )
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logManager.error(TAG, "Failed to share mosaic image", e)
-                _uiState.update { it.copy(isSaving = false, message = MosaicFeedback.ShareFailed) }
-            } finally {
-                if (exportBitmap != null && !exportBitmap.isRecycled) {
-                    exportBitmap.recycle()
-                }
-            }
-        }
-    }
-
-    private suspend fun effectiveSaveOptions(): ImageSaveOptions {
-        val override = _uiState.value.saveOverride
-        return if (override.enabled && override.options != null) {
-            override.options
-        } else {
-            imageSaver.loadOptions()
         }
     }
 
@@ -478,12 +557,13 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun pushOperation(op: MosaicOperation) {
-        val updated = _uiState.value.operations + op
+    private fun commitOperations(updated: List<MosaicOperation>, selectedOpId: String?) {
         _uiState.update {
             it.copy(
                 operations = updated,
-                redoStack = emptyList()
+                undoStack = (it.undoStack + listOf(it.operations)).takeLast(MAX_HISTORY),
+                redoStack = emptyList(),
+                selectedOpId = selectedOpId
             )
         }
         schedulePreviewRender(updated)
@@ -542,5 +622,6 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
 
     private companion object {
         const val TAG = "MosaicViewModel"
+        const val MAX_HISTORY = 60
     }
 }

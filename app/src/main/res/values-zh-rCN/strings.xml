@@ -266,6 +266,7 @@
     <string name="mosaic_more">更多</string>
     <string name="mosaic_change_image">换图</string>
     <string name="mosaic_clear_all">清空操作</string>
+    <string name="mosaic_delete_selected">删除选中</string>
     <string name="mosaic_output_override">临时输出格式</string>
     <string name="mosaic_output_override_desc">仅对本次打码临时生效，不修改全局设置。导出图片默认不包含原图 EXIF 信息。</string>
     <string name="mosaic_follow_global">跟随默认</string>

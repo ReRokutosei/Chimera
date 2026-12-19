@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rerokutosei.chimera.R
 import com.rerokutosei.chimera.data.local.ImageSettingsManager
+import com.rerokutosei.chimera.data.model.MosaicCanvasEditCallbacks
 import com.rerokutosei.chimera.data.model.MosaicControlsCallbacks
 import com.rerokutosei.chimera.data.model.MosaicSaveOverride
 import com.rerokutosei.chimera.data.model.MosaicToolSettings
@@ -146,14 +147,23 @@ fun MosaicScreen(
     }
 
     val callbacks = rememberMosaicCallbacks(viewModel) { showColorPicker = true }
+    val canvasCallbacks = remember(viewModel) {
+        MosaicCanvasEditCallbacks(
+            onCommitRect = viewModel::commitRectOperation,
+            onCommitBrush = viewModel::commitBrushOperation,
+            onSelectOp = viewModel::selectRectOperation,
+            onUpdateSelectedRect = viewModel::replaceRectOperation,
+            onCanvasTapEmpty = { viewModel.setParameterPanelExpanded(false) }
+        )
+    }
     val topBarActions = remember(viewModel, onBackClick, shareTitle, launchPicker) {
         MosaicTopBarActions(
             onBackClick = onBackClick,
             onUndo = viewModel::undo,
             onRedo = viewModel::redo,
             onCompareChanged = viewModel::setComparingOriginal,
-            onShare = { viewModel.shareResult(shareTitle) },
-            onSave = viewModel::saveToGallery,
+            onShare = { viewModel.exportResult(shareTitle) },
+            onSave = { viewModel.exportResult(null) },
             onPickImage = launchPicker,
             onClearAll = viewModel::clearAllOperations,
             onOpenFormatDialog = { showFormatDialog = true }
@@ -194,17 +204,18 @@ fun MosaicScreen(
                 MosaicCanvas(
                     sourceBitmap = previewBitmap,
                     renderedBitmap = uiState.renderedPreviewBitmap,
+                    operations = uiState.operations,
+                    selectedOpId = uiState.selectedOpId,
                     isComparingOriginal = uiState.isComparingOriginal,
                     isRendering = uiState.isRendering,
                     toolSettings = uiState.toolSettings,
-                    onCommitRect = viewModel::commitRectOperation,
-                    onCommitBrush = viewModel::commitBrushOperation,
-                    onCanvasTap = {},
+                    callbacks = canvasCallbacks.copy(onCanvasTapEmpty = {}),
                     modifier = Modifier.weight(1f).fillMaxHeight()
                 )
                 MosaicWideSideControls(
                     settings = uiState.toolSettings,
                     sliderThumbShape = sliderThumbShape,
+                    hasSelectedOp = uiState.selectedOpId != null,
                     callbacks = callbacks,
                     modifier = Modifier.width(320.dp).fillMaxHeight()
                 )
@@ -213,18 +224,19 @@ fun MosaicScreen(
                 MosaicCanvas(
                     sourceBitmap = previewBitmap,
                     renderedBitmap = uiState.renderedPreviewBitmap,
+                    operations = uiState.operations,
+                    selectedOpId = uiState.selectedOpId,
                     isComparingOriginal = uiState.isComparingOriginal,
                     isRendering = uiState.isRendering,
                     toolSettings = uiState.toolSettings,
-                    onCommitRect = viewModel::commitRectOperation,
-                    onCommitBrush = viewModel::commitBrushOperation,
-                    onCanvasTap = { viewModel.setParameterPanelExpanded(false) },
+                    callbacks = canvasCallbacks,
                     modifier = Modifier.weight(1f).fillMaxWidth()
                 )
                 MosaicCompactBottomControls(
                     settings = uiState.toolSettings,
                     isPanelExpanded = uiState.isParameterPanelExpanded,
                     sliderThumbShape = sliderThumbShape,
+                    hasSelectedOp = uiState.selectedOpId != null,
                     callbacks = callbacks
                 )
             }
@@ -255,7 +267,7 @@ private fun rememberMosaicCallbacks(
                 it.copy(lowPolyCount = v.coerceIn(MosaicToolSettings.MIN_LOW_POLY_COUNT, MosaicToolSettings.MAX_LOW_POLY_COUNT))
             }
         },
-        onRandomizeLowPoly = { viewModel.updateToolSettings { it.copy(lowPolySeed = it.lowPolySeed + 1) } },
+        onRandomizeLowPoly = viewModel::randomizeLowPolySeed,
         onApplyFullLowPoly = viewModel::applyFullLowPoly,
         onCornerRadiusChange = { v ->
             viewModel.updateToolSettings {
@@ -274,7 +286,8 @@ private fun rememberMosaicCallbacks(
             }
         },
         onAutoSampleChange = { enabled -> viewModel.updateToolSettings { it.copy(autoSampleColor = enabled) } },
-        onOpenColorPicker = onOpenColorPicker
+        onOpenColorPicker = onOpenColorPicker,
+        onDeleteSelected = viewModel::deleteSelectedOperation
     )
 }
 

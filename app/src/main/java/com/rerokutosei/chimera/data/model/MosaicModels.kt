@@ -194,5 +194,14 @@ data class MosaicControlsCallbacks(
     val onHighlightModeChange: (HighlightMode) -> Unit,
     val onHighlightDimAlphaChange: (Int) -> Unit,
     val onAutoSampleChange: (Boolean) -> Unit,
-    val onOpenColorPicker: () -> Unit
+    val onOpenColorPicker: () -> Unit,
+    val onDeleteSelected: () -> Unit = {}
+)
+
+data class MosaicCanvasEditCallbacks(
+    val onCommitRect: (NormalizedRect) -> Unit,
+    val onCommitBrush: (List<NormalizedPoint>) -> Unit,
+    val onSelectOp: (String?) -> Unit,
+    val onUpdateSelectedRect: (MosaicOperation.RectOp, Boolean, List<MosaicOperation>?) -> Unit,
+    val onCanvasTapEmpty: () -> Unit
 )

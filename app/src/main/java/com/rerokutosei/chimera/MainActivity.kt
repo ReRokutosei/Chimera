@@ -17,6 +17,9 @@
 
 package com.rerokutosei.chimera
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,6 +31,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +45,8 @@ import androidx.navigation.compose.rememberNavController
 import com.rerokutosei.chimera.data.local.UserPreferencesManager
 import com.rerokutosei.chimera.data.repository.ThemeRepository
 import com.rerokutosei.chimera.ui.main.WelcomeDialog
+import com.rerokutosei.chimera.ui.mosaic.IncomingMosaicRequest
+import com.rerokutosei.chimera.ui.mosaic.LocalIncomingMosaicRequest
 import com.rerokutosei.chimera.ui.navigation.AppNavGraph
 import com.rerokutosei.chimera.ui.theme.AppTheme
 import com.rerokutosei.chimera.ui.theme.shouldUseDarkTheme
@@ -51,10 +58,12 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private val logManager by lazy { LogManager.getInstance(this) }
     private lateinit var userPreferencesManager: UserPreferencesManager
+    private var incomingMosaicUri by mutableStateOf<Uri?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        incomingMosaicUri = extractIncomingImageUri(intent)
 
         userPreferencesManager = UserPreferencesManager.getInstance(this)
 
@@ -119,13 +128,40 @@ class MainActivity : ComponentActivity() {
                         val navController = rememberNavController()
 
                         if (agreedToTerms || !isFirstLaunch) {
-                            AppNavGraph(
-                                navController = navController
-                            )
+                            CompositionLocalProvider(
+                                LocalIncomingMosaicRequest provides IncomingMosaicRequest(
+                                    uri = incomingMosaicUri,
+                                    consume = { incomingMosaicUri = null }
+                                )
+                            ) {
+                                AppNavGraph(navController = navController)
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractIncomingImageUri(intent)?.let { uri ->
+            incomingMosaicUri = uri
+        }
+    }
+
+    private fun extractIncomingImageUri(intent: Intent?): Uri? {
+        if (intent == null) return null
+        return when (intent.action) {
+            Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            }
+            Intent.ACTION_EDIT -> intent.data
+            else -> null
         }
     }
 

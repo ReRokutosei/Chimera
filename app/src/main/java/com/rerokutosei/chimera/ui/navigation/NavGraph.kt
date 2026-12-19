@@ -40,6 +40,7 @@ import com.rerokutosei.chimera.ui.main.MainViewModel
 import com.rerokutosei.chimera.ui.main.OverlayMode
 import com.rerokutosei.chimera.ui.main.StitchMode
 import com.rerokutosei.chimera.ui.main.WidthScale
+import com.rerokutosei.chimera.ui.mosaic.LocalIncomingMosaicRequest
 import com.rerokutosei.chimera.ui.mosaic.LocalMosaicNavigator
 import com.rerokutosei.chimera.ui.mosaic.MosaicNavigator
 import com.rerokutosei.chimera.ui.mosaic.MosaicScreen
@@ -61,6 +62,14 @@ import kotlinx.coroutines.flow.first
 fun AppNavGraph(
     navController: NavHostController
 ) {
+    val incomingMosaic = LocalIncomingMosaicRequest.current
+    LaunchedEffect(incomingMosaic.uri) {
+        if (incomingMosaic.uri != null) {
+            navController.navigate(Route.Mosaic) {
+                launchSingleTop = true
+            }
+        }
+    }
     NavHost(
         navController = navController,
         startDestination = Route.Main,
@@ -328,7 +337,18 @@ fun AppNavGraph(
             )
             val mosaicViewModel: MosaicViewModel = viewModel()
 
-            LaunchedEffect(Unit) {
+            LaunchedEffect(incomingMosaic.uri) {
+                val externalUri = incomingMosaic.uri
+                if (externalUri != null) {
+                    mosaicViewModel.loadFromUri(externalUri)
+                    incomingMosaic.consume()
+                    return@LaunchedEffect
+                }
+                val pendingUri = mainViewModel.consumePendingMosaicUri()
+                if (pendingUri != null) {
+                    mosaicViewModel.loadFromUri(pendingUri)
+                    return@LaunchedEffect
+                }
                 val borrowed = mainViewModel.consumePendingMosaicBitmap()
                 if (borrowed != null && !borrowed.isRecycled) {
                     mosaicViewModel.loadFromBorrowedBitmap(borrowed)

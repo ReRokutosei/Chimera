@@ -47,9 +47,9 @@
 - **No Services, no BroadcastReceivers** (except per-user request)
 - **Adaptive Layout**: On large screens / tablets (width ≥ 840dp), `MainScreen` switches to a dual-pane workstation with an `AppNavigationRail` on the left and a live `WorkstationCanvas` with embedded settings on the right. On compact screens (< 840dp), it renders a single-column layout with a floating capsule navigation bar (`FloatingNavigation`).
 - Gradle modules: `:app`, `:baselineprofile` (Macrobenchmark and baseline profile generator), `:integrationtest` (device-side correctness tests), and three library modules under `t8rin/` (fancy-slider, embedded-picker, image-reorder-carousel)
-- Navigation: type-safe via `@Serializable sealed class Route` in `ui/navigation/Route.kt` — routes: `Main`, `Settings`, `ImageViewer(...)`
+- Navigation: type-safe via `@Serializable sealed class Route` in `ui/navigation/Route.kt` — routes: `Main`, `Settings`, `ImageViewer(...)`, `Mosaic`
 - State: `ViewModel` + `MutableStateFlow` + DataStore Preferences; no Room, no network
-- Four ViewModels: `MainViewModel`, `SettingsViewModel`, `StitchViewModel` (stitch orchestration), `ImageViewerViewModel` (viewer and cut-save orchestration)
+- Five ViewModels: `MainViewModel`, `SettingsViewModel`, `StitchViewModel` (stitch orchestration), `ImageViewerViewModel` (viewer and cut-save orchestration), `MosaicViewModel` (non-destructive mosaic editing, undo/redo snapshots, and export)
 - App theme: `AppTheme` with `shouldUseDarkTheme()` composable in `ui/theme/Theme.kt`
 - Compose `Flow`/`StateFlow` values are collected with `collectAsStateWithLifecycle()`; `lifecycle-runtime-compose` is an explicit dependency
 
@@ -70,9 +70,9 @@
 
 ```
 data/local/       — DataStore-based managers: StitchSettingsManager, ImageSettingsManager,
-                    UserPreferencesManager
+                    MosaicSettingsManager, UserPreferencesManager
 data/model/       — enums/data classes: CutPreset, ColorScheme, PredefinedColorSchemes, ThemeMode,
-                    ImageInfo, ImageListDirectionMode
+                    ImageInfo, ImageListDirectionMode, MosaicModels
 data/repository/  — ThemeRepository, ImageRepository
 domain/error/      — StitchFailure, CutFailure, SaveFailure
 domain/usecase/    — SaveCutImagesUseCase
@@ -88,7 +88,9 @@ ui/viewer/        — ImageViewerScreen, ImageViewerViewModel, ImageResultPrevie
 ui/theme/         — Theme (AppTheme, shouldUseDarkTheme), Type, CustomColorPickerDialog,
                     SpacingColorPickerDialog, ColorSchemePreview
 ui/navigation/    — NavGraph, Route
+ui/mosaic/        — MosaicScreen, MosaicViewModel, MosaicCanvas, MosaicControls, MosaicNavigator
 ui/stitch/        — StitchViewModel (drives ImageStitcher)
+utils/mosaic/     — MosaicAlgorithms, MosaicRenderer, MosaicImageLoader, MosaicOperationSync
 utils/stitch/         — ImageStitcher, StitchResult (+ StitchOrientation enum)
 utils/stitch/engine/  — KotlinStitchingEngine
 utils/stitch/layout/  — Pure Kotlin layout calculation and output-format validation
@@ -160,7 +162,15 @@ utils/common/     — LogManager, MemoryLimitCalculator, ToastUtil, LinkTextUtil
 | slider_thumb_shape | Int | FancySlider thumb shape |
 | image_list_direction | Int | image list direction mode |
 
-Other manager: `UserPreferencesManager` (`first_launch`).
+Other managers: `UserPreferencesManager` (`first_launch`), `MosaicSettingsManager` (`mosaic_settings` DataStore for tool/shape/intensity/brush/corner/highlight/solid color preferences).
+
+## Mosaic Editor
+
+- Entry points: 3rd item in `AppNavigationRail` / `FloatingModeNavigationBar`, `打码` shortcut button in `ImageViewerScreen` & `WorkstationCanvas` (borrowing `StitchViewModel` bitmap via `LocalMosaicNavigator` without recycling), and single-image `ACTION_SEND` / `ACTION_EDIT` intent-filters on `MainActivity` (via `LocalIncomingMosaicRequest`).
+- Keep `MainScreen`, `WorkstationCanvas`, `ImageViewerScreen`, and `AppNavGraph` function signatures unchanged unless explicitly updating `config/detekt/baseline.xml`.
+- Operations use normalized `[0..1]` coordinates so 2048px preview matches full-resolution export; `MosaicViewModel` keeps `undoStack` / `redoStack` snapshots for exact undo/redo across move, resize, effect change, delete, and Low-Poly reshuffle.
+- `MosaicAlgorithms` contains pure Kotlin pixel mosaic, StackBlur, median border color sampling, and Bowyer-Watson Delaunay Low-Poly (JVM unit tested in `MosaicAlgorithmsTest`).
+- `ImageSharer` adds `FLAG_ACTIVITY_NEW_TASK` when invoked with a non-`Activity` context.
 
 ## Dark Mode
 

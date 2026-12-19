@@ -18,6 +18,7 @@
 package com.rerokutosei.chimera.ui.mosaic
 
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 
@@ -27,4 +28,12 @@ class MosaicNavigator(
     val openWithBitmap: (Bitmap) -> Unit = {}
 )
 
+@Immutable
+data class IncomingMosaicRequest(
+    val uri: Uri? = null,
+    val consume: () -> Unit = {}
+)
+
 val LocalMosaicNavigator = staticCompositionLocalOf { MosaicNavigator() }
+
+val LocalIncomingMosaicRequest = staticCompositionLocalOf { IncomingMosaicRequest() }

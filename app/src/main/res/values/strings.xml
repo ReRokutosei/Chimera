@@ -267,6 +267,7 @@
     <string name="mosaic_more">More</string>
     <string name="mosaic_change_image">Change image</string>
     <string name="mosaic_clear_all">Clear all</string>
+    <string name="mosaic_delete_selected">Delete selected</string>
     <string name="mosaic_output_override">Output format</string>
     <string name="mosaic_output_override_desc">Temporarily override output format for this edit. Global settings stay unchanged. Exported images exclude original EXIF metadata.</string>
     <string name="mosaic_follow_global">Use default</string>

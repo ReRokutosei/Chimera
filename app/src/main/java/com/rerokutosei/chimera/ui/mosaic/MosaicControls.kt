@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.CropSquare
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FormatColorFill
 import androidx.compose.material.icons.rounded.Hexagon
 import androidx.compose.material.icons.rounded.Highlight
@@ -56,6 +57,7 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -84,6 +86,7 @@ fun MosaicCompactBottomControls(
     settings: MosaicToolSettings,
     isPanelExpanded: Boolean,
     sliderThumbShape: Int,
+    hasSelectedOp: Boolean,
     callbacks: MosaicControlsCallbacks,
     modifier: Modifier = Modifier
 ) {
@@ -102,6 +105,7 @@ fun MosaicCompactBottomControls(
             MosaicParameterCard(
                 settings = settings,
                 sliderThumbShape = sliderThumbShape,
+                hasSelectedOp = hasSelectedOp,
                 callbacks = callbacks
             )
         }
@@ -134,6 +138,7 @@ fun MosaicCompactBottomControls(
 fun MosaicWideSideControls(
     settings: MosaicToolSettings,
     sliderThumbShape: Int,
+    hasSelectedOp: Boolean,
     callbacks: MosaicControlsCallbacks,
     modifier: Modifier = Modifier
 ) {
@@ -208,6 +213,7 @@ fun MosaicWideSideControls(
             MosaicParameterCard(
                 settings = settings,
                 sliderThumbShape = sliderThumbShape,
+                hasSelectedOp = hasSelectedOp,
                 callbacks = callbacks
             )
         }
@@ -218,6 +224,7 @@ fun MosaicWideSideControls(
 private fun MosaicParameterCard(
     settings: MosaicToolSettings,
     sliderThumbShape: Int,
+    hasSelectedOp: Boolean,
     callbacks: MosaicControlsCallbacks,
     modifier: Modifier = Modifier
 ) {
@@ -263,6 +270,16 @@ private fun MosaicParameterCard(
                             )
                         }
                     )
+                    if (hasSelectedOp) {
+                        Spacer(modifier = Modifier.weight(1f))
+                        IconButton(onClick = callbacks.onDeleteSelected) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteOutline,
+                                contentDescription = stringResource(R.string.mosaic_delete_selected),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
                 }
             }
 
