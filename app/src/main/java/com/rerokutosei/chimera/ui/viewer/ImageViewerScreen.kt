@@ -37,9 +37,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -269,7 +269,7 @@ fun ImageViewerScreen(
                                 color = Color.White
                             )
                         } else {
-                            Icon(imageVector = Icons.Default.Save, contentDescription = null)
+                            Icon(imageVector = Icons.Rounded.Save, contentDescription = null)
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -323,7 +323,7 @@ fun ImageViewerScreen(
                                 color = Color.White
                             )
                         } else {
-                            Icon(imageVector = Icons.Default.Save, contentDescription = null)
+                            Icon(imageVector = Icons.Rounded.Save, contentDescription = null)
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -561,7 +561,7 @@ private fun ActionButtons(
             ),
             enabled = !isProcessing && previewSource != null
         ) {
-            Icon(imageVector = Icons.Default.Share, contentDescription = null)
+            Icon(imageVector = Icons.Rounded.Share, contentDescription = null)
             Spacer(modifier = Modifier.width(6.dp))
             Text(stringResource(R.string.share))
         }
@@ -577,7 +577,7 @@ private fun ActionButtons(
             if (isSaving) {
                 CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White)
             } else {
-                Icon(imageVector = Icons.Default.Save, contentDescription = null)
+                Icon(imageVector = Icons.Rounded.Save, contentDescription = null)
             }
             Spacer(modifier = Modifier.width(6.dp))
             Text(if (isSaving) stringResource(R.string.saving) else stringResource(R.string.save))

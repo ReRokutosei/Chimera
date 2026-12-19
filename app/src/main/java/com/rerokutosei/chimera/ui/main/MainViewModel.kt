@@ -523,22 +523,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             MediaStore.MediaColumns.DATE_MODIFIED
         )
 
-        runCatching {
+        val mediaStoreTime = runCatching {
             resolver.query(uri, projection, null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val dateTaken = cursor.getLongOrNull(MediaStore.Images.ImageColumns.DATE_TAKEN)
-                    if (dateTaken != null && dateTaken > 0L) return dateTaken
+                    if (dateTaken != null && dateTaken > 0L) return@use dateTaken
 
                     val dateAdded = cursor.getLongOrNull(MediaStore.MediaColumns.DATE_ADDED)
-                    if (dateAdded != null && dateAdded > 0L) return dateAdded * 1000L
+                    if (dateAdded != null && dateAdded > 0L) return@use dateAdded * 1000L
 
                     val dateModified = cursor.getLongOrNull(MediaStore.MediaColumns.DATE_MODIFIED)
-                    if (dateModified != null && dateModified > 0L) return dateModified * 1000L
+                    if (dateModified != null && dateModified > 0L) return@use dateModified * 1000L
                 }
+                null
             }
-        }
+        }.getOrNull()
 
-        return readExifDateTime(uri)
+        return mediaStoreTime ?: readExifDateTime(uri)
     }
 
     private fun readExifDateTime(uri: Uri): Long? {

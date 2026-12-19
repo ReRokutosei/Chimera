@@ -26,9 +26,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ColorLens
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -86,7 +86,7 @@ fun ColorSchemePreview(
         // 对于动态色彩方案，显示水滴图标
         if (colorScheme.isDynamic) {
             IconWithBackground(
-                imageVector = Icons.Outlined.WaterDrop,
+                imageVector = Icons.Rounded.WaterDrop,
                 tint = dynamicColorScheme?.primary ?: Color.LightGray,
                 isDarkTheme = isDarkTheme
             )

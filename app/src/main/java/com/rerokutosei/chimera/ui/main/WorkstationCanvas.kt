@@ -42,8 +42,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.ContentCut
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -277,7 +277,7 @@ fun WorkstationCanvas(
                                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Download,
+                                            imageVector = Icons.Rounded.Save,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -314,7 +314,7 @@ fun WorkstationCanvas(
                                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Download,
+                                            imageVector = Icons.Rounded.Save,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -400,7 +400,7 @@ fun WorkstationCanvas(
                                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Download,
+                                        imageVector = Icons.Rounded.Save,
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp)
                                     )
