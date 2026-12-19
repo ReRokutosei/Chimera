@@ -25,7 +25,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 @Immutable
 class MosaicNavigator(
     val openEmpty: () -> Unit = {},
-    val openWithBitmap: (Bitmap) -> Unit = {}
+    val openWithBitmap: (Bitmap) -> Unit = {},
+    val openWithUri: (Uri) -> Unit = {}
 )
 
 @Immutable

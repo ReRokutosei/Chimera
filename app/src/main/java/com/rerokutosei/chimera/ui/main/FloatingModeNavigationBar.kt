@@ -59,6 +59,7 @@ import com.rerokutosei.chimera.R
 fun FloatingModeNavigationBar(
     isCutMode: Boolean,
     onToggleCutMode: (Boolean) -> Unit,
+    isMosaicSelected: Boolean = false,
     onNavigateToMosaic: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -75,21 +76,21 @@ fun FloatingModeNavigationBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             ModePillItem(
-                selected = !isCutMode,
+                selected = !isMosaicSelected && !isCutMode,
                 icon = Icons.Rounded.Layers,
                 label = stringResource(R.string.stitch_mode),
-                onClick = { if (isCutMode) onToggleCutMode(false) },
+                onClick = { onToggleCutMode(false) },
                 modifier = Modifier.weight(1f)
             )
             ModePillItem(
-                selected = isCutMode,
+                selected = !isMosaicSelected && isCutMode,
                 icon = Icons.Rounded.ContentCut,
                 label = stringResource(R.string.cut_mode),
-                onClick = { if (!isCutMode) onToggleCutMode(true) },
+                onClick = { onToggleCutMode(true) },
                 modifier = Modifier.weight(1f)
             )
             ModePillItem(
-                selected = false,
+                selected = isMosaicSelected,
                 icon = Icons.Rounded.BlurOn,
                 label = stringResource(R.string.mosaic_mode),
                 onClick = onNavigateToMosaic,

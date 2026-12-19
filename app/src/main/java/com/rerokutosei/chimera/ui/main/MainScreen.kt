@@ -130,6 +130,7 @@ fun MainScreen(
     val cutSaveState by imageViewerViewModel.cutSaveState.collectAsStateWithLifecycle()
 
     var isCutPreviewActive by remember { mutableStateOf(false) }
+    var isMosaicTabSelected by remember { mutableStateOf(false) }
     var preserveWorkstationResultOnNextImageClear by remember { mutableStateOf(false) }
     val workstationStitchedBitmap =
         (stitchUiState.stitchState as? StitchState.Success)?.result
@@ -258,11 +259,17 @@ fun MainScreen(
             AppNavigationRail(
                 isCutMode = uiState.isCutMode,
                 onToggleCutMode = { isCut ->
+                    isMosaicTabSelected = false
                     viewModel.setShowSettingsInCanvas(false)
                     if (isCut != uiState.isCutMode) viewModel.toggleCutMode()
                 },
-                onNavigateToMosaic = mosaicNavigator.openEmpty,
+                isMosaicSelected = isMosaicTabSelected,
+                onNavigateToMosaic = {
+                    viewModel.setShowSettingsInCanvas(false)
+                    isMosaicTabSelected = true
+                },
                 onNavigateToSettings = {
+                    isMosaicTabSelected = false
                     if (isWorkstationMode) {
                         viewModel.setShowSettingsInCanvas(!showSettingsInCanvas)
                     } else {
@@ -272,7 +279,14 @@ fun MainScreen(
                 isSettingsSelected = isWorkstationMode && showSettingsInCanvas
             )
 
-            if (isWorkstationMode) {
+            if (isMosaicTabSelected) {
+                com.rerokutosei.chimera.ui.mosaic.MosaicTabPickerContent(
+                    useSafPicker = useSafPicker,
+                    useEmbeddedPicker = useEmbeddedPicker,
+                    onImageSelected = { uri -> mosaicNavigator.openWithUri(uri) },
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                )
+            } else if (isWorkstationMode) {
                 // 大屏沉浸式工作台：左控制台 (360dp) + 右大画布/设置面板 (自适应)
                 Row(
                     modifier = Modifier
@@ -722,7 +736,18 @@ fun MainScreen(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp)
         ) {
-            LazyColumn(
+            if (isMosaicTabSelected) {
+                Column(modifier = Modifier.fillMaxSize().padding(top = 16.dp, bottom = 88.dp)) {
+                    TopAppBar(onNavigateToSettings = onNavigateToSettings)
+                    com.rerokutosei.chimera.ui.mosaic.MosaicTabPickerContent(
+                        useSafPicker = useSafPicker,
+                        useEmbeddedPicker = useEmbeddedPicker,
+                        onImageSelected = { uri -> mosaicNavigator.openWithUri(uri) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            } else {
+                LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
@@ -870,16 +895,19 @@ fun MainScreen(
                         )
                     }
                 }
+                }
             }
 
             FloatingModeNavigationBar(
                 isCutMode = uiState.isCutMode,
                 onToggleCutMode = { isCut ->
+                    isMosaicTabSelected = false
                     if (isCut != uiState.isCutMode) {
                         viewModel.toggleCutMode()
                     }
                 },
-                onNavigateToMosaic = mosaicNavigator.openEmpty,
+                isMosaicSelected = isMosaicTabSelected,
+                onNavigateToMosaic = { isMosaicTabSelected = true },
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }

@@ -108,10 +108,17 @@ fun AppNavGraph(
                 MosaicNavigator(
                     openEmpty = {
                         mainViewModel.setPendingMosaicBitmap(null)
+                        mainViewModel.setPendingMosaicUri(null)
                         navController.navigate(Route.Mosaic)
                     },
                     openWithBitmap = { bitmap ->
+                        mainViewModel.setPendingMosaicUri(null)
                         mainViewModel.setPendingMosaicBitmap(bitmap)
+                        navController.navigate(Route.Mosaic)
+                    },
+                    openWithUri = { uri ->
+                        mainViewModel.setPendingMosaicBitmap(null)
+                        mainViewModel.setPendingMosaicUri(uri)
                         navController.navigate(Route.Mosaic)
                     }
                 )
@@ -311,10 +318,17 @@ fun AppNavGraph(
                 MosaicNavigator(
                     openEmpty = {
                         mainViewModel.setPendingMosaicBitmap(null)
+                        mainViewModel.setPendingMosaicUri(null)
                         navController.navigate(Route.Mosaic)
                     },
                     openWithBitmap = { bitmap ->
+                        mainViewModel.setPendingMosaicUri(null)
                         mainViewModel.setPendingMosaicBitmap(bitmap)
+                        navController.navigate(Route.Mosaic)
+                    },
+                    openWithUri = { uri ->
+                        mainViewModel.setPendingMosaicBitmap(null)
+                        mainViewModel.setPendingMosaicUri(uri)
                         navController.navigate(Route.Mosaic)
                     }
                 )

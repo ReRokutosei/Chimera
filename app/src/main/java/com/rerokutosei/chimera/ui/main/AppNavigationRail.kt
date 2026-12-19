@@ -67,6 +67,7 @@ import com.rerokutosei.chimera.utils.common.ToastUtil
 fun AppNavigationRail(
     isCutMode: Boolean,
     onToggleCutMode: (Boolean) -> Unit,
+    isMosaicSelected: Boolean = false,
     onNavigateToMosaic: () -> Unit = {},
     onNavigateToSettings: () -> Unit,
     isSettingsSelected: Boolean = false,
@@ -150,7 +151,7 @@ fun AppNavigationRail(
         Spacer(modifier = Modifier.height(12.dp))
 
         NavigationRailItem(
-            selected = !isSettingsSelected && !isCutMode,
+            selected = !isSettingsSelected && !isMosaicSelected && !isCutMode,
             onClick = {
                 onToggleCutMode(false)
             },
@@ -159,7 +160,7 @@ fun AppNavigationRail(
         )
 
         NavigationRailItem(
-            selected = !isSettingsSelected && isCutMode,
+            selected = !isSettingsSelected && !isMosaicSelected && isCutMode,
             onClick = {
                 onToggleCutMode(true)
             },
@@ -168,7 +169,7 @@ fun AppNavigationRail(
         )
 
         NavigationRailItem(
-            selected = false,
+            selected = !isSettingsSelected && isMosaicSelected,
             onClick = onNavigateToMosaic,
             icon = { Icon(Icons.Rounded.BlurOn, contentDescription = stringResource(R.string.mosaic_mode)) },
             label = { Text(stringResource(R.string.mosaic_mode)) }
