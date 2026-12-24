@@ -72,7 +72,8 @@ fun MosaicTabPickerContent(
                 uris.firstOrNull()?.let(onImageSelected)
                 showEmbeddedPicker = false
             },
-            onDismiss = { showEmbeddedPicker = false }
+            onDismiss = { showEmbeddedPicker = false },
+            allowMultiple = false
         )
     }
 

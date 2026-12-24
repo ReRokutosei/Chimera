@@ -1,36 +1,32 @@
-/*
- * Based on ImageToolbox, an image editor for android
- * Original work Copyright (c) 2025 T8RIN (Malik Mukhametzyanov)
- * Modified work Copyright (c) 2025 ReRokutosei
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- *
- * You should have received a copy of the Apache License
- * along with this program. If not, see <http://www.apache.org/licenses/LICENSE-2.0>.
- *
- * This file contains modifications from the original source code.
- * Original source: https://github.com/T8RIN/ImageToolbox
- */
-
 package com.t8rin.embeddedpicker.presentation
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.t8rin.embeddedpicker.domain.MediaRetriever
+import com.t8rin.embeddedpicker.domain.model.Album
 import com.t8rin.embeddedpicker.domain.model.AlbumsState
 import com.t8rin.embeddedpicker.domain.model.AllowedMedia
 import com.t8rin.embeddedpicker.domain.model.Media
+import com.t8rin.embeddedpicker.domain.model.MediaDisplayOptions
+import com.t8rin.embeddedpicker.domain.model.MediaGroup
+import com.t8rin.embeddedpicker.domain.model.MediaGrouping
+import com.t8rin.embeddedpicker.domain.model.MediaGroupingUtils
+import com.t8rin.embeddedpicker.domain.model.MediaOrder
 import com.t8rin.embeddedpicker.domain.model.MediaState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class MediaPickerViewModel(
@@ -43,76 +39,232 @@ class MediaPickerViewModel(
     private val _mediaState = MutableStateFlow(MediaState())
     val mediaState: StateFlow<MediaState> = _mediaState.asStateFlow()
 
-    private var currentAlbumId: Long = -1
-    private lateinit var allowedMedia: AllowedMedia
+    private val _selectedAlbumId = MutableStateFlow(Album.ALL_ID)
+    val selectedAlbumId: StateFlow<Long> = _selectedAlbumId.asStateFlow()
 
-    fun init(allowedMedia: AllowedMedia) {
+    private val _searchKeyword = MutableStateFlow("")
+    val searchKeyword: StateFlow<String> = _searchKeyword.asStateFlow()
+
+    private val _displayOptions = MutableStateFlow(MediaDisplayOptions())
+    val displayOptions: StateFlow<MediaDisplayOptions> = _displayOptions.asStateFlow()
+
+    private val _columnCount = MutableStateFlow(0) // 0 = adaptive (min 100.dp)
+    val columnCount: StateFlow<Int> = _columnCount.asStateFlow()
+
+    private val _maxSelectionEvents = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val maxSelectionEvents: SharedFlow<Int> = _maxSelectionEvents.asSharedFlow()
+
+    val groupedMedia: StateFlow<List<MediaGroup>> = combine(
+        _mediaState,
+        _searchKeyword,
+        _displayOptions
+    ) { state, keyword, options ->
+        MediaGroupingUtils.filterSortAndGroup(
+            media = state.media,
+            searchKeyword = keyword,
+            displayOptions = options
+        )
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private var allowedMedia: AllowedMedia = AllowedMedia.Photos()
+    private var allowMultiple: Boolean = true
+    private var maxSelection: Int? = null
+    private var initialized = false
+
+    private var albumsJob: Job? = null
+    private var mediaJob: Job? = null
+
+    fun init(
+        allowedMedia: AllowedMedia,
+        allowMultiple: Boolean = true,
+        maxSelection: Int? = null
+    ) {
+        val configChanged = this.allowedMedia != allowedMedia ||
+            this.allowMultiple != allowMultiple ||
+            this.maxSelection != maxSelection
         this.allowedMedia = allowedMedia
-        loadAlbums()
-        loadMedia()
+        this.allowMultiple = allowMultiple
+        this.maxSelection = maxSelection
+        if (!initialized || configChanged) {
+            initialized = true
+            loadAlbums(isRefresh = false)
+            loadMedia(albumId = _selectedAlbumId.value, isRefresh = false)
+        }
+    }
+
+    fun refresh() {
+        val hasAlbums = _albumsState.value.albums.isNotEmpty()
+        val hasMedia = _mediaState.value.media.isNotEmpty()
+        loadAlbums(isRefresh = hasAlbums)
+        loadMedia(albumId = _selectedAlbumId.value, isRefresh = hasMedia)
     }
 
     fun getAlbum(albumId: Long) {
-        currentAlbumId = albumId
-        loadMedia()
+        if (_selectedAlbumId.value == albumId && _mediaState.value.error.isEmpty()) return
+        _selectedAlbumId.value = albumId
+        val hasExisting = _mediaState.value.media.isNotEmpty()
+        loadMedia(albumId = albumId, isRefresh = hasExisting)
     }
 
-    private fun loadAlbums() {
-        viewModelScope.launch {
-            _albumsState.value = _albumsState.value.copy(isLoading = true)
+    fun setSearchKeyword(keyword: String) {
+        _searchKeyword.value = keyword
+    }
+
+    fun setOrder(order: MediaOrder) {
+        _displayOptions.update { it.copy(order = order) }
+    }
+
+    fun setGrouping(grouping: MediaGrouping) {
+        _displayOptions.update { it.copy(grouping = grouping) }
+    }
+
+    fun setColumnCount(columns: Int) {
+        _columnCount.value = if (columns == 0) 0 else columns.coerceIn(1, 6)
+    }
+
+    fun observeMediaChanges() = mediaRetriever.observeMediaChanges()
+
+    private fun loadAlbums(isRefresh: Boolean) {
+        albumsJob?.cancel()
+        albumsJob = viewModelScope.launch {
+            _albumsState.update {
+                it.copy(
+                    isLoading = !isRefresh && it.albums.isEmpty(),
+                    error = ""
+                )
+            }
             try {
                 mediaRetriever.getAlbums().collect { albums ->
-                    _albumsState.value = _albumsState.value.copy(
+                    _albumsState.update {
+                        it.copy(
+                            isLoading = false,
+                            albums = albums,
+                            error = ""
+                        )
+                    }
+                    // If the previously selected album no longer exists, fall back to All.
+                    val current = _selectedAlbumId.value
+                    if (current != Album.ALL_ID && albums.none { it.id == current }) {
+                        _selectedAlbumId.value = Album.ALL_ID
+                        loadMedia(albumId = Album.ALL_ID, isRefresh = _mediaState.value.media.isNotEmpty())
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _albumsState.update {
+                    it.copy(
                         isLoading = false,
-                        albums = albums
+                        error = e.message.orEmpty().ifBlank { "Failed to load albums" }
                     )
                 }
-            } catch (e: Exception) {
-                _albumsState.value = _albumsState.value.copy(
-                    isLoading = false,
-                    error = e.message ?: "Failed to load albums"
-                )
             }
         }
     }
 
-    private fun loadMedia() {
-        viewModelScope.launch {
-            _mediaState.value = _mediaState.value.copy(isLoading = true)
+    private fun loadMedia(albumId: Long, isRefresh: Boolean) {
+        mediaJob?.cancel()
+        mediaJob = viewModelScope.launch {
+            _mediaState.update {
+                val showFullLoading = !isRefresh && it.media.isEmpty()
+                it.copy(
+                    isLoading = showFullLoading,
+                    isRefreshing = !showFullLoading,
+                    error = ""
+                )
+            }
             try {
-                mediaRetriever.getMedia(currentAlbumId, allowedMedia).collect { media ->
-                    _mediaState.value = _mediaState.value.copy(
+                mediaRetriever.getMedia(albumId, allowedMedia).collect { media ->
+                    _mediaState.update { state ->
+                        val availableIds = media.asSequence().map { it.id }.toHashSet()
+                        val keptSelection = if (albumId == Album.ALL_ID) {
+                            state.selectedMedia.filter { it.id in availableIds }
+                        } else {
+                            state.selectedMedia
+                        }
+                        state.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            media = media,
+                            selectedMedia = keptSelection,
+                            error = ""
+                        )
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _mediaState.update {
+                    it.copy(
                         isLoading = false,
-                        media = media
+                        isRefreshing = false,
+                        error = e.message.orEmpty().ifBlank { "Failed to load media" }
                     )
                 }
-            } catch (e: Exception) {
-                _mediaState.value = _mediaState.value.copy(
-                    isLoading = false,
-                    error = e.message ?: "Failed to load media"
-                )
             }
         }
     }
 
     fun selectMedia(media: Media) {
-        val currentSelected = _mediaState.value.selectedMedia.toMutableList()
-        if (currentSelected.contains(media)) {
-            currentSelected.remove(media)
-        } else {
-            currentSelected.add(media)
+        _mediaState.update { state ->
+            val current = state.selectedMedia
+            val exists = current.any { it.id == media.id }
+            val updated = when {
+                exists -> current.filterNot { it.id == media.id }
+                !allowMultiple -> listOf(media)
+                maxSelection != null && current.size >= maxSelection!! -> {
+                    _maxSelectionEvents.tryEmit(maxSelection!!)
+                    current
+                }
+                else -> current + media
+            }
+            state.copy(selectedMedia = updated)
         }
-        _mediaState.value = _mediaState.value.copy(selectedMedia = currentSelected)
+    }
+
+    fun toggleGroupSelection(items: List<Media>) {
+        if (!allowMultiple || items.isEmpty()) return
+        _mediaState.update { state ->
+            val current = state.selectedMedia
+            val currentIds = current.asSequence().map { it.id }.toHashSet()
+            val allSelected = items.all { it.id in currentIds }
+            val updated = if (allSelected) {
+                val removeIds = items.asSequence().map { it.id }.toHashSet()
+                current.filterNot { it.id in removeIds }
+            } else {
+                val remaining = items.filter { it.id !in currentIds }
+                val limit = maxSelection
+                if (limit == null) {
+                    current + remaining
+                } else {
+                    val slots = (limit - current.size).coerceAtLeast(0)
+                    if (slots < remaining.size) {
+                        _maxSelectionEvents.tryEmit(limit)
+                    }
+                    current + remaining.take(slots)
+                }
+            }
+            state.copy(selectedMedia = updated)
+        }
     }
 
     fun clearSelection() {
-        _mediaState.value = _mediaState.value.copy(selectedMedia = emptyList())
+        _mediaState.update { it.copy(selectedMedia = emptyList()) }
     }
-    
-    // 添加清除缓存的方法，用于刷新数据
-    fun clearCache() {
-        if (mediaRetriever is com.t8rin.embeddedpicker.data.AndroidMediaRetriever) {
-            mediaRetriever.clearCache()
+
+    fun clearSearchAndSelection() {
+        _searchKeyword.value = ""
+        _mediaState.update { it.copy(selectedMedia = emptyList()) }
+    }
+
+    class Factory(
+        private val mediaRetriever: MediaRetriever
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return MediaPickerViewModel(mediaRetriever) as T
         }
     }
 }

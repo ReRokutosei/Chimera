@@ -3,13 +3,13 @@
  * Copyright (c) 2025 ReRokutosei
  *
  * Licensed under the GNU General Public License v3.0 (the "License");
- * you may redistribute and/or modify this program under the terms of the GNU
- * General Public License as published by the Free Software Foundation, version 3 of the License.
+ * you may not use this file except in compliance with the License.
  *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.en.html>.
@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,19 +48,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rerokutosei.chimera.R
+import com.rerokutosei.chimera.utils.common.ToastUtil
 import com.t8rin.embeddedpicker.data.AndroidMediaRetriever
 import com.t8rin.embeddedpicker.domain.model.AllowedMedia
 import com.t8rin.embeddedpicker.permissions.MediaAccessPermissions
 import com.t8rin.embeddedpicker.presentation.MediaPickerViewModel
+import com.t8rin.embeddedpicker.presentation.components.GridColumnMenuButton
 import com.t8rin.embeddedpicker.presentation.components.MediaPickerRootContent
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EmbeddedPickerDialog(
     onImagesSelected: (List<android.net.Uri>) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    allowMultiple: Boolean = true,
+    maxSelection: Int? = null
 ) {
     val context = LocalContext.current
     val sheetState = rememberBottomSheetState(
@@ -88,12 +95,18 @@ fun EmbeddedPickerDialog(
     ) {
         if (hasPermission) {
             EmbeddedPickerContent(
+                allowMultiple = allowMultiple,
+                maxSelection = maxSelection,
                 onImagesSelected = onImagesSelected,
                 onDismiss = onDismiss
             )
         } else {
-            // 权限被拒绝时显示提示
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(stringResource(R.string.storage_permission_required))
             }
         }
@@ -103,19 +116,56 @@ fun EmbeddedPickerDialog(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EmbeddedPickerContent(
+    allowMultiple: Boolean,
+    maxSelection: Int?,
     onImagesSelected: (List<android.net.Uri>) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val mediaRetriever = remember { AndroidMediaRetriever(context) }
+    val viewModelStore = remember { ViewModelStore() }
     val viewModel = remember {
-        MediaPickerViewModel(mediaRetriever).apply {
-            init(AllowedMedia.Photos())
+        val retriever = AndroidMediaRetriever(context.applicationContext)
+        ViewModelProvider(
+            viewModelStore,
+            MediaPickerViewModel.Factory(retriever)
+        )[MediaPickerViewModel::class.java].apply {
+            init(
+                allowedMedia = AllowedMedia.Photos(),
+                allowMultiple = allowMultiple,
+                maxSelection = maxSelection
+            )
+        }
+    }
+
+    DisposableEffect(viewModelStore) {
+        onDispose {
+            viewModelStore.clear()
+        }
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.observeMediaChanges().collect {
+            viewModel.refresh()
+        }
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.maxSelectionEvents.collect { limit ->
+            ToastUtil.showShort(
+                context,
+                context.getString(com.t8rin.embeddedpicker.R.string.max_selection_reached, limit)
+            )
         }
     }
 
     val albumsState by viewModel.albumsState.collectAsStateWithLifecycle()
     val mediaState by viewModel.mediaState.collectAsStateWithLifecycle()
+    val groupedMedia by viewModel.groupedMedia.collectAsStateWithLifecycle()
+    val selectedAlbumId by viewModel.selectedAlbumId.collectAsStateWithLifecycle()
+    val searchKeyword by viewModel.searchKeyword.collectAsStateWithLifecycle()
+    val displayOptions by viewModel.displayOptions.collectAsStateWithLifecycle()
+    val columnCount by viewModel.columnCount.collectAsStateWithLifecycle()
+
     val isLoading = albumsState.isLoading || mediaState.isLoading
     val hasContent = albumsState.albums.isNotEmpty() || mediaState.media.isNotEmpty()
 
@@ -129,12 +179,18 @@ private fun EmbeddedPickerContent(
             ContainedLoadingIndicator()
         }
     } else {
-        Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
+        Column(modifier = Modifier.fillMaxSize()) {
             TopAppBar(
                 title = {
-                    Text(stringResource(com.t8rin.embeddedpicker.R.string.pick_multiple_media))
+                    Text(
+                        stringResource(
+                            if (allowMultiple) {
+                                com.t8rin.embeddedpicker.R.string.pick_multiple_media
+                            } else {
+                                com.t8rin.embeddedpicker.R.string.pick_single_media
+                            }
+                        )
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = onDismiss) {
@@ -143,29 +199,38 @@ private fun EmbeddedPickerContent(
                             contentDescription = stringResource(com.t8rin.embeddedpicker.R.string.close)
                         )
                     }
+                },
+                actions = {
+                    GridColumnMenuButton(
+                        currentColumns = columnCount,
+                        onSelectColumns = viewModel::setColumnCount
+                    )
                 }
             )
 
             MediaPickerRootContent(
                 albumsState = albumsState,
                 mediaState = mediaState,
-                allowedMedia = AllowedMedia.Photos(),
-                allowMultiple = true,
+                groupedMedia = groupedMedia,
+                selectedAlbumId = selectedAlbumId,
+                searchKeyword = searchKeyword,
+                displayOptions = displayOptions,
+                columnCount = columnCount,
+                allowMultiple = allowMultiple,
                 onMediaSelected = { mediaList ->
                     val uris = mediaList.map { it.uri.toUri() }
                     onImagesSelected(uris)
                     onDismiss()
                 },
-                onDismiss = onDismiss,
-                onAlbumSelected = { albumId ->
-                    viewModel.getAlbum(albumId)
-                },
-                onMediaClick = { media ->
-                    viewModel.selectMedia(media)
-                },
-                onClearSelection = {
-                    viewModel.clearSelection()
-                },
+                onAlbumSelected = viewModel::getAlbum,
+                onMediaClick = viewModel::selectMedia,
+                onToggleGroup = viewModel::toggleGroupSelection,
+                onClearSelection = viewModel::clearSelection,
+                onSearchKeywordChange = viewModel::setSearchKeyword,
+                onOrderChange = viewModel::setOrder,
+                onGroupingChange = viewModel::setGrouping,
+                onColumnCountChange = viewModel::setColumnCount,
+                onRetry = viewModel::refresh
             )
         }
     }

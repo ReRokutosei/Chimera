@@ -1,24 +1,3 @@
-/*
- * Based on ImageToolbox, an image editor for android
- * Original work Copyright (c) 2025 T8RIN (Malik Mukhametzyanov)
- * Modified work Copyright (c) 2025 ReRokutosei
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- *
- * You should have received a copy of the Apache License
- * along with this program. If not, see <http://www.apache.org/licenses/LICENSE-2.0>.
- *
- * This file contains modifications from the original source code.
- * Original source: https://github.com/T8RIN/ImageToolbox
- */
-
 package com.t8rin.embeddedpicker.presentation.components
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -48,54 +27,103 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.t8rin.embeddedpicker.R
 import com.t8rin.embeddedpicker.domain.model.AlbumsState
-import com.t8rin.embeddedpicker.domain.model.AllowedMedia
 import com.t8rin.embeddedpicker.domain.model.Media
+import com.t8rin.embeddedpicker.domain.model.MediaDisplayOptions
+import com.t8rin.embeddedpicker.domain.model.MediaGroup
+import com.t8rin.embeddedpicker.domain.model.MediaGrouping
+import com.t8rin.embeddedpicker.domain.model.MediaOrder
 import com.t8rin.embeddedpicker.domain.model.MediaState
 import com.t8rin.embeddedpicker.icons.BrokenImageAlt
+import com.t8rin.embeddedpicker.permissions.MediaAccessLevel
 import com.t8rin.embeddedpicker.permissions.MediaAccessPermissions
 
-// 将internal改为public
 @Composable
 fun MediaPickerRootContent(
     albumsState: AlbumsState,
     mediaState: MediaState,
-    allowedMedia: AllowedMedia,
+    groupedMedia: List<MediaGroup>,
+    selectedAlbumId: Long,
+    searchKeyword: String,
+    displayOptions: MediaDisplayOptions,
+    columnCount: Int,
     allowMultiple: Boolean,
     onMediaSelected: (List<Media>) -> Unit,
-    onDismiss: () -> Unit,
     onAlbumSelected: (Long) -> Unit,
     onMediaClick: (Media) -> Unit,
+    onToggleGroup: (List<Media>) -> Unit,
     onClearSelection: () -> Unit,
-    modifier: Modifier = Modifier
+    onSearchKeywordChange: (String) -> Unit,
+    onOrderChange: (MediaOrder) -> Unit,
+    onGroupingChange: (MediaGrouping) -> Unit,
+    onColumnCountChange: (Int) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    onPermissionLevelChanged: (MediaAccessLevel) -> Unit = {}
 ) {
     val context = LocalContext.current
-    var isPermissionAllowed by remember {
-        mutableStateOf(MediaAccessPermissions.accessLevel(context).isGranted)
+    var accessLevel by remember {
+        mutableStateOf(MediaAccessPermissions.accessLevel(context))
     }
+
+    val refreshPermission: () -> Unit = {
+        val next = MediaAccessPermissions.accessLevel(context)
+        if (next != accessLevel) {
+            accessLevel = next
+            onPermissionLevelChanged(next)
+            if (next.isGranted) {
+                onRetry()
+            }
+        }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        refreshPermission()
+    }
+
     val requestPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) {
-        isPermissionAllowed = MediaAccessPermissions.accessLevel(context).isGranted
+        val next = MediaAccessPermissions.accessLevel(context)
+        accessLevel = next
+        onPermissionLevelChanged(next)
+        if (next.isGranted) {
+            onRetry()
+        }
     }
-    
-    // 移除Scaffold，避免与外部容器产生间距
+
     AnimatedContent(
-        targetState = isPermissionAllowed,
-        modifier = modifier.fillMaxSize()
+        targetState = accessLevel.isGranted,
+        modifier = modifier.fillMaxSize(),
+        label = "PermissionRootTransition"
     ) { havePermissions ->
         if (havePermissions) {
             MediaPickerHavePermissions(
                 albumsState = albumsState,
                 mediaState = mediaState,
-                allowedMedia = allowedMedia,
+                groupedMedia = groupedMedia,
+                selectedAlbumId = selectedAlbumId,
+                searchKeyword = searchKeyword,
+                displayOptions = displayOptions,
+                columnCount = columnCount,
                 allowMultiple = allowMultiple,
-                onMediaSelected = onMediaSelected,
-                onDismiss = onDismiss,
+                accessLevel = accessLevel,
+                onRequestMoreAccess = {
+                    requestPermissionLauncher.launch(MediaAccessPermissions.permissionsForRequest())
+                },
                 onAlbumSelected = onAlbumSelected,
                 onMediaClick = onMediaClick,
-                onClearSelection = onClearSelection
+                onToggleGroup = onToggleGroup,
+                onClearSelection = onClearSelection,
+                onMediaSelected = onMediaSelected,
+                onSearchKeywordChange = onSearchKeywordChange,
+                onOrderChange = onOrderChange,
+                onGroupingChange = onGroupingChange,
+                onColumnCountChange = onColumnCountChange,
+                onRetry = onRetry
             )
         } else {
             PermissionDeniedScreen(
@@ -108,7 +136,7 @@ fun MediaPickerRootContent(
 }
 
 @Composable
-private fun PermissionDeniedScreen(
+internal fun PermissionDeniedScreen(
     onRequestPermission: () -> Unit
 ) {
     Column(

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pick_multiple_media">Pick</string>
-    <string name="pick_single_media">Pick</string>
+    <string name="pick_multiple_media">Pick Multiple Media</string>
+    <string name="pick_single_media">Pick Media</string>
+    <string name="pick_confirm">Pick</string>
+    <string name="clear_selection">Clear selection</string>
     <string name="close">Close</string>
     <string name="no_permissions">Photo access has not been granted</string>
     <string name="request">Grant access</string>
@@ -14,11 +16,35 @@
     <string name="search_here">Search here</string>
     <string name="exit">Exit</string>
     <string name="nothing_found_by_search">Nothing found by search</string>
-    
-    <!-- Date section labels -->
+    <string name="empty_media">No media found</string>
+    <string name="retry">Retry</string>
+    <string name="expand_albums">Expand albums</string>
+    <string name="collapse_albums">Collapse albums</string>
+    <string name="partial_access_banner">Selected photos only</string>
+    <string name="partial_access_add_more">Add more</string>
+    <string name="max_selection_reached">Up to %1$d items</string>
+    <string name="grid_columns">Grid columns</string>
+    <string name="grid_columns_auto">Auto</string>
+    <string name="grid_columns_count">%1$d columns</string>
+    <string name="sort_and_group">Sort &amp; group</string>
+    <string name="sort_by">Sort</string>
+    <string name="group_by">Group</string>
+    <string name="order_ascending">Ascending</string>
+    <string name="order_descending">Descending</string>
+    <string name="order_date_modified">Modified</string>
+    <string name="order_date_taken">Date taken</string>
+    <string name="order_size">Size</string>
+    <string name="order_label">Name</string>
+    <string name="order_extension">Extension</string>
+    <string name="group_day">Day</string>
+    <string name="group_month">Month</string>
+    <string name="group_year">Year</string>
+    <string name="group_mime_type">Type</string>
+    <string name="group_extension">Extension</string>
+    <string name="group_all">Ungrouped</string>
+    <string name="preview_close">Close preview</string>
+    <string name="preview_select">Select</string>
+    <string name="preview_selected">Selected</string>
     <string name="date_section_today">Today</string>
     <string name="date_section_yesterday">Yesterday</string>
-    <string name="date_section_this_week">This week</string>
-    <string name="date_section_this_month">This month</string>
-    <string name="date_section_this_year">This year</string>
 </resources>
