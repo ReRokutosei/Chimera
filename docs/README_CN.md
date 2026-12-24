@@ -135,13 +135,18 @@ Android 系统照片选择器返回的图片顺序可能与勾选顺序不一致
 ```bash
 git clone --depth 1 https://github.com/ReRokutosei/Chimera.git
 cd Chimera
-./gradlew :app:testBenchmarkUnitTest
+./gradlew :app:testLiteBenchmarkUnitTest :app:testOcrBenchmarkUnitTest
 ./gradlew :app:detekt
-./gradlew lintDebug
-./gradlew assembleDebug
+./gradlew :app:lintLiteDebug :app:lintOcrDebug
+./gradlew :app:assembleLiteDebug :app:assembleOcrDebug
+# 或直接编译并安装到已连接设备：
+./gradlew :app:installOcrDebug   # OCR 版（arm64-v8a）
+./gradlew :app:installLiteDebug  # Lite 版
 ```
 
-未配置发布密钥库时，Release 构建会使用 debug 签名。用于正式分发时，请通过环境变量或用户级 Gradle 属性提供 `KEYSTORE_PATH`、`KEYSTORE_PASSWORD`、`KEY_ALIAS` 和 `KEY_PASSWORD`，然后运行 `./gradlew assembleRelease`。
+构建产物遵循 AGP 标准目录：`app/build/outputs/apk/<flavor>/<buildType>/app-<flavor>-<buildType>.apk`（`lite` 与 `ocr`）。
+
+未配置发布密钥库时，Release 构建会使用 debug 签名。用于正式分发时，请通过环境变量或用户级 Gradle 属性提供 `KEYSTORE_PATH`、`KEYSTORE_PASSWORD`、`KEY_ALIAS` 和 `KEY_PASSWORD`，然后运行 `./gradlew :app:assembleLiteRelease :app:assembleOcrRelease`。
 
 ## 隐私、担保与许可证
 

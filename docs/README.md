@@ -135,13 +135,18 @@ Requirements:
 ```bash
 git clone --depth 1 https://github.com/ReRokutosei/Chimera.git
 cd Chimera
-./gradlew :app:testBenchmarkUnitTest
+./gradlew :app:testLiteBenchmarkUnitTest :app:testOcrBenchmarkUnitTest
 ./gradlew :app:detekt
-./gradlew lintDebug
-./gradlew assembleDebug
+./gradlew :app:lintLiteDebug :app:lintOcrDebug
+./gradlew :app:assembleLiteDebug :app:assembleOcrDebug
+# Or build and install directly to a connected device:
+./gradlew :app:installOcrDebug   # OCR flavor (arm64-v8a)
+./gradlew :app:installLiteDebug  # Lite flavor
 ```
 
-Release builds use the debug signing key when no release keystore is configured. For distributable builds, provide `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` through environment variables or user-level Gradle properties, then run `./gradlew assembleRelease`.
+Outputs follow the standard AGP layout: `app/build/outputs/apk/<flavor>/<buildType>/app-<flavor>-<buildType>.apk` (`lite` and `ocr`).
+
+Release builds use the debug signing key when no release keystore is configured. For distributable builds, provide `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` through environment variables or user-level Gradle properties, then run `./gradlew :app:assembleLiteRelease :app:assembleOcrRelease`.
 
 ## Privacy, warranty, and license
 

@@ -9,15 +9,19 @@
 # Lint-only failures (AGP 9.3.0 treats LocalContextGetResourceValueCall as error)
 # Fix: extract context.getString(...) to composable-scoped val with stringResource(...)
 
-# JVM unit tests (testBuildType is benchmark)
-./gradlew :app:testBenchmarkUnitTest
+# JVM unit tests (testBuildType is benchmark; flavors are lite and ocr)
+./gradlew :app:testLiteBenchmarkUnitTest :app:testOcrBenchmarkUnitTest
 
 # Static quality gates (existing findings are tracked in config/detekt/baseline.xml)
 ./gradlew :app:detekt
-./gradlew lintDebug
+./gradlew :app:lintLiteDebug :app:lintOcrDebug
 
-# Build the debug APK and all debug module artifacts
-./gradlew assembleDebug
+# Build debug APKs (outputs to app/build/outputs/apk/<flavor>/debug/)
+./gradlew :app:assembleLiteDebug :app:assembleOcrDebug
+
+# Build and install directly via adb
+./gradlew :app:installOcrDebug
+./gradlew :app:installLiteDebug
 
 # Compile the Android processing benchmarks
 ./gradlew :app:compileBenchmarkAndroidTestKotlin
