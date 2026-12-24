@@ -29,10 +29,10 @@
 ./gradlew :app:updateReadmeWithLicenses
 ```
 
-- `compileSdk` = 37, `targetSdk` = 36, `minSdk` = 29, `applicationId` = `com.rerokutosei.chimera`
+- `compileSdk` = 37.2, `targetSdk` = 36, `minSdk` = 29, `applicationId` = `com.rerokutosei.chimera`
 - Java/Kotlin toolchain = 21 (`sourceCompatibility`/`targetCompatibility` = `VERSION_21`)
 - `versionName` comes from the `appVerName` Gradle property (`-PappVerName=...`); an optional leading `v` is normalized away and `versionCode` is derived from the semantic version. Dev build type appends `.dev` / `-dev` suffix.
-- AGP = 9.3.2, Gradle Wrapper = 9.7.1, Kotlin = 2.4.10
+- AGP = 9.5.3, Gradle Wrapper = 9.9.4, Kotlin = 2.5.0, Compose BOM = 2026.12.00
 - Release builds fall back to debug signing when no release keystore is available; distributable builds should provide `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`.
 - JVM tests use JUnit 4 under `app/src/test`; fixed synthetic Bitmap benchmarks use AndroidX Benchmark under `app/src/androidTest` with the non-debug `benchmark` build type.
 - License metadata is updated explicitly with `:app:updateReadmeWithLicenses`; ordinary builds and tests must not rewrite tracked documentation.
@@ -46,7 +46,7 @@
 - **Single Activity** (`MainActivity`) → Jetpack Compose, no Fragments
 - **No Services, no BroadcastReceivers** (except per-user request)
 - **Adaptive Layout**: On large screens / tablets (width ≥ 840dp), `MainScreen` switches to a dual-pane workstation with an `AppNavigationRail` on the left and a live `WorkstationCanvas` with embedded settings on the right. On compact screens (< 840dp), it renders a single-column layout with a floating capsule navigation bar (`FloatingNavigation`).
-- Gradle modules: `:app`, `:baselineprofile` (Macrobenchmark and baseline profile generator), `:integrationtest` (device-side correctness tests), and three library modules under `t8rin/` (fancy-slider, embedded-picker, image-reorder-carousel)
+- Gradle modules: `:app`, `:baselineprofile` (Macrobenchmark and baseline profile generator), `:integrationtest` (device-side correctness tests), and four library modules under `t8rin/` (fancy-slider, embedded-picker-core, embedded-picker-library, image-reorder-carousel)
 - Navigation: type-safe via `@Serializable sealed class Route` in `ui/navigation/Route.kt` — routes: `Main`, `Settings`, `ImageViewer(...)`, `Mosaic`
 - State: `ViewModel` + `MutableStateFlow` + DataStore Preferences; no Room, no network
 - Six ViewModels: `MainViewModel`, `SettingsViewModel`, `StitchViewModel` (stitch orchestration), `ImageViewerViewModel` (viewer and cut-save orchestration), `MosaicViewModel` (non-destructive mosaic editing, undo/redo snapshots, and export), `MosaicOcrViewModel` (external-model local OCR orchestration)
