@@ -109,17 +109,27 @@ fun OcrModelSettingsSection(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.DocumentScanner,
+                contentDescription = null,
+                modifier = Modifier.padding(end = 8.dp)
+            )
+            Text(
+                text = stringResource(R.string.ocr_settings_section),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+            )
+        }
+
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { showSheet = true },
-            leadingContent = {
-                Icon(
-                    imageVector = Icons.Rounded.DocumentScanner,
-                    contentDescription = null
-                )
-            },
             supportingContent = {
                 Text(
                     text = "${stringResource(R.string.ocr_settings_subtitle)}\n$statusText",

@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -122,6 +123,7 @@ private fun EmbeddedPickerContent(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val viewModelStore = remember { ViewModelStore() }
     val viewModel = remember {
         val retriever = AndroidMediaRetriever(context.applicationContext)
@@ -153,7 +155,7 @@ private fun EmbeddedPickerContent(
         viewModel.maxSelectionEvents.collect { limit ->
             ToastUtil.showShort(
                 context,
-                context.getString(com.t8rin.embeddedpicker.R.string.max_selection_reached, limit)
+                resources.getString(com.t8rin.embeddedpicker.R.string.max_selection_reached, limit)
             )
         }
     }
