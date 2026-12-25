@@ -1,7 +1,7 @@
 /*
  * Based on ImageToolbox, an image editor for android
- * Original work Copyright (c) 2025 T8RIN (Malik Mukhametzyanov)
- * Modified work Copyright (c) 2025 ReRokutosei
+ * Original work Copyright (c) 2026 T8RIN (Malik Mukhametzyanov)
+ * Modified work Copyright (c) 2026 ReRokutosei
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,47 +22,35 @@
 package com.t8rin.imagereordercarousel.modifier
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 
+fun HapticFeedback.press() {
+    performHapticFeedback(HapticFeedbackType.TextHandleMove)
+}
+
+fun HapticFeedback.longPress() {
+    performHapticFeedback(HapticFeedbackType.LongPress)
+}
+
 fun Modifier.hapticsClickable(
-    interactionSource: MutableInteractionSource = MutableInteractionSource(),
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) = composed {
     val haptics = LocalHapticFeedback.current
-    
+    val interactionSource = remember { MutableInteractionSource() }
+
     this.clickable(
+        enabled = enabled,
         interactionSource = interactionSource,
         indication = null
     ) {
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        haptics.press()
         onClick()
-    }
-}
-
-fun Modifier.longPressDraggableHandle(
-    onDragStarted: () -> Unit = {},
-    onDragStopped: () -> Unit = {}
-) = composed {
-    val haptics = LocalHapticFeedback.current
-    
-    this.pointerInput(Unit) {
-        detectDragGestures(
-            onDragStart = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                onDragStarted()
-            },
-            onDragEnd = {
-                onDragStopped()
-            },
-            onDragCancel = {
-                onDragStopped()
-            }
-        ) { _, _ -> }
     }
 }

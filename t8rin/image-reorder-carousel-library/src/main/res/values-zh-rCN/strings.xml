@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="images_order">Images Order</string>
+    <string name="images_order">图片顺序</string>
     <string name="add">添加</string>
     <string name="remove">删除</string>
+    <string name="move_to_start">移到开头</string>
+    <string name="move_to_end">移到末尾</string>
 </resources>

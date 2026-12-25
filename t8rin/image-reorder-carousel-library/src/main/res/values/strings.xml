@@ -3,4 +3,6 @@
     <string name="images_order">Images Order</string>
     <string name="add">Add</string>
     <string name="remove">Remove</string>
+    <string name="move_to_start">Move to start</string>
+    <string name="move_to_end">Move to end</string>
 </resources>
