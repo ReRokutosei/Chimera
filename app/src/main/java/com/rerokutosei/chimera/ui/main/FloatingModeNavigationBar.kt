@@ -17,13 +17,19 @@
 
 package com.rerokutosei.chimera.ui.main
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,41 +67,90 @@ fun FloatingModeNavigationBar(
     onToggleCutMode: (Boolean) -> Unit,
     isMosaicSelected: Boolean = false,
     onNavigateToMosaic: () -> Unit = {},
+    collapsed: Boolean = false,
+    onExpand: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Box(
         modifier = modifier
+            .fillMaxWidth()
             .navigationBarsPadding()
             .padding(bottom = 16.dp),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f)
+        contentAlignment = if (collapsed) Alignment.BottomEnd else Alignment.BottomCenter
     ) {
-        Row(
-            modifier = Modifier.width(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ModePillItem(
-                selected = !isMosaicSelected && !isCutMode,
-                icon = Icons.Rounded.Layers,
-                label = stringResource(R.string.stitch_mode),
-                onClick = { onToggleCutMode(false) },
-                modifier = Modifier.weight(1f)
-            )
-            ModePillItem(
-                selected = !isMosaicSelected && isCutMode,
-                icon = Icons.Rounded.ContentCut,
-                label = stringResource(R.string.cut_mode),
-                onClick = { onToggleCutMode(true) },
-                modifier = Modifier.weight(1f)
-            )
-            ModePillItem(
-                selected = isMosaicSelected,
-                icon = Icons.Rounded.BlurOn,
-                label = stringResource(R.string.mosaic_mode),
-                onClick = onNavigateToMosaic,
-                modifier = Modifier.weight(1f)
-            )
+        AnimatedContent(
+            targetState = collapsed,
+            transitionSpec = {
+                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                    scaleIn(initialScale = 0.85f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))) togetherWith
+                    (fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMedium)) +
+                        scaleOut(targetScale = 0.85f, animationSpec = spring(stiffness = Spring.StiffnessMedium)))
+            },
+            label = "floating_nav_collapse"
+        ) { isCollapsed ->
+            if (isCollapsed) {
+                val activeIcon = when {
+                    isMosaicSelected -> Icons.Rounded.BlurOn
+                    isCutMode -> Icons.Rounded.ContentCut
+                    else -> Icons.Rounded.Layers
+                }
+                val activeLabel = when {
+                    isMosaicSelected -> stringResource(R.string.mosaic_mode)
+                    isCutMode -> stringResource(R.string.cut_mode)
+                    else -> stringResource(R.string.stitch_mode)
+                }
+                Surface(
+                    onClick = onExpand,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    tonalElevation = 4.dp,
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = activeIcon,
+                            contentDescription = activeLabel,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+            } else {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
+                    tonalElevation = 2.dp
+                ) {
+                    Row(
+                        modifier = Modifier.width(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ModePillItem(
+                            selected = !isMosaicSelected && !isCutMode,
+                            icon = Icons.Rounded.Layers,
+                            label = stringResource(R.string.stitch_mode),
+                            onClick = { onToggleCutMode(false) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        ModePillItem(
+                            selected = !isMosaicSelected && isCutMode,
+                            icon = Icons.Rounded.ContentCut,
+                            label = stringResource(R.string.cut_mode),
+                            onClick = { onToggleCutMode(true) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        ModePillItem(
+                            selected = isMosaicSelected,
+                            icon = Icons.Rounded.BlurOn,
+                            label = stringResource(R.string.mosaic_mode),
+                            onClick = onNavigateToMosaic,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -155,4 +210,3 @@ private fun ModePillItem(
         }
     }
 }
-

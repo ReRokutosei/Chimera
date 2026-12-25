@@ -27,7 +27,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.rerokutosei.chimera.data.model.CutPreset
+import com.rerokutosei.chimera.data.model.CutConfig
 import com.rerokutosei.chimera.ui.main.OverlayMode
 import com.rerokutosei.chimera.ui.main.StitchMode
 import com.rerokutosei.chimera.ui.main.WidthScale
@@ -65,6 +65,8 @@ class StitchSettingsManager private constructor(private val context: Context) {
         val IMAGE_SPACING_COLOR = stringPreferencesKey("image_spacing_color")
         val CUT_GRID = intPreferencesKey("cut_grid")
         val CUT_PRESET = stringPreferencesKey("cut_preset")
+        val CUT_ROWS = intPreferencesKey("cut_rows")
+        val CUT_COLS = intPreferencesKey("cut_cols")
         val MULTI_THREAD_ENABLED = booleanPreferencesKey("multi_thread_enabled")
     }
 
@@ -131,22 +133,24 @@ class StitchSettingsManager private constructor(private val context: Context) {
     suspend fun setImageSpacingColor(color: String) =
         context.dataStore.setPref(PreferencesKeys.IMAGE_SPACING_COLOR, color)
 
-    fun getCutGridFlow(): Flow<Int> = context.dataStore.getPref(PreferencesKeys.CUT_GRID, 3)
-    suspend fun setCutGrid(grid: Int) = context.dataStore.setPref(PreferencesKeys.CUT_GRID, grid)
-
-    fun getCutPresetFlow(): Flow<CutPreset> {
+    fun getCutConfigFlow(): Flow<CutConfig> {
         return context.dataStore.data
             .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
             .map { preferences ->
-                CutPreset.fromStoredValues(
-                    id = preferences[PreferencesKeys.CUT_PRESET],
+                CutConfig.fromStoredValues(
+                    rows = preferences[PreferencesKeys.CUT_ROWS],
+                    cols = preferences[PreferencesKeys.CUT_COLS],
+                    legacyPresetId = preferences[PreferencesKeys.CUT_PRESET],
                     legacyGrid = preferences[PreferencesKeys.CUT_GRID]
                 )
             }
     }
 
-    suspend fun setCutPreset(preset: CutPreset) {
-        context.dataStore.setPref(PreferencesKeys.CUT_PRESET, preset.id)
+    suspend fun setCutConfig(config: CutConfig) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.CUT_ROWS] = config.rows
+            preferences[PreferencesKeys.CUT_COLS] = config.cols
+        }
     }
 
     fun getMultiThreadEnabledFlow(): Flow<Boolean> =

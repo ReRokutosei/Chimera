@@ -67,14 +67,14 @@
 - `StitchViewModel` is the sole owner of the stitched result Bitmap; viewer UI borrows it and must not recycle it.
 - The abandoned C++/Kotlin dual-engine abstractions are fully removed: there is no `StitchingEngine` interface or `StitcherFactory`.
 - Settings needed by strategies are read through suspend flows in `ImageStitcher` and passed in `StitchingOptions`; strategies and `MemoryLimitCalculator` must not use `runBlocking` for DataStore access.
-- Cut Mode supports 4 presets via `CutPreset`: `GRID_4` (2×2), `GRID_9` (3×3), `X_3` (1×3 X Panorama), `X_4` (1×4 X Panorama).
+- Cut Mode uses `CutConfig(rows, cols)` with independent `1..20` sliders, `‹ / ›` step buttons, up to `20 × 20` slices, a warning highlight above 20 slices, and a confirmation dialog before saving more than 20 slices.
 
 ## Package Layout
 
 ```
 data/local/       — DataStore-based managers: StitchSettingsManager, ImageSettingsManager,
                     MosaicSettingsManager, UserPreferencesManager
-data/model/       — enums/data classes: CutPreset, ColorScheme, PredefinedColorSchemes, ThemeMode,
+data/model/       — enums/data classes: CutConfig, ColorScheme, PredefinedColorSchemes, ThemeMode,
                     ImageInfo, ImageListDirectionMode, MosaicModels
 data/repository/  — ThemeRepository, ImageRepository
 domain/error/      — StitchFailure, CutFailure, SaveFailure
@@ -148,7 +148,8 @@ utils/common/     — LogManager, MemoryLimitCalculator, ToastUtil, LinkTextUtil
 | overlay_mode | String | DISABLED | |
 | image_spacing | Int | 0 | |
 | image_spacing_color | String | #FF000000 | |
-| cut_preset | String | x_4 | Current CutPreset id (`grid_4`, `grid_9`, `x_3`, `x_4`) |
+| cut_rows / cut_cols | Int | 1 / 4 | Current `CutConfig` dimensions (`1..20` each, warns above 20 total slices) |
+| cut_preset | String | — | Legacy CutPreset id (`grid_4`, `grid_9`, `x_3`, `x_4`), read only when migrating old settings |
 | cut_grid | Int | — | Legacy 2/3 grid size, read only when migrating old settings |
 | multi_thread_enabled | Boolean | false | |
 

@@ -27,6 +27,7 @@ import androidx.lifecycle.viewModelScope
 import com.rerokutosei.chimera.R
 import com.rerokutosei.chimera.data.local.ImageSettingsManager
 import com.rerokutosei.chimera.data.local.StitchSettingsManager
+import com.rerokutosei.chimera.data.model.CutConfig
 import com.rerokutosei.chimera.data.model.ImageInfo
 import com.rerokutosei.chimera.data.repository.ImageRepository
 import com.rerokutosei.chimera.utils.common.LogManager
@@ -94,8 +95,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val widthScale = stitchSettingsManager.getWidthScaleFlow().first()
             val imageSpacing = stitchSettingsManager.getImageSpacingFlow().first()
             val imageSpacingColor = stitchSettingsManager.getImageSpacingColorFlow().first()
-            val cutGrid = stitchSettingsManager.getCutGridFlow().first()
-            val cutPreset = stitchSettingsManager.getCutPresetFlow().first()
+            val cutConfig = stitchSettingsManager.getCutConfigFlow().first()
             val autoClearImages = imageSettingsManager.getAutoClearImagesFlow().first()
 
             _uiState.value = _uiState.value.copy(
@@ -105,8 +105,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 widthScale = widthScale,
                 imageSpacing = imageSpacing,
                 imageSpacingColor = imageSpacingColor,
-                cutGrid = cutGrid,
-                cutPreset = cutPreset,
+                cutConfig = cutConfig,
                 autoClearImages = autoClearImages
             )
 
@@ -384,17 +383,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.value = _uiState.value.copy(isCutMode = !_uiState.value.isCutMode)
     }
 
-    fun updateCutGrid(grid: Int) {
-        _uiState.value = _uiState.value.copy(cutGrid = grid)
+    fun updateCutCols(cols: Int) {
+        val updated = _uiState.value.cutConfig.withCols(cols)
+        if (updated == _uiState.value.cutConfig) return
+        _uiState.value = _uiState.value.copy(cutConfig = updated)
         viewModelScope.launch {
-            stitchSettingsManager.setCutGrid(grid)
+            stitchSettingsManager.setCutConfig(updated)
         }
     }
 
-    fun updateCutPreset(preset: com.rerokutosei.chimera.data.model.CutPreset) {
-        _uiState.value = _uiState.value.copy(cutPreset = preset, cutGrid = preset.cols)
+    fun updateCutRows(rows: Int) {
+        val updated = _uiState.value.cutConfig.withRows(rows)
+        if (updated == _uiState.value.cutConfig) return
+        _uiState.value = _uiState.value.copy(cutConfig = updated)
         viewModelScope.launch {
-            stitchSettingsManager.setCutPreset(preset)
+            stitchSettingsManager.setCutConfig(updated)
         }
     }
 
@@ -576,8 +579,7 @@ data class MainUiState(
     val autoClearImages: Boolean = true,
     val currentSortMode: ImageSortMode? = null,
     val isCutMode: Boolean = false,
-    val cutGrid: Int = 3,
-    val cutPreset: com.rerokutosei.chimera.data.model.CutPreset = com.rerokutosei.chimera.data.model.CutPreset.X_4
+    val cutConfig: CutConfig = CutConfig.DEFAULT
 )
 
 // 添加尺寸验证状态的密封类

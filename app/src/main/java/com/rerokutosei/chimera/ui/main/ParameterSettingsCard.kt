@@ -17,6 +17,12 @@
 
 package com.rerokutosei.chimera.ui.main
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,18 +36,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -67,6 +79,11 @@ fun ParameterSettingsCard(
     onUpdateImageSpacingColor: (String) -> Unit = {}
 ) {
     val controlsEnabled = isPageEntered && isDataLoaded && isInteractionEnabled
+    var isExpanded by rememberSaveable { mutableStateOf(true) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        label = "parameter_card_chevron"
+    )
     // 拼接参数设置
     Card(
         modifier = Modifier
@@ -76,13 +93,12 @@ fun ParameterSettingsCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-
-            Spacer(modifier = Modifier.height(8.dp))
-
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { isExpanded = !isExpanded },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -98,26 +114,47 @@ fun ParameterSettingsCard(
                     StitchMode.DIRECT_VERTICAL
                 )
 
-                CustomSegmentedButtonRow(
-                    options = stitchModes,
-                    selectedOption = uiState.stitchMode,
-                    onOptionSelected = {
-                        if (controlsEnabled) {
-                            onUpdateStitchMode(it)
-                        }
-                    },
-                    optionDisplayName = { getModeDisplayName(it) }
-                )
+                Box(modifier = Modifier.weight(1f)) {
+                    CustomSegmentedButtonRow(
+                        options = stitchModes,
+                        selectedOption = uiState.stitchMode,
+                        onOptionSelected = {
+                            if (controlsEnabled) {
+                                onUpdateStitchMode(it)
+                            }
+                        },
+                        optionDisplayName = { getModeDisplayName(it) }
+                    )
+                }
+
+                IconButton(
+                    onClick = { isExpanded = !isExpanded },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ExpandMore,
+                        contentDescription = stringResource(
+                            if (isExpanded) R.string.collapse_parameters else R.string.expand_parameters
+                        ),
+                        modifier = Modifier.rotate(chevronRotation)
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            AnimatedVisibility(
+                visible = isExpanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
             ) {
-                Text(
-                    text = stringResource(R.string.image_overlay),
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.image_overlay),
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontSize = MaterialTheme.typography.labelLarge.fontSize * 0.95f
                     )
@@ -338,7 +375,9 @@ fun ParameterSettingsCard(
                     drawContainer = false
                 )
 
+                }
             }
         }
     }
+}
 }

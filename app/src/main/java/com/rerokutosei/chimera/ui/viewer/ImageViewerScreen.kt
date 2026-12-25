@@ -227,6 +227,35 @@ fun ImageViewerScreen(
                 SaveResultDialog(it, viewModel::clearCutSaveState)
             }
 
+            var pendingBatchSaveAction by remember { mutableStateOf<Pair<Int, () -> Unit>?>(null) }
+            pendingBatchSaveAction?.let { (count, action) ->
+                LargeBatchSaveConfirmDialog(
+                    count = count,
+                    onConfirm = {
+                        pendingBatchSaveAction = null
+                        action()
+                    },
+                    onDismiss = { pendingBatchSaveAction = null }
+                )
+            }
+
+            val perImageSlices = cutGridCols * cutGridRows
+            val triggerSaveCurrent: (Int) -> Unit = { page ->
+                if (perImageSlices > com.rerokutosei.chimera.data.model.CutConfig.WARNING_TOTAL_SLICES) {
+                    pendingBatchSaveAction = perImageSlices to { viewModel.saveCurrentCutImage(page) }
+                } else {
+                    viewModel.saveCurrentCutImage(page)
+                }
+            }
+            val triggerSaveAll: () -> Unit = {
+                val totalSlices = perImageSlices * cutImageUris.size
+                if (totalSlices > com.rerokutosei.chimera.data.model.CutConfig.WARNING_TOTAL_SLICES) {
+                    pendingBatchSaveAction = totalSlices to { viewModel.saveAllCutImages() }
+                } else {
+                    viewModel.saveAllCutImages()
+                }
+            }
+
             // 切割模式：显示 上一张、保存此图切片(主色)、全部切图保存(次色)、下一张 按钮组合
             Row(
                 modifier = Modifier
@@ -256,7 +285,7 @@ fun ImageViewerScreen(
 
                     // 主色按钮：保存此图切片
                     Button(
-                        onClick = { viewModel.saveCurrentCutImage(pagerState.currentPage) },
+                        onClick = { triggerSaveCurrent(pagerState.currentPage) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = Color.White
@@ -284,7 +313,7 @@ fun ImageViewerScreen(
 
                     // 次级按钮：全部切图保存
                     FilledTonalButton(
-                        onClick = { viewModel.saveAllCutImages() },
+                        onClick = triggerSaveAll,
                         enabled = cutSaveState !is CutSaveState.Saving,
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                     ) {
@@ -310,7 +339,7 @@ fun ImageViewerScreen(
                     }
                 } else {
                     Button(
-                        onClick = { viewModel.saveCurrentCutImage(0) },
+                        onClick = { triggerSaveCurrent(0) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = Color.White
@@ -519,6 +548,29 @@ internal fun SaveResultDialog(message: String, onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.save_result)) },
         text = { Text(message) },
         confirmButton = { Button(onClick = onDismiss) { Text(stringResource(R.string.ok)) } }
+    )
+}
+
+@Composable
+internal fun LargeBatchSaveConfirmDialog(
+    count: Int,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.cut_confirm_save_title)) },
+        text = { Text(stringResource(R.string.cut_confirm_save_message, count)) },
+        dismissButton = {
+            FilledTonalButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+        confirmButton = {
+            Button(onClick = onConfirm) {
+                Text(stringResource(R.string.cut_confirm_save_action))
+            }
+        }
     )
 }
 

@@ -155,7 +155,7 @@ fun AppNavGraph(
                         navController.navigate(
                             Route.ImageViewer(
                                 isCutMode = "true",
-                                cutGrid = mainUiState.cutPreset.id
+                                cutGrid = mainUiState.cutConfig.id
                             )
                         ) {
                             popUpTo(Route.Main) { inclusive = false }
@@ -219,11 +219,11 @@ fun AppNavGraph(
 
             LaunchedEffect(isCutModeParam, cutGridParam, pendingStitchUris) {
                 if (isCutModeParam == "true" && pendingStitchUris.isNotEmpty()) {
-                    val preset = com.rerokutosei.chimera.data.model.CutPreset.fromId(cutGridParam)
+                    val config = com.rerokutosei.chimera.data.model.CutConfig.fromId(cutGridParam)
                     imageViewerViewModel.setCutMode(
                         imageUris = pendingStitchUris,
-                        gridCols = preset.cols,
-                        gridRows = preset.rows
+                        gridCols = config.cols,
+                        gridRows = config.rows
                     )
                 }
             }
