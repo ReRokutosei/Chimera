@@ -1,7 +1,7 @@
 /*
  * Based on ImageToolbox, an image editor for android
- * Original work Copyright (c) 2025 T8RIN (Malik Mukhametzyanov)
- * Modified work Copyright (c) 2025 ReRokutosei
+ * Original work Copyright (c) 2026 T8RIN (Malik Mukhametzyanov)
+ * Modified work Copyright (c) 2026 ReRokutosei
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -33,55 +33,40 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderColors
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.t8rin.fancyslider.base.CustomSlider
-import com.t8rin.fancyslider.base.CustomSliderDefaults.Track
 import com.t8rin.fancyslider.base.CustomSliderState
+import com.t8rin.fancyslider.base.toCustom
 import com.t8rin.fancyslider.modifier.container
 import com.t8rin.fancyslider.modifier.materialShadow
-import com.t8rin.fancyslider.modifier.trackOverslide
-import com.t8rin.fancyslider.base.toCustom
 import com.t8rin.fancyslider.shapes.MaterialStarShape
+import com.t8rin.fancyslider.utils.helper.FancySliderDefaults
 import com.t8rin.fancyslider.utils.provider.ProvidesValue
 import com.t8rin.fancyslider.utils.theme.outlineVariant
 
 /**
- * A custom slider with fancy animations and visual effects.
- *
- * @param value current value of the slider
- * @param onValueChange called when the value is changed
- * @param modifier the [Modifier] to be applied to this slider
- * @param enabled controls the enabled state of this slider
- * @param valueRange range of values that this slider can take
- * @param steps if greater than 0, specifies the amounts of discrete steps that this slider
- * will have between [valueRange].start and [valueRange].endInclusive
- * @param onValueChangeFinished called when the value change is finished
- * @param colors [SliderColors] that will be used to resolve the colors used for this slider
- * @param thumbShape shape of the slider thumb
- * @param drawContainer whether to draw the slider container
- * @param drawShadows whether to draw shadows for the slider thumb
+ * A custom slider aligned with ImageToolbox's FancySlider and FancyTrack.
  */
 @Composable
 fun FancySlider(
@@ -92,20 +77,46 @@ fun FancySlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
-    colors: SliderColors = SliderDefaults.colors(),
+    colors: SliderColors = FancySliderDefaults.colors(),
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     thumbShape: Shape = MaterialStarShape,
     drawContainer: Boolean = true,
-    drawShadows: Boolean = true
+    drawShadows: Boolean = true,
+    isAnimated: Boolean = false
 ) {
     val thumbColor by animateColorAsState(
-        if (enabled) colors.thumbColor else colors.disabledThumbColor
+        targetValue = if (enabled) colors.thumbColor else colors.disabledThumbColor,
+        label = "fancy_slider_thumb_color"
     )
 
-    val animatedValue by animateFloatAsState(value)
+    if (steps != 0) {
+        var compositions by remember { mutableIntStateOf(0) }
+        val haptics = LocalHapticFeedback.current
+        val updatedValue by rememberUpdatedState(newValue = value)
+
+        LaunchedEffect(updatedValue) {
+            if (compositions > 0) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+            compositions++
+        }
+    }
+
+    val sliderValue = if (isAnimated) {
+        animateFloatAsState(
+            targetValue = value,
+            animationSpec = tween(100),
+            label = "fancy_slider_value"
+        ).value
+    } else {
+        value
+    }
+
     val thumb: @Composable (CustomSliderState) -> Unit = { sliderState ->
-        val sliderFraction by remember {
+        val sliderFraction by remember(sliderValue, sliderState) {
             derivedStateOf {
-                (animatedValue - sliderState.valueRange.start) / (sliderState.valueRange.endInclusive - sliderState.valueRange.start)
+                val range = sliderState.valueRange.endInclusive - sliderState.valueRange.start
+                if (range == 0f) 0f else (sliderValue - sliderState.valueRange.start) / range
             }
         }
         Spacer(
@@ -114,13 +125,13 @@ fun FancySlider(
                 .rotate(1080f * sliderFraction)
                 .size(26.dp)
                 .indication(
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = interactionSource,
                     indication = ripple(
                         bounded = false,
                         radius = 24.dp
                     )
                 )
-                .hoverable(interactionSource = remember { MutableInteractionSource() })
+                .hoverable(interactionSource = interactionSource)
                 .materialShadow(
                     shape = thumbShape,
                     elevation = 1.dp,
@@ -130,92 +141,47 @@ fun FancySlider(
         )
     }
 
-    val interactionSource = remember { MutableInteractionSource() }
-
-    ProvidesValue(LocalDensity, LocalDensity.current) {
-        var scaleX by remember { mutableFloatStateOf(1f) }
-        var scaleY by remember { mutableFloatStateOf(1f) }
-        var translateX by remember { mutableFloatStateOf(0f) }
-        var transformOrigin by remember { mutableStateOf(TransformOrigin.Center) }
+    ProvidesValue(LocalMinimumInteractiveComponentSize, Dp.Unspecified) {
         CustomSlider(
-            value = animateFloatAsState(
-                targetValue = value,
-                animationSpec = tween(100)
-            ).value,
+            value = sliderValue,
             onValueChange = onValueChange,
             interactionSource = interactionSource,
             thumb = thumb,
             enabled = enabled,
-            modifier = modifier
-                .graphicsLayer {
-                    this.transformOrigin = transformOrigin
-                    this.scaleX = scaleX
-                    this.scaleY = scaleY
-                    this.translationX = translateX
+            modifier = modifier.then(
+                if (drawContainer) {
+                    Modifier
+                        .container(
+                            shape = CircleShape,
+                            autoShadowElevation = animateDpAsState(
+                                targetValue = if (drawShadows) 1.dp else 0.dp,
+                                label = "fancy_slider_shadow"
+                            ).value,
+                            resultPadding = 0.dp,
+                            borderColor = MaterialTheme.colorScheme
+                                .outlineVariant()
+                                .copy(0.3f),
+                            color = Color.Transparent
+                                .copy(0.5f)
+                                .compositeOver(MaterialTheme.colorScheme.surface)
+                                .copy(colors.activeTrackColor.alpha),
+                            composeColorOnTopOfBackground = false
+                        )
+                        .padding(horizontal = 6.dp)
+                } else {
+                    Modifier
                 }
-                .then(
-                    if (drawContainer) {
-                        Modifier
-                            .container(
-                                shape = CircleShape,
-                                autoShadowElevation = animateDpAsState(
-                                    if (drawShadows) 1.dp else 0.dp
-                                ).value,
-                                resultPadding = 0.dp,
-                                borderColor = MaterialTheme.colorScheme
-                                    .outlineVariant()
-                                    .copy(0.3f),
-                                color = Color.Transparent
-                                    .copy(0.5f)
-                                    .compositeOver(MaterialTheme.colorScheme.surface)
-                                    .copy(colors.activeTrackColor.alpha),
-                                composeColorOnTopOfBackground = false
-                            )
-                            .padding(horizontal = 6.dp)
-                    } else Modifier
-                ),
+            ),
             colors = colors.toCustom(),
             onValueChangeFinished = onValueChangeFinished,
             valueRange = valueRange,
             steps = steps,
             track = { sliderState ->
-                val sliderFraction by remember {
-                    derivedStateOf {
-                        (animatedValue - sliderState.valueRange.start) / (sliderState.valueRange.endInclusive - sliderState.valueRange.start)
-                    }
-                }
-
-                val density = LocalDensity.current
-                val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
-
-                Track(
+                FancyTrack(
                     sliderState = sliderState,
                     colors = colors.toCustom(),
-                    trackHeight = 38.dp,
-                    enabled = enabled,
-                    modifier = Modifier.trackOverslide(value = sliderFraction) { overslide ->
-                        transformOrigin = TransformOrigin(
-                            pivotFractionX = when (isLtr) {
-                                true -> if (sliderFraction < .5f) 2f else -1f
-                                false -> if (sliderFraction < .5f) -1f else 2f
-                            },
-                            pivotFractionY = .5f,
-                        )
-
-                        when {
-                            sliderFraction < .5f -> {
-                                scaleY = 1f + overslide / 2f
-                                scaleX = 1f - (overslide * .0025f)
-                            }
-
-                            else -> {
-                                scaleY = 1f - overslide / 2f
-                                scaleX = 1f + (overslide * .0025f)
-                            }
-                        }
-
-                        translateX = overslide * with(density) { 24.dp.toPx() }
-                    }
+                    trackHeight = FancySliderDefaults.TrackHeight,
+                    enabled = enabled
                 )
             }
         )
