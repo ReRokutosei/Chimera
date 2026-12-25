@@ -113,7 +113,7 @@ fun OpenSourceLicensesDialog(
                         name = "ImageToolbox",
                         author = "Malik Mukhametzyanov",
                         license = "Apache License 2.0",
-                        version = "f5e3ada",
+                        version = "a450aaa",
                         url = "https://github.com/T8RIN/ImageToolbox"
                     )
                 }
