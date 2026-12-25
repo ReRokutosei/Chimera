@@ -48,6 +48,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -344,9 +345,18 @@ fun ImageViewerScreen(
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            Text(
-                text = stringResource(R.string.stitching_result),
-                style = MaterialTheme.typography.headlineMedium
+            StitchResultHeader(
+                enabled = !isProcessing && previewSource != null,
+                onShareClick = {
+                    val source = previewSource
+                    if (source is PreviewSource.FromBitmap) {
+                        coroutineScope.launch {
+                            if (!imageSharer.shareBitmap(source.bitmap, shareText)) {
+                                saveMessage = shareFailedText
+                            }
+                        }
+                    }
+                }
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -386,19 +396,6 @@ fun ImageViewerScreen(
                 previewSource = previewSource,
                 isProcessing = isProcessing,
                 isSaving = isSaving,
-                onShareClick = { source ->
-                    coroutineScope.launch {
-                        when (source) {
-                            is PreviewSource.FromBitmap -> {
-                                if (!imageSharer.shareBitmap(source.bitmap, shareText)) {
-                                    saveMessage = shareFailedText
-                                }
-                            }
-
-                            else -> {}
-                        }
-                    }
-                },
                 onSaveClick = { source ->
                     isSaving = true
                     coroutineScope.launch {
@@ -526,11 +523,36 @@ internal fun SaveResultDialog(message: String, onDismiss: () -> Unit) {
 }
 
 @Composable
+private fun StitchResultHeader(
+    enabled: Boolean,
+    onShareClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(R.string.stitching_result),
+            style = MaterialTheme.typography.headlineMedium
+        )
+        IconButton(
+            onClick = onShareClick,
+            enabled = enabled
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Share,
+                contentDescription = stringResource(R.string.share)
+            )
+        }
+    }
+}
+
+@Composable
 private fun ActionButtons(
     previewSource: PreviewSource?,
     isProcessing: Boolean,
     isSaving: Boolean,
-    onShareClick: (PreviewSource) -> Unit,
     onSaveClick: (PreviewSource) -> Unit
 ) {
     val mosaicNavigator = com.rerokutosei.chimera.ui.mosaic.LocalMosaicNavigator.current
@@ -538,7 +560,7 @@ private fun ActionButtons(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FilledTonalButton(
@@ -551,19 +573,6 @@ private fun ActionButtons(
             Icon(imageVector = Icons.Rounded.BlurOn, contentDescription = null)
             Spacer(modifier = Modifier.width(6.dp))
             Text(stringResource(R.string.mosaic_mode))
-        }
-
-        Button(
-            onClick = { previewSource?.let(onShareClick) },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = Color.White
-            ),
-            enabled = !isProcessing && previewSource != null
-        ) {
-            Icon(imageVector = Icons.Rounded.Share, contentDescription = null)
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(stringResource(R.string.share))
         }
 
         Button(
