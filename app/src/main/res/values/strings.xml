@@ -107,8 +107,6 @@
     <string name="select_stitching_engine">Select Image Stitching Engine</string>
     <string name="multithreading">Multithreading</string>
     <string name="multithreading_desc">Use multithreading to process images in parallel and improve stitching speed</string>
-    <string name="high_memory_threshold">Increase Memory Threshold</string>
-    <string name="high_memory_threshold_desc" formatted="false">Raise memory threshold to 80% of device\'s total RAM</string>
     <string name="stitching_result">Stitching Result</string>
     <string name="no_valid_result">No valid image result was generated</string>
     <string name="stitching_failed">Stitching Failed</string>

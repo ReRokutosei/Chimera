@@ -32,27 +32,20 @@ class MemoryLimitCalculator(
 
     companion object {
         private const val DEFAULT_MEMORY_LIMIT_RATIO = 0.5 // 默认内存限制比例 50%
-        private const val HIGH_MEMORY_LIMIT_RATIO = 0.8 // 高内存限制比例 80%
     }
 
     /**
-     * 根据设备内存和已读取的用户设置计算最大图片大小限制
+     * 根据设备内存计算最大图片大小限制
      */
-    fun calculateMaxImageSize(isHighMemoryLimitEnabled: Boolean): Long {
+    fun calculateMaxImageSize(): Long {
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val memoryInfo = ActivityManager.MemoryInfo()
         activityManager.getMemoryInfo(memoryInfo)
 
-        val ratio = if (isHighMemoryLimitEnabled) {
-            HIGH_MEMORY_LIMIT_RATIO
-        } else {
-            DEFAULT_MEMORY_LIMIT_RATIO
-        }
-
-        val limit = (memoryInfo.totalMem * ratio).toLong()
+        val limit = (memoryInfo.totalMem * DEFAULT_MEMORY_LIMIT_RATIO).toLong()
         logManager.debug(
             tag,
-            "根据设备内存计算限制: ${limit / (1024 * 1024)}MB，总内存: ${memoryInfo.totalMem / (1024 * 1024 * 1024)}GB，阈值: ${ratio * 100}%"
+            "根据设备内存计算限制: ${limit / (1024 * 1024)}MB，总内存: ${memoryInfo.totalMem / (1024 * 1024 * 1024)}GB，阈值: ${DEFAULT_MEMORY_LIMIT_RATIO * 100}%"
         )
         return limit
     }

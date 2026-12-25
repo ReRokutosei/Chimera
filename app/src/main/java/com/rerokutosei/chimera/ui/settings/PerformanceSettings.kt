@@ -88,32 +88,6 @@ fun PerformanceSettingsSection(
         )
     }
 
-    // 提高内存阈值
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        supportingContent = {
-            Text(
-                text = stringResource(R.string.high_memory_threshold_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        },
-        trailingContent = {
-            Switch(
-                checked = uiState.highMemoryLimit,
-                onCheckedChange = { viewModel.setHighMemoryLimit(it) }
-            )
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { viewModel.setHighMemoryLimit(!uiState.highMemoryLimit) }
-    ) {
-        Text(
-            text = stringResource(R.string.high_memory_threshold),
-            style = MaterialTheme.typography.bodyLarge
-        )
-    }
-
     HorizontalDivider(
         modifier = Modifier
             .fillMaxWidth()

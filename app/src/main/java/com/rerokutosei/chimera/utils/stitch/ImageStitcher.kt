@@ -74,7 +74,6 @@ class ImageStitcher(private val context: Context) {
 
             try {
                 val format = imageSettingsManager.getOutputImageFormatFlow().first()
-                val highMemoryLimitEnabled = imageSettingsManager.getHighMemoryLimitFlow().first()
                 val spacingColorHex = stitchSettingsManager.getImageSpacingColorFlow().first()
                 val spacingColor = try {
                     spacingColorHex.toColorInt()
@@ -88,8 +87,7 @@ class ImageStitcher(private val context: Context) {
                     isOverlayEnabled = false,
                     widthScale = widthScale,
                     orientation = orientation,
-                    outputFormat = OutputImageFormat.fromCode(format),
-                    highMemoryLimitEnabled = highMemoryLimitEnabled
+                    outputFormat = OutputImageFormat.fromCode(format)
                 )
 
                 engine.stitchImages(imageUris, options, progressCallback)
@@ -123,15 +121,13 @@ class ImageStitcher(private val context: Context) {
 
             try {
                 val format = imageSettingsManager.getOutputImageFormatFlow().first()
-                val highMemoryLimitEnabled = imageSettingsManager.getHighMemoryLimitFlow().first()
 
                 val options = StitchingOptions(
                     isOverlayEnabled = true,
                     overlayRatio = overlayRatio,
                     widthScale = widthScale,
                     orientation = orientation,
-                    outputFormat = OutputImageFormat.fromCode(format),
-                    highMemoryLimitEnabled = highMemoryLimitEnabled
+                    outputFormat = OutputImageFormat.fromCode(format)
                 )
 
                 engine.stitchImages(imageUris, options, progressCallback)

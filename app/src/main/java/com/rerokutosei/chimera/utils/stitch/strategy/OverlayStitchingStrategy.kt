@@ -65,10 +65,9 @@ class OverlayStitchingStrategy(context: Context) : BaseStitchingStrategy(context
             )
             val overlaySteps = layout.overlaySteps
 
-            // 检查内存限制（最大支持32MB的图片）
+            // 检查内存限制
             val estimatedSize = layout.width * layout.height * 4 // ARGB_8888
-            val maxImageSize =
-                memoryLimitCalculator.calculateMaxImageSize(options.highMemoryLimitEnabled)
+            val maxImageSize = memoryLimitCalculator.calculateMaxImageSize()
             if (estimatedSize > maxImageSize || layout.width > Int.MAX_VALUE || layout.height > Int.MAX_VALUE) {
                 logManager.error(
                     TAG,

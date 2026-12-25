@@ -63,7 +63,6 @@ class StitchProcessingBenchmark {
             widthScale = WidthScale.MIN_WIDTH,
             orientation = StitchOrientation.VERTICAL,
             outputFormat = OutputImageFormat.JPEG,
-            highMemoryLimitEnabled = true,
             multiThreadEnabled = true
         )
         try {
@@ -96,8 +95,7 @@ class StitchProcessingBenchmark {
                     StitchingOptions(
                         widthScale = WidthScale.MIN_WIDTH,
                         orientation = StitchOrientation.VERTICAL,
-                        outputFormat = OutputImageFormat.JPEG,
-                        highMemoryLimitEnabled = true
+                        outputFormat = OutputImageFormat.JPEG
                     )
                 )
             }
@@ -109,8 +107,7 @@ class StitchProcessingBenchmark {
                         overlayRatio = 20,
                         widthScale = WidthScale.MIN_WIDTH,
                         orientation = StitchOrientation.VERTICAL,
-                        outputFormat = OutputImageFormat.JPEG,
-                        highMemoryLimitEnabled = true
+                        outputFormat = OutputImageFormat.JPEG
                     )
                 )
             }
@@ -121,7 +118,6 @@ class StitchProcessingBenchmark {
                         widthScale = WidthScale.MIN_WIDTH,
                         orientation = StitchOrientation.VERTICAL,
                         outputFormat = OutputImageFormat.JPEG,
-                        highMemoryLimitEnabled = true,
                         multiThreadEnabled = true
                     )
                 )
@@ -135,7 +131,6 @@ class StitchProcessingBenchmark {
                         widthScale = WidthScale.MIN_WIDTH,
                         orientation = StitchOrientation.VERTICAL,
                         outputFormat = OutputImageFormat.JPEG,
-                        highMemoryLimitEnabled = true,
                         multiThreadEnabled = true
                     )
                 )
@@ -157,7 +152,6 @@ class StitchProcessingBenchmark {
             widthScale = scale,
             orientation = orientation,
             outputFormat = OutputImageFormat.JPEG,
-            highMemoryLimitEnabled = true,
             multiThreadEnabled = true
         )
         try {

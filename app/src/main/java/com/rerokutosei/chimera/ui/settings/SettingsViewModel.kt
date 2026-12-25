@@ -118,12 +118,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 }
 
                 launch {
-                    imageSettingsManager.getHighMemoryLimitFlow().collect { highMemoryLimit ->
-                        _uiState.value = _uiState.value.copy(highMemoryLimit = highMemoryLimit)
-                    }
-                }
-
-                launch {
                     imageSettingsManager.getUseSafPickerFlow().collect { useSafPicker ->
                         _uiState.value = _uiState.value.copy(useSafPicker = useSafPicker)
                     }
@@ -217,12 +211,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun setHighMemoryLimit(enabled: Boolean) {
-        viewModelScope.launch {
-            imageSettingsManager.setHighMemoryLimit(enabled)
-        }
-    }
-
     fun setUseSafPicker(enabled: Boolean) {
         // 启用SAF Picker时禁用Embedded Picker
         if (enabled) {
@@ -278,7 +266,6 @@ data class SettingsUiState(
     val outputImageFormat: Int = 0, // 0: PNG, 1: JPEG, 2: WEBP
     val outputImageQuality: Int = 85, // 0-100
     val autoClearImages: Boolean = true, // 是否自动清理已选图片
-    val highMemoryLimit: Boolean = false, // 是否提高内存阈值
     val useSafPicker: Boolean = false, // 是否使用存储访问框架选择器
     val useEmbeddedPicker: Boolean = false, // 是否使用Embedded Picker
     val sliderThumbShape: Int = 0, // 滑块手柄形状

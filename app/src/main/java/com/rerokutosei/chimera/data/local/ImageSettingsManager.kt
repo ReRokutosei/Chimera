@@ -57,7 +57,6 @@ class ImageSettingsManager private constructor(private val context: Context) {
             intPreferencesKey("output_image_format") // 0: PNG, 1: JPEG, 2: WEBP
         val OUTPUT_IMAGE_QUALITY = intPreferencesKey("output_image_quality") // 0-100
         val AUTO_CLEAR_IMAGES = booleanPreferencesKey("auto_clear_images")
-        val HIGH_MEMORY_LIMIT = booleanPreferencesKey("high_memory_limit") // 提高内存阈值
         val USE_SAF_PICKER = booleanPreferencesKey("use_saf_picker") // 使用存储访问框架选择器
         val USE_EMBEDDED_PICKER = booleanPreferencesKey("use_embedded_picker") // 使用Embedded Picker
         val SLIDER_THUMB_SHAPE = intPreferencesKey("slider_thumb_shape") // 滑块手柄形状
@@ -139,32 +138,6 @@ class ImageSettingsManager private constructor(private val context: Context) {
     suspend fun setAutoClearImages(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.AUTO_CLEAR_IMAGES] = enabled
-        }
-    }
-
-    /**
-     * 获取提高内存阈值设置
-     */
-    fun getHighMemoryLimitFlow(): Flow<Boolean> {
-        return context.dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
-            .map { preferences ->
-                preferences[PreferencesKeys.HIGH_MEMORY_LIMIT] ?: false
-            }
-    }
-
-    /**
-     * 设置提高内存阈值
-     */
-    suspend fun setHighMemoryLimit(enabled: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.HIGH_MEMORY_LIMIT] = enabled
         }
     }
 

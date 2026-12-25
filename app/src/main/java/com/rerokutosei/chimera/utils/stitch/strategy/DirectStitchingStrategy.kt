@@ -73,8 +73,7 @@ class DirectStitchingStrategy(
                     options.spacing,
                     isVertical,
                     options.spacingColor,
-                    options.outputFormat,
-                    options.highMemoryLimitEnabled
+                    options.outputFormat
                 )
             }
             resultBitmap = (result as? StitchResult.BitmapResult)?.bitmap
@@ -110,8 +109,7 @@ class DirectStitchingStrategy(
         spacing: Int,
         isVertical: Boolean,
         spacingColor: Int = Color.BLACK,
-        outputFormat: OutputImageFormat,
-        highMemoryLimitEnabled: Boolean
+        outputFormat: OutputImageFormat
     ): StitchResult {
         logManager.debug(
             TAG,
@@ -133,7 +131,7 @@ class DirectStitchingStrategy(
 
         // 检查内存限制
         val estimatedSize = totalMajorLong * totalMinorLong * 4 // ARGB_8888
-        val maxImageSize = memoryLimitCalculator.calculateMaxImageSize(highMemoryLimitEnabled)
+        val maxImageSize = memoryLimitCalculator.calculateMaxImageSize()
 
         if (estimatedSize > maxImageSize || totalMajorLong > Int.MAX_VALUE || totalMinorLong > Int.MAX_VALUE) {
             logManager.error(

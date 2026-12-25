@@ -3,7 +3,7 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:BitmapLoader.kt$BitmapLoader$@SuppressLint("Recycle") fun loadBitmapFromUri(uri: Uri): Bitmap?</ID>
-    <ID>CyclomaticComplexMethod:DirectStitchingStrategy.kt$DirectStitchingStrategy$private fun stitchImages( bitmaps: List&lt;Bitmap&gt;, spacing: Int, isVertical: Boolean, spacingColor: Int = Color.BLACK, outputFormat: OutputImageFormat, highMemoryLimitEnabled: Boolean ): StitchResult</ID>
+    <ID>CyclomaticComplexMethod:DirectStitchingStrategy.kt$DirectStitchingStrategy$private fun stitchImages( bitmaps: List&lt;Bitmap&gt;, spacing: Int, isVertical: Boolean, spacingColor: Int = Color.BLACK, outputFormat: OutputImageFormat ): StitchResult</ID>
     <ID>CyclomaticComplexMethod:ImageViewerScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class) @Composable fun ImageViewerScreen( modifier: Modifier = Modifier, viewModel: ImageViewerViewModel = viewModel(), stitchState: StitchState = StitchState.Idle, onBackClick: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:MainScreen.kt$@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class) @Composable fun MainScreen( modifier: Modifier = Modifier, viewModel: MainViewModel, onNavigateToSettings: () -&gt; Unit, onNavigateToStitch: () -&gt; Unit, onNavigateToCut: () -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:NavGraph.kt$@Composable fun AppNavGraph( navController: NavHostController )</ID>

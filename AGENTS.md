@@ -159,7 +159,6 @@ utils/common/     — LogManager, MemoryLimitCalculator, ToastUtil, LinkTextUtil
 | output_image_format | Int | 0: PNG, 1: JPEG, 2: WEBP |
 | output_image_quality | Int | 0–100 |
 | auto_clear_images | Boolean | |
-| high_memory_limit | Boolean | raise memory threshold |
 | use_saf_picker | Boolean | use Storage Access Framework picker |
 | use_embedded_picker | Boolean | use embedded-picker library |
 | slider_thumb_shape | Int | FancySlider thumb shape |

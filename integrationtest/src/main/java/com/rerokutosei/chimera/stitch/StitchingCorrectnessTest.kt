@@ -37,8 +37,7 @@ class StitchingCorrectnessTest {
             StitchingOptions(
                 spacing = 1,
                 spacingColor = Color.GREEN,
-                outputFormat = OutputImageFormat.PNG,
-                highMemoryLimitEnabled = true
+                outputFormat = OutputImageFormat.PNG
             )
         ).requireBitmap()
 
@@ -64,8 +63,7 @@ class StitchingCorrectnessTest {
             listOf(first, second),
             StitchingOptions(
                 widthScale = WidthScale.MAX_WIDTH,
-                outputFormat = OutputImageFormat.PNG,
-                highMemoryLimitEnabled = true
+                outputFormat = OutputImageFormat.PNG
             )
         ).requireBitmap()
 
@@ -83,7 +81,7 @@ class StitchingCorrectnessTest {
     fun directEmptyInputReturnsTypedFailure() = runBlocking {
         val result = DirectStitchingStrategy(true, context).stitch(
             emptyList(),
-            StitchingOptions(highMemoryLimitEnabled = true)
+            StitchingOptions()
         )
 
         assertEquals(StitchFailure.NoImages, (result as StitchResult.ErrorResult).failure)
@@ -106,8 +104,7 @@ class StitchingCorrectnessTest {
                 isOverlayEnabled = true,
                 overlayRatio = 50,
                 orientation = StitchOrientation.VERTICAL,
-                outputFormat = OutputImageFormat.PNG,
-                highMemoryLimitEnabled = true
+                outputFormat = OutputImageFormat.PNG
             )
         ).requireBitmap()
 
