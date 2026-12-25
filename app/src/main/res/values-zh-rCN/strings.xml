@@ -207,30 +207,13 @@
 
     <!-- Help Content -->
     <string name="help_card_title_mode_direct">直接拼接</string>
-    <string name="help_card_content_mode_direct">不使用叠加模式，按照所选横向或纵向顺序排列图片。
-        \n图片间距可设为 0 至 50 px。纵向拼接按宽度对齐，横向拼接按高度对齐。
-        \n\n最小：将每张图片按比例缩放至当前所选图片中的最小对齐尺寸。
-        \n\n原始：保持每张图片解码后的尺寸。对齐尺寸不同时，图片会居中放置。
-        \n\n最大：将每张图片按比例缩放至当前所选图片中的最大对齐尺寸。该模式可能需要更多内存。</string>
+    <string name="help_card_content_mode_direct">按顺序横向或纵向排列图片，间距可在 0 到 50 像素之间调节。最小缩放对齐到最小尺寸，原始模式保持解码尺寸并居中，最大缩放对齐到最大尺寸且更耗内存。</string>
     <string name="help_card_title_mode_overlay">叠加拼接</string>
-    <string name="help_card_content_mode_overlay" formatted="false">完整保留第一张图片，随后从每张后续图片中截取尾部区域并追加到结果中。通俗理解就是常见的影视字幕长拼图。该模式可用于组合有效内容位于底部或右侧的截图。
-        \n\n比例用于控制每张后续图片保留的区域大小。比例越大，输出尺寸通常越大，并可能需要更多内存。</string>
-    <string name="help_card_title_format_limit">输出与内存限制</string>
-    <string name="help_card_content_format_limit">输出尺寸会按照编码器和设备限制进行校验。
-        \n\nJPEG：输出的每个维度最大为 65,535 像素。
-        \n\nWebP：输出的每个维度最大为 16,383 像素。
-        \n\nPNG：不受上述 JPEG 和 WebP 限制，但仍受 Android Bitmap 尺寸和设备可用内存限制。
-        \n\n更改输出格式不会减少解码后的源图或拼接画布所需的内存。如果处理失败，应首先减少输入图片数量或尺寸。Bitmap 处理通常需要约 2-4 字节/像素，此外还要同时容纳源图、中间图、预览图和输出图。</string>
-    <string name="help_card_title_setting_output">图片输出设置</string>
-    <string name="help_card_content_setting_output" formatted="false">输出格式：可根据兼容性、透明度和编码器尺寸要求选择 JPEG、PNG 或 WebP。
-        \n\n输出质量：仅作用于 JPEG 和 WebP。较高的数值通常会保留更多细节并生成更大的文件；PNG 不受此设置影响。</string>
-    <string name="help_card_title_setting_performance">性能设置</string>
-    <string name="help_card_content_setting_performance" formatted="false">多线程：允许相互独立的图片解码和缩放任务通过数量受限的 Kotlin 工作协程并发执行。实际收益取决于图片尺寸、CPU 核心数和可用内存；较小的任务不一定更快。
-        \n\n提高内存阈值：将 Chimera 对输出画布的预检限制从设备报告内存的 50% 提高到 80%。该设置不会增加设备 RAM，并可能提高进程被终止或发生内存溢出的风险。</string>
-    <string name="help_card_title_setting_picker">文件选择设置</string>
-    <string name="help_card_content_setting_picker">自动清理已选图片：拼接完成后从选择列表中移除已处理项目，不会删除源文件。
-        \n\n存储访问框架（SAF）：通过系统文档提供程序选择文件，不需要广泛访问媒体库。
-        \n\n嵌入式选择器：通过源自 ImageToolbox 的组件提供相册浏览和搜索。该方式需要对应的媒体访问权限，首次建立媒体索引时可能需要等待。如果不希望授予广泛的媒体权限，仍可使用系统 Photo Picker。</string>
+    <string name="help_card_content_mode_overlay">完整保留第一张图，其余图片只截取底部或右侧区域接在后面，适合电影字幕长图。保留比例越大，成图越长。</string>
+    <string name="help_card_title_format_limit">输出与限制</string>
+    <string name="help_card_content_format_limit">JPEG 单边上限 65535 像素，WebP 为 16383 像素，PNG 没有固定上限但仍受内存影响。输出质量只对 JPEG 和 WebP 生效。</string>
+    <string name="help_card_title_setting_performance">性能与选图</string>
+    <string name="help_card_content_setting_performance">多线程会并行解码和缩放，大图收益更明显。自动清理只移出列表，不删除原图。系统文件选择器无需相册权限，内置选择器支持相册浏览和搜索。</string>
 
     <!-- Mosaic -->
     <string name="mosaic_mode">打码</string>

@@ -201,6 +201,29 @@ fun HelpBottomSheet(
 
 @Composable
 fun HelpContent() {
+    HelpCard(
+        title = stringResource(R.string.help_card_title_mode_direct),
+        content = stringResource(R.string.help_card_content_mode_direct)
+    )
+    HelpCard(
+        title = stringResource(R.string.help_card_title_mode_overlay),
+        content = stringResource(R.string.help_card_content_mode_overlay)
+    )
+    HelpCard(
+        title = stringResource(R.string.help_card_title_format_limit),
+        content = stringResource(R.string.help_card_content_format_limit)
+    )
+    HelpCard(
+        title = stringResource(R.string.help_card_title_setting_performance),
+        content = stringResource(R.string.help_card_content_setting_performance)
+    )
+}
+
+@Composable
+private fun HelpCard(
+    title: String,
+    content: String
+) {
     androidx.compose.material3.Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -211,128 +234,13 @@ fun HelpContent() {
             modifier = Modifier.padding(12.dp)
         ) {
             Text(
-                text = stringResource(R.string.help_card_title_mode_direct),
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                text = stringResource(R.string.help_card_content_mode_direct),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-    }
-
-    androidx.compose.material3.Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.help_card_title_mode_overlay),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text(
-                text = stringResource(R.string.help_card_content_mode_overlay),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-    }
-
-    androidx.compose.material3.Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.help_card_title_format_limit),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text(
-                text = stringResource(R.string.help_card_content_format_limit),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-    }
-
-    androidx.compose.material3.Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.help_card_title_setting_output),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text(
-                text = stringResource(R.string.help_card_content_setting_output),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-    }
-
-    androidx.compose.material3.Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.help_card_title_setting_performance),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text(
-                text = stringResource(R.string.help_card_content_setting_performance),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-    }
-
-    androidx.compose.material3.Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.help_card_title_setting_picker),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text(
-                text = stringResource(R.string.help_card_content_setting_picker),
+                text = content,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 4.dp)
             )

@@ -209,30 +209,13 @@
 
     <!-- Help Content -->
     <string name="help_card_title_mode_direct">Direct Stitching</string>
-    <string name="help_card_content_mode_direct">Places images in the selected horizontal or vertical order without using overlay mode.
-        \nImage spacing can be set from 0 to 50 px. In vertical mode, scaling aligns image widths; in horizontal mode, it aligns image heights.
-        \n\nMinimum: Scale each image proportionally to the smallest alignment dimension in the current selection.
-        \n\nOriginal: Keep each image at its decoded dimensions. Images with different alignment dimensions are centered.
-        \n\nMaximum: Scale each image proportionally to the largest alignment dimension in the current selection. This mode can require substantially more memory.</string>
+    <string name="help_card_content_mode_direct">Places images in horizontal or vertical order with 0 to 50 px spacing. Minimum aligns to the smallest dimension, Original keeps decoded sizes centered, and Maximum aligns to the largest dimension using more memory.</string>
     <string name="help_card_title_mode_overlay">Overlay Stitching</string>
-    <string name="help_card_content_mode_overlay" formatted="false">Keeps the first image in full, then appends a trailing section from each subsequent image. In essence, it refers to the elongated composite images commonly seen in film and television subtitling. This can be used to combine screenshots whose relevant content is near the bottom or right edge.
-        \n\nThe ratio controls how much of each subsequent image is retained. A larger ratio produces a larger output and may require more memory.</string>
-    <string name="help_card_title_format_limit">Output and Memory Limits</string>
-    <string name="help_card_content_format_limit">Output dimensions are checked against encoder and device limits.
-        \n\nJPEG: Each output dimension is limited to 65,535 pixels.
-        \n\nWebP: Each output dimension is limited to 16,383 pixels.
-        \n\nPNG: The JPEG and WebP limits do not apply, but Android Bitmap dimensions and available device memory still limit the result.
-        \n\nChanging the output format does not reduce the memory required by decoded source images or the stitching canvas. If processing fails, first reduce the number or dimensions of the input images. Bitmap processing generally requires about 2-4 bytes per pixel, in addition to source, intermediate, preview, and output bitmaps.</string>
-    <string name="help_card_title_setting_output">Image Output Settings</string>
-    <string name="help_card_content_setting_output" formatted="false">Output Format: Select JPEG, PNG, or WebP according to compatibility, transparency, and encoder dimension requirements.
-        \n\nOutput Quality: Applies only to JPEG and WebP. Higher values generally retain more detail and produce larger files. PNG output is not affected by this setting.</string>
-    <string name="help_card_title_setting_performance">Performance Settings</string>
-    <string name="help_card_content_setting_performance" formatted="false">Multithreading: Allows independent image decoding and scaling work to run concurrently with a bounded number of Kotlin coroutine workers. The benefit depends on image size, CPU cores, and available memory; small workloads may not improve.
-        \n\nIncrease Memory Threshold: Raises Chimera\'s preflight limit for the output canvas from 50% to 80% of reported device memory. It does not add RAM and can increase the risk of process termination or an out-of-memory failure.</string>
-    <string name="help_card_title_setting_picker">File Picker Settings</string>
-    <string name="help_card_content_setting_picker">Auto Clear Selected Images: Removes completed items from the selection list after stitching. It does not delete the source files.
-        \n\nStorage Access Framework (SAF): Selects files through the system document provider without broad media-library access.
-        \n\nEmbedded Picker: Provides album browsing and search through components derived from ImageToolbox. It requires the applicable media permission, and the initial media index may take time to load. The system Photo Picker can still be used when broad media access is not desired.</string>
+    <string name="help_card_content_mode_overlay">Keeps the first image in full and appends the bottom or right edge of each following image, great for subtitle strips. Higher ratios produce taller or wider results.</string>
+    <string name="help_card_title_format_limit">Output and Limits</string>
+    <string name="help_card_content_format_limit">JPEG supports up to 65535 px per side and WebP up to 16383 px. PNG has no fixed side limit but still depends on available memory. Quality applies only to JPEG and WebP.</string>
+    <string name="help_card_title_setting_performance">Performance and Picker</string>
+    <string name="help_card_content_setting_performance">Multithreading decodes and scales images in parallel, which helps most with large sets. Auto clear only empties the list without deleting source files. The system file picker needs no gallery permission, while the embedded picker adds album browsing and search.</string>
     <!-- Mosaic -->
     <string name="mosaic_mode">Mosaic</string>
     <string name="mosaic_tools_title">Tools</string>
