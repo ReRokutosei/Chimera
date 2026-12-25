@@ -50,7 +50,6 @@ import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.CropSquare
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.FormatColorFill
 import androidx.compose.material.icons.rounded.Hexagon
 import androidx.compose.material.icons.rounded.Highlight
@@ -63,7 +62,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,7 +87,6 @@ fun MosaicCompactBottomControls(
     isPanelExpanded: Boolean,
     sliderThumbShape: Int,
     hasSelectedOp: Boolean,
-    onRunOcr: () -> Unit,
     callbacks: MosaicControlsCallbacks,
     modifier: Modifier = Modifier
 ) {
@@ -105,22 +102,6 @@ fun MosaicCompactBottomControls(
             enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
             exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom)
         ) {
-            if (com.rerokutosei.chimera.utils.ocr.OcrEngine.IS_AVAILABLE) {
-                FilledTonalButton(
-                    onClick = onRunOcr,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DocumentScanner,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.ocr_button))
-                }
-            }
-
             MosaicParameterCard(
                 settings = settings,
                 sliderThumbShape = sliderThumbShape,
@@ -148,22 +129,6 @@ fun MosaicCompactBottomControls(
                         onClick = { callbacks.onSelectTool(item.tool) }
                     )
                 }
-                if (com.rerokutosei.chimera.utils.ocr.OcrEngine.IS_AVAILABLE) {
-                    VerticalDivider(
-                        modifier = Modifier
-                            .height(22.dp)
-                            .padding(horizontal = 2.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
-                    IconButton(onClick = onRunOcr, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            imageVector = Icons.Rounded.DocumentScanner,
-                            contentDescription = stringResource(R.string.ocr_button),
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
             }
         }
     }
@@ -174,7 +139,6 @@ fun MosaicWideSideControls(
     settings: MosaicToolSettings,
     sliderThumbShape: Int,
     hasSelectedOp: Boolean,
-    onRunOcr: () -> Unit,
     callbacks: MosaicControlsCallbacks,
     modifier: Modifier = Modifier
 ) {
@@ -243,22 +207,6 @@ fun MosaicWideSideControls(
                             }
                         }
                     }
-                }
-            }
-
-            if (com.rerokutosei.chimera.utils.ocr.OcrEngine.IS_AVAILABLE) {
-                FilledTonalButton(
-                    onClick = onRunOcr,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DocumentScanner,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.ocr_button))
                 }
             }
 

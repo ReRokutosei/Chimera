@@ -35,7 +35,7 @@ jobs:
         cache: gradle
 
     - name: Build and run JVM tests
-      run: bash ./gradlew :app:assembleLiteDebug :app:assembleOcrDebug :app:testLiteBenchmarkUnitTest :app:testOcrBenchmarkUnitTest
+      run: bash ./gradlew :app:assembleDebug :app:testBenchmarkUnitTest
 
   lint:
     if: github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'chore(release):')
@@ -52,7 +52,7 @@ jobs:
         cache: gradle
 
     - name: Run Android lint
-      run: bash ./gradlew :app:lintLiteDebug :app:lintOcrDebug
+      run: bash ./gradlew :app:lintDebug
 
   detekt:
     if: github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'chore(release):')

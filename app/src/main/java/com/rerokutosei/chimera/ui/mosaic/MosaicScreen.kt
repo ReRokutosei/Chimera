@@ -66,7 +66,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,23 +79,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rerokutosei.chimera.R
 import com.rerokutosei.chimera.data.local.ImageSettingsManager
-import com.rerokutosei.chimera.data.local.OcrImportResult
 import com.rerokutosei.chimera.data.model.MosaicCanvasEditCallbacks
 import com.rerokutosei.chimera.data.model.MosaicControlsCallbacks
 import com.rerokutosei.chimera.data.model.MosaicSaveOverride
 import com.rerokutosei.chimera.data.model.MosaicToolSettings
-import com.rerokutosei.chimera.data.model.OcrRunState
 import com.rerokutosei.chimera.ui.main.EmbeddedPickerDialog
 import com.rerokutosei.chimera.ui.settings.getThumbShape
 import com.rerokutosei.chimera.ui.theme.SpacingColorPickerDialog
-import com.rerokutosei.chimera.utils.common.ToastUtil
 import com.rerokutosei.chimera.utils.image.ImageSaveOptions
 import com.rerokutosei.chimera.utils.stitch.layout.OutputImageFormat
 import com.t8rin.fancyslider.fancy.FancySlider
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private data class MosaicTopBarActions(
@@ -119,11 +113,7 @@ fun MosaicScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val ocrViewModel: MosaicOcrViewModel = viewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val ocrState by ocrViewModel.runState.collectAsStateWithLifecycle()
-    val showNoModelDialog by ocrViewModel.showNoModelDialog.collectAsStateWithLifecycle()
     val imageSettingsManager = remember { ImageSettingsManager.getInstance(context) }
     val useSafPicker by imageSettingsManager.getUseSafPickerFlow()
         .collectAsStateWithLifecycle(initialValue = false)
@@ -141,22 +131,6 @@ fun MosaicScreen(
     var showFormatDialog by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     val shareTitle = stringResource(R.string.mosaic_share_title)
-    val ocrImportOk = stringResource(R.string.ocr_import_success)
-    val ocrImportMissingDet = stringResource(R.string.ocr_import_missing_det)
-    val ocrImportInvalid = stringResource(R.string.ocr_import_invalid)
-
-    val ocrImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val result = ocrViewModel.importModelAndRun(uri, uiState.previewSourceBitmap)
-            val msg = when (result) {
-                is OcrImportResult.Success -> ocrImportOk
-                OcrImportResult.MissingDetModel -> ocrImportMissingDet
-                OcrImportResult.InvalidArchive -> ocrImportInvalid
-            }
-            ToastUtil.showShort(context, msg)
-        }
-    }
 
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) viewModel.loadFromUri(uri)
@@ -172,17 +146,14 @@ fun MosaicScreen(
         }
     }
 
-    val ocrBoxes = (ocrState as? OcrRunState.Ready)?.boxes.orEmpty()
     val callbacks = rememberMosaicCallbacks(viewModel) { showColorPicker = true }
-    val canvasCallbacks = remember(viewModel, ocrViewModel, ocrBoxes) {
+    val canvasCallbacks = remember(viewModel) {
         MosaicCanvasEditCallbacks(
             onCommitRect = { rect -> viewModel.commitRectOperations(listOf(rect), autoSelectSingle = true) },
             onCommitBrush = viewModel::commitBrushOperation,
             onSelectOp = viewModel::selectRectOperation,
             onUpdateSelectedRect = viewModel::replaceRectOperation,
-            onCanvasTapEmpty = { viewModel.setParameterPanelExpanded(false) },
-            ocrBoxes = ocrBoxes,
-            onToggleOcrBox = ocrViewModel::toggleBox
+            onCanvasTapEmpty = { viewModel.setParameterPanelExpanded(false) }
         )
     }
     val topBarActions = remember(viewModel, onBackClick, shareTitle, launchPicker) {
@@ -196,13 +167,6 @@ fun MosaicScreen(
             onPickImage = launchPicker,
             onClearAll = viewModel::clearAllOperations,
             onOpenFormatDialog = { showFormatDialog = true }
-        )
-    }
-
-    if (showNoModelDialog) {
-        MosaicOcrNoModelDialog(
-            onImportZip = { ocrImportLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
-            onDismiss = ocrViewModel::dismissNoModelDialog
         )
     }
 
@@ -233,21 +197,11 @@ fun MosaicScreen(
         MosaicEditorBody(
             previewBitmap = previewBitmap,
             uiState = uiState,
-            ocrState = ocrState,
             isWideWorkstation = isWideWorkstation,
             sliderThumbShape = sliderThumbShape,
             callbacks = callbacks,
             canvasCallbacks = canvasCallbacks,
             onPickImage = launchPicker,
-            onRunOcr = {
-                val bmp = viewModel.uiState.value.previewSourceBitmap
-                if (bmp != null && !bmp.isRecycled) ocrViewModel.startOcr(bmp)
-            },
-            onSelectSensitive = ocrViewModel::selectSensitiveOnly,
-            onSelectAll = ocrViewModel::selectAll,
-            onClearSelection = ocrViewModel::clearSelection,
-            onApplyOcr = { viewModel.commitRectOperations(ocrViewModel.consumeSelectedRects()) },
-            onCancelOcr = ocrViewModel::cancelAndClear,
             modifier = Modifier.weight(1f)
         )
     }
@@ -258,18 +212,11 @@ fun MosaicScreen(
 private fun MosaicEditorBody(
     previewBitmap: android.graphics.Bitmap?,
     uiState: MosaicUiState,
-    ocrState: OcrRunState,
     isWideWorkstation: Boolean,
     sliderThumbShape: Int,
     callbacks: MosaicControlsCallbacks,
     canvasCallbacks: MosaicCanvasEditCallbacks,
     onPickImage: () -> Unit,
-    onRunOcr: () -> Unit,
-    onSelectSensitive: () -> Unit,
-    onSelectAll: () -> Unit,
-    onClearSelection: () -> Unit,
-    onApplyOcr: () -> Unit,
-    onCancelOcr: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     when {
@@ -279,33 +226,21 @@ private fun MosaicEditorBody(
             modifier = modifier
         )
         isWideWorkstation -> Row(modifier = modifier.fillMaxWidth()) {
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                MosaicCanvas(
-                    sourceBitmap = previewBitmap,
-                    renderedBitmap = uiState.renderedPreviewBitmap,
-                    operations = uiState.operations,
-                    selectedOpId = uiState.selectedOpId,
-                    isComparingOriginal = uiState.isComparingOriginal,
-                    isRendering = uiState.isRendering,
-                    toolSettings = uiState.toolSettings,
-                    callbacks = canvasCallbacks.copy(onCanvasTapEmpty = {}),
-                    modifier = Modifier.fillMaxSize()
-                )
-                MosaicOcrOverlayBar(
-                    ocrState = ocrState,
-                    onSelectSensitive = onSelectSensitive,
-                    onSelectAll = onSelectAll,
-                    onClearSelection = onClearSelection,
-                    onApplySelected = onApplyOcr,
-                    onCancel = onCancelOcr,
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
-            }
+            MosaicCanvas(
+                sourceBitmap = previewBitmap,
+                renderedBitmap = uiState.renderedPreviewBitmap,
+                operations = uiState.operations,
+                selectedOpId = uiState.selectedOpId,
+                isComparingOriginal = uiState.isComparingOriginal,
+                isRendering = uiState.isRendering,
+                toolSettings = uiState.toolSettings,
+                callbacks = canvasCallbacks.copy(onCanvasTapEmpty = {}),
+                modifier = Modifier.weight(1f).fillMaxHeight()
+            )
             MosaicWideSideControls(
                 settings = uiState.toolSettings,
                 sliderThumbShape = sliderThumbShape,
                 hasSelectedOp = uiState.selectedOpId != null,
-                onRunOcr = onRunOcr,
                 callbacks = callbacks,
                 modifier = Modifier.width(320.dp).fillMaxHeight()
             )
@@ -322,25 +257,13 @@ private fun MosaicEditorBody(
                 callbacks = canvasCallbacks,
                 modifier = Modifier.weight(1f).fillMaxWidth()
             )
-            if (ocrState !is OcrRunState.Idle) {
-                MosaicOcrOverlayBar(
-                    ocrState = ocrState,
-                    onSelectSensitive = onSelectSensitive,
-                    onSelectAll = onSelectAll,
-                    onClearSelection = onClearSelection,
-                    onApplySelected = onApplyOcr,
-                    onCancel = onCancelOcr
-                )
-            } else {
-                MosaicCompactBottomControls(
-                    settings = uiState.toolSettings,
-                    isPanelExpanded = uiState.isParameterPanelExpanded,
-                    sliderThumbShape = sliderThumbShape,
-                    hasSelectedOp = uiState.selectedOpId != null,
-                    onRunOcr = onRunOcr,
-                    callbacks = callbacks
-                )
-            }
+            MosaicCompactBottomControls(
+                settings = uiState.toolSettings,
+                isPanelExpanded = uiState.isParameterPanelExpanded,
+                sliderThumbShape = sliderThumbShape,
+                hasSelectedOp = uiState.selectedOpId != null,
+                callbacks = callbacks
+            )
         }
     }
 }

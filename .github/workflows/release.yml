@@ -34,25 +34,14 @@ jobs:
           echo "RELEASE_TAG=$RELEASE_TAG" >> "$GITHUB_ENV"
           echo "RELEASE_VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
 
-      - name: Build release APKs
-        run: bash ./gradlew :app:assembleLiteRelease :app:assembleOcrRelease -PappVerName=${{ env.RELEASE_VERSION }}
+      - name: Build release APK
+        run: bash ./gradlew :app:assembleRelease -PappVerName=${{ env.RELEASE_VERSION }}
 
-      - name: Sign lite APK
+      - name: Sign APK
         uses: ilharp/sign-android-release@13dd52242698526f951aa8bb8696204f6fea702a # v2.0.0
-        id: sign_lite
+        id: sign_apk
         with:
-          releaseDir: app/build/outputs/apk/lite/release
-          signingKey: ${{ secrets.SIGNING_KEY }}
-          keyAlias: ${{ secrets.KEY_ALIAS }}
-          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
-          buildToolsVersion: "34.0.0"
-
-      - name: Sign ocr APK
-        uses: ilharp/sign-android-release@13dd52242698526f951aa8bb8696204f6fea702a # v2.0.0
-        id: sign_ocr
-        with:
-          releaseDir: app/build/outputs/apk/ocr/release
+          releaseDir: app/build/outputs/apk/release
           signingKey: ${{ secrets.SIGNING_KEY }}
           keyAlias: ${{ secrets.KEY_ALIAS }}
           keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
@@ -60,9 +49,7 @@ jobs:
           buildToolsVersion: "34.0.0"
 
       - name: Prepare release files
-        run: |
-          cp ${{ steps.sign_lite.outputs.signedFile }} Chimera-${{ env.RELEASE_TAG }}-lite.apk
-          cp ${{ steps.sign_ocr.outputs.signedFile }} Chimera-${{ env.RELEASE_TAG }}-ocr-arm64-v8a.apk
+        run: cp ${{ steps.sign_apk.outputs.signedFile }} Chimera-${{ env.RELEASE_TAG }}.apk
 
       - name: Generate release notes
         shell: bash
@@ -84,6 +71,4 @@ jobs:
           draft: false
           generate_release_notes: false
           body_path: release.md
-          files: |
-            Chimera-${{ env.RELEASE_TAG }}-lite.apk
-            Chimera-${{ env.RELEASE_TAG }}-ocr-arm64-v8a.apk
+          files: Chimera-${{ env.RELEASE_TAG }}.apk

@@ -73,7 +73,6 @@ import com.rerokutosei.chimera.data.model.MosaicTool
 import com.rerokutosei.chimera.data.model.MosaicToolSettings
 import com.rerokutosei.chimera.data.model.NormalizedPoint
 import com.rerokutosei.chimera.data.model.NormalizedRect
-import com.rerokutosei.chimera.data.model.OcrDetectedBox
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -122,8 +121,6 @@ private class MosaicCanvasGestureState(
     var setDraftPoints: (List<NormalizedPoint>) -> Unit = {}
     var setLoupe: (LoupeTarget?) -> Unit = {}
     var lastMovedOp: MosaicOperation.RectOp? = null
-    var ocrBoxes: List<OcrDetectedBox> = emptyList()
-    var onToggleOcrBox: (String) -> Unit = {}
 }
 
 @Composable
@@ -172,9 +169,7 @@ fun MosaicCanvas(
                 onUpdateSelectedRect = { op, commit, snap ->
                     currentCallbacks.onUpdateSelectedRect(op, commit, snap)
                 },
-                onCanvasTapEmpty = { currentCallbacks.onCanvasTapEmpty() },
-                ocrBoxes = currentCallbacks.ocrBoxes,
-                onToggleOcrBox = { currentCallbacks.onToggleOcrBox(it) }
+                onCanvasTapEmpty = { currentCallbacks.onCanvasTapEmpty() }
             ),
             getToolSettings = { currentSettings }
         )
@@ -194,8 +189,6 @@ fun MosaicCanvas(
         this.getDraftPoints = { draftPoints }
         this.setDraftPoints = { draftPoints = it }
         this.setLoupe = { loupeTarget = it }
-        this.ocrBoxes = currentCallbacks.ocrBoxes
-        this.onToggleOcrBox = { currentCallbacks.onToggleOcrBox(it) }
     }
 
     val fitRect = remember(containerSize, sourceBitmap.width, sourceBitmap.height) {
@@ -232,31 +225,8 @@ fun MosaicCanvas(
                     )
                 )
             }
-            if (!isComparingOriginal && selectedRect != null && callbacks.ocrBoxes.isEmpty()) {
+            if (!isComparingOriginal && selectedRect != null) {
                 drawSelectedRectHandles(displayRect, selectedRect, primaryColor, surfaceColor)
-            }
-            if (!isComparingOriginal && callbacks.ocrBoxes.isNotEmpty()) {
-                callbacks.ocrBoxes.forEach { box ->
-                    val rect = box.rect.normalized()
-                    val left = displayRect.left + rect.left * displayRect.width
-                    val top = displayRect.top + rect.top * displayRect.height
-                    val w = rect.width * displayRect.width
-                    val h = rect.height * displayRect.height
-                    val baseColor = if (box.isSensitive) errorColor else primaryColor
-                    drawRoundRect(
-                        color = baseColor.copy(alpha = if (box.isSelected) 0.34f else 0.08f),
-                        topLeft = Offset(left, top),
-                        size = Size(w, h),
-                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-                    )
-                    drawRoundRect(
-                        color = if (box.isSelected) baseColor else baseColor.copy(alpha = 0.65f),
-                        topLeft = Offset(left, top),
-                        size = Size(w, h),
-                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
-                        style = Stroke(width = if (box.isSelected) 2.dp.toPx() else 1.dp.toPx())
-                    )
-                }
             }
             draftRect?.let {
                 drawDraftRectOverlay(displayRect, it.normalized(), toolSettings.cornerRadiusRatio, primaryColor)
@@ -307,7 +277,7 @@ private suspend fun AwaitPointerEventScope.handleMosaicGesture(state: MosaicCanv
     val firstDown = awaitFirstDown(requireUnconsumed = false)
     val startRect = currentDisplayRect(state)
     val startNorm = screenToNormalized(firstDown.position, startRect)
-    val mode = if (startNorm != null && !state.isComparing && state.ocrBoxes.isEmpty()) {
+    val mode = if (startNorm != null && !state.isComparing) {
         resolveDragMode(state, firstDown.position, startNorm, startRect)
     } else {
         null
@@ -419,13 +389,6 @@ private fun finishGesture(
     startNorm: NormalizedPoint?,
     moved: Boolean
 ) {
-    if (state.ocrBoxes.isNotEmpty()) {
-        if (!moved && startNorm != null) {
-            state.ocrBoxes.firstOrNull { box -> rectContains(box.rect.normalized(), startNorm) }
-                ?.let { state.onToggleOcrBox(it.id) }
-        }
-        return
-    }
     if (mode == null) {
         state.callbacks.onSelectOp(null)
         state.callbacks.onCanvasTapEmpty()

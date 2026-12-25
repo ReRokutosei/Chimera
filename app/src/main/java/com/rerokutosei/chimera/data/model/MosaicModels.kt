@@ -203,7 +203,5 @@ data class MosaicCanvasEditCallbacks(
     val onCommitBrush: (List<NormalizedPoint>) -> Unit,
     val onSelectOp: (String?) -> Unit,
     val onUpdateSelectedRect: (MosaicOperation.RectOp, Boolean, List<MosaicOperation>?) -> Unit,
-    val onCanvasTapEmpty: () -> Unit,
-    val ocrBoxes: List<OcrDetectedBox> = emptyList(),
-    val onToggleOcrBox: (String) -> Unit = {}
+    val onCanvasTapEmpty: () -> Unit
 )

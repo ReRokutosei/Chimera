@@ -143,18 +143,6 @@ android {
     buildFeatures {
         compose = true
     }
-    flavorDimensions += "ocr"
-    productFlavors {
-        create("lite") {
-            dimension = "ocr"
-        }
-        create("ocr") {
-            dimension = "ocr"
-            ndk {
-                abiFilters += listOf("arm64-v8a")
-            }
-        }
-    }
     packaging {
         jniLibs {
             useLegacyPackaging = true
@@ -266,8 +254,6 @@ dependencies {
 
     // AboutLibraries 核心库
     implementation(libs.aboutlibraries.core)
-    // ONNX Runtime only bundled in the `ocr` product flavor (arm64-v8a)
-    "ocrImplementation"(libs.onnxruntime.android)
     add("baselineProfile", project(":baselineprofile"))
 
     // 用于调试和Compose预览功能
