@@ -172,9 +172,9 @@ Release builds use the debug signing key when no release keystore is configured.
 
 - [AboutLibraries Core Library](https://github.com/mikepenz/AboutLibraries) 15.3.0 | Under Apache License 2.0
 - [Accompanist Drawable Painter library](https://github.com/google/accompanist/) 0.32.0 | Under Apache License 2.0
-- [Activity](https://developer.android.com/jetpack/androidx/releases/activity#1.13.0) 1.13.0 | Under Apache License 2.0
-- [Activity Compose](https://developer.android.com/jetpack/androidx/releases/activity#1.13.0) 1.13.0 | Under Apache License 2.0
-- [Activity Kotlin Extensions](https://developer.android.com/jetpack/androidx/releases/activity#1.13.0) 1.13.0 | Under Apache License 2.0
+- [Activity](https://developer.android.com/jetpack/androidx/releases/activity#1.13.1) 1.13.1 | Under Apache License 2.0
+- [Activity Compose](https://developer.android.com/jetpack/androidx/releases/activity#1.13.1) 1.13.1 | Under Apache License 2.0
+- [Activity Kotlin Extensions](https://developer.android.com/jetpack/androidx/releases/activity#1.13.1) 1.13.1 | Under Apache License 2.0
 - [Android App Startup Runtime](https://developer.android.com/jetpack/androidx/releases/startup#1.1.1) 1.1.1 | Under Apache License 2.0
 - [Android Arch-Common](https://developer.android.com/jetpack/androidx/releases/arch-core#2.2.0) 2.2.0 | Under Apache License 2.0
 - [Android Arch-Runtime](https://developer.android.com/jetpack/androidx/releases/arch-core#2.2.0) 2.2.0 | Under Apache License 2.0
@@ -184,6 +184,7 @@ Release builds use the debug signing key when no release keystore is configured.
 - [AndroidX Futures](https://developer.android.com/topic/libraries/architecture/index.html) 1.1.0 | Under Apache License 2.0
 - [AndroidX Test Library](https://developer.android.com/testing) 1.0.1 | Under Apache License 2.0
 - [AndroidX Test Library](https://developer.android.com/testing) 1.6.1 | Under Apache License 2.0
+- [AndroidX Widget ViewPager2](https://developer.android.com/jetpack/androidx) 1.0.0 | Under Apache License 2.0
 - [androidx.core:core-viewtree](https://developer.android.com/jetpack/androidx/releases/core#1.0.0) 1.0.0 | Under Apache License 2.0
 - [androidx.customview:poolingcontainer](https://developer.android.com/jetpack/androidx/releases/customview#1.0.0) 1.0.0 | Under Apache License 2.0
 - [Annotation](https://developer.android.com/jetpack/androidx/releases/annotation#1.10.0) 1.10.0 | Under Apache License 2.0
@@ -211,8 +212,6 @@ Release builds use the debug signing key when no release keystore is configured.
 - [Compose Graphics](https://github.com/JetBrains/compose-multiplatform) 1.12.0 | Under Apache License 2.0
 - [Compose Layouts](https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.1) 1.13.1 | Under Apache License 2.0
 - [Compose Layouts](https://github.com/JetBrains/compose-multiplatform) 1.12.0 | Under Apache License 2.0
-- [Compose Material Icons Core](https://developer.android.com/jetpack/androidx/releases/compose-material#1.7.8) 1.7.8 | Under Apache License 2.0
-- [Compose Material Icons Extended](https://developer.android.com/jetpack/androidx/releases/compose-material#1.7.8) 1.7.8 | Under Apache License 2.0
 - [Compose Material Ripple](https://developer.android.com/jetpack/androidx/releases/compose-material#1.13.1) 1.13.1 | Under Apache License 2.0
 - [Compose Material3 Components](https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0) 1.5.0 | Under Apache License 2.0
 - [Compose Material3 Ripple](https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0) 1.5.0 | Under Apache License 2.0
@@ -237,8 +236,8 @@ Release builds use the debug signing key when no release keystore is configured.
 - [Compose Util](https://github.com/JetBrains/compose-multiplatform) 1.12.0 | Under Apache License 2.0
 - [ConstraintLayout](https://developer.android.com/jetpack/androidx/releases/constraintlayout#2.2.1) 2.2.1 | Under Apache License 2.0
 - [ConstraintLayout Core](https://developer.android.com/jetpack/androidx/releases/constraintlayout#1.1.1) 1.1.1 | Under Apache License 2.0
-- [Core](https://developer.android.com/jetpack/androidx/releases/core#1.19.1) 1.19.1 | Under Apache License 2.0
-- [Core Kotlin Extensions](https://developer.android.com/jetpack/androidx/releases/core#1.19.1) 1.19.1 | Under Apache License 2.0
+- [Core](https://developer.android.com/jetpack/androidx/releases/core#1.20.0) 1.20.0 | Under Apache License 2.0
+- [Core Kotlin Extensions](https://developer.android.com/jetpack/androidx/releases/core#1.20.0) 1.20.0 | Under Apache License 2.0
 - [Custom View](https://developer.android.com/jetpack/androidx/releases/customview#1.2.0) 1.2.0 | Under Apache License 2.0
 - [DataStore](https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0) 1.3.0 | Under Apache License 2.0
 - [DataStore Core](https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0) 1.3.0 | Under Apache License 2.0
@@ -295,7 +294,6 @@ Release builds use the debug signing key when no release keystore is configured.
 - [Preferences DataStore Proto](https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0) 1.3.0 | Under Apache License 2.0
 - [Preferences External Protobuf](https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0) 1.3.0 | Under BSD 3-Clause "New" or "Revised" License
 - [Profile Installer](https://developer.android.com/jetpack/androidx/releases/profileinstaller#1.4.1) 1.4.1 | Under Apache License 2.0
-- [RecyclerView](https://developer.android.com/jetpack/androidx/releases/recyclerview#1.4.0) 1.4.0 | Under Apache License 2.0
 - [Reorderable](https://github.com/Calvin-LL/Reorderable) 3.1.0 | Under Apache License 2.0
 - [Saved State](https://developer.android.com/jetpack/androidx/releases/savedstate#1.5.0) 1.5.0 | Under Apache License 2.0
 - [Saved State](https://github.com/JetBrains/compose-jb) 1.3.6 | Under Apache License 2.0
@@ -311,6 +309,7 @@ Release builds use the debug signing key when no release keystore is configured.
 - [Support fragment](https://developer.android.com/jetpack/androidx/releases/fragment#1.5.4) 1.5.4 | Under Apache License 2.0
 - [Support Interpolators](http://developer.android.com/tools/extras/support-library.html) 1.0.0 | Under Apache License 2.0
 - [Support loader](http://developer.android.com/tools/extras/support-library.html) 1.0.0 | Under Apache License 2.0
+- [Support RecyclerView](https://developer.android.com/jetpack/androidx/releases/recyclerview#1.2.1) 1.2.1 | Under Apache License 2.0
 - [Support VectorDrawable](https://developer.android.com/jetpack/androidx) 1.1.0 | Under Apache License 2.0
 - [Support View Pager](http://developer.android.com/tools/extras/support-library.html) 1.0.0 | Under Apache License 2.0
 - [Tracing](https://developer.android.com/jetpack/androidx/releases/tracing#2.0.5) 2.0.5 | Under Apache License 2.0
@@ -318,7 +317,6 @@ Release builds use the debug signing key when no release keystore is configured.
 - [Tracing Perfetto Handshake](https://developer.android.com/jetpack/androidx/releases/tracing#1.0.0) 1.0.0 | Under Apache License 2.0
 - [Transition](https://developer.android.com/jetpack/androidx/releases/transition#1.5.0) 1.5.0 | Under Apache License 2.0
 - [VersionedParcelable](http://developer.android.com/tools/extras/support-library.html) 1.1.1 | Under Apache License 2.0
-- [ViewPager2](https://developer.android.com/jetpack/androidx/releases/viewpager2#1.1.0-beta02) 1.1.0-beta02 | Under Apache License 2.0
 - [WindowManager](https://developer.android.com/jetpack/androidx/releases/window#1.5.0) 1.5.0 | Under Apache License 2.0
 - [WindowManager Core](https://developer.android.com/jetpack/androidx/releases/window#1.5.0) 1.5.0 | Under Apache License 2.0
 - [wire-runtime](https://github.com/square/wire/) 6.4.0 | Under Apache License 2.0
