@@ -6,12 +6,15 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,9 +50,9 @@ internal fun MediaStickyHeader(
             .fillMaxWidth()
             .padding(
                 start = 8.dp,
-                end = 10.dp,
-                top = 12.dp * scale,
-                bottom = 10.dp * scale
+                end = 16.dp,
+                top = 8.dp * scale,
+                bottom = 6.dp * scale
             ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -93,17 +96,29 @@ internal fun MediaStickyHeader(
             enter = fadeIn(tween(150)),
             exit = fadeOut(tween(150))
         ) {
-            MediaCheckBox(
-                isChecked = isChecked,
-                selectionIndex = -1,
-                uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                showBackdropOnUnchecked = false,
-                size = 24.dp,
-                onCheck = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onToggleGroup?.invoke()
-                }
-            )
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = LocalIndication.current,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onToggleGroup?.invoke()
+                        }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                MediaCheckBox(
+                    isChecked = isChecked,
+                    selectionIndex = -1,
+                    uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                    showBackdropOnUnchecked = false,
+                    size = 24.dp,
+                    onCheck = null
+                )
+            }
         }
     }
 }

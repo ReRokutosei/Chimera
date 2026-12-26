@@ -12,10 +12,12 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -32,17 +34,19 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -55,7 +59,6 @@ import com.t8rin.embeddedpicker.domain.model.MediaGroup
 import com.t8rin.embeddedpicker.domain.model.MediaGroupKey
 import com.t8rin.embeddedpicker.utils.DateUtils
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
@@ -110,19 +113,23 @@ internal fun BoxScope.MediaGridFastScroller(
     groups: List<MediaGroup>,
     bottomPadding: Dp
 ) {
-    val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val thumbHeight = 52.dp
     val thumbHeightPx = with(density) { thumbHeight.toPx() }
+    val thumbTouchWidth = 24.dp
 
     var trackHeightPx by remember { mutableFloatStateOf(1f) }
     var isDragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
+    var targetItemIndex by remember { mutableIntStateOf(-1) }
     var isVisible by remember { mutableStateOf(false) }
     var labelHeightPx by remember { mutableIntStateOf(0) }
 
     val totalItems by remember(state) {
         derivedStateOf { state.layoutInfo.totalItemsCount }
+    }
+    val visibleItemsCount by remember(state) {
+        derivedStateOf { state.layoutInfo.visibleItemsInfo.size }
     }
     val canScroll by remember(state) {
         derivedStateOf { state.canScrollForward || state.canScrollBackward }
@@ -136,24 +143,82 @@ internal fun BoxScope.MediaGridFastScroller(
         }
     }
 
+    LaunchedEffect(state) {
+        var lastRequestedIndex = -1
+        snapshotFlow { targetItemIndex to isDragging }
+            .collect { (index, dragging) ->
+                if (index < 0 && dragging) {
+                    state.stopScroll()
+                } else if (index >= 0 && index != lastRequestedIndex) {
+                    state.requestScrollToItem(index)
+                    lastRequestedIndex = index
+                }
+                if (!dragging) lastRequestedIndex = -1
+            }
+    }
+
     LaunchedEffect(state.isScrollInProgress, isDragging) {
         if (state.isScrollInProgress || isDragging) {
             isVisible = true
         } else {
-            delay(1_200L)
+            delay(900L)
             isVisible = false
         }
     }
 
+    val showThumb = canScroll && (isVisible || isDragging)
     val thumbAlpha by animateFloatAsState(
-        targetValue = if (canScroll && (isVisible || isDragging)) 1f else 0f,
-        animationSpec = tween(220),
+        targetValue = if (showThumb) 1f else 0f,
+        animationSpec = tween(160),
         label = "FastScrollerAlpha"
     )
 
     val activeFraction = if (isDragging) dragFraction else scrollFraction
-    val usableTrack = (trackHeightPx - thumbHeightPx).coerceAtLeast(1f)
+    val usableTrack = (trackHeightPx - thumbHeightPx).coerceAtLeast(0f)
     val thumbOffsetY = (activeFraction * usableTrack).roundToInt()
+
+    val currentUsableTrack by rememberUpdatedState(usableTrack)
+    val currentActiveFraction by rememberUpdatedState(activeFraction)
+    val currentTotalItems by rememberUpdatedState(totalItems)
+    val currentVisibleItems by rememberUpdatedState(visibleItemsCount)
+
+    val dragModifier = Modifier.pointerInput(state) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = true)
+            val gestureUsableTrack = currentUsableTrack
+            if (gestureUsableTrack <= 0f) return@awaitEachGesture
+            down.consume()
+
+            val lastItemIndex = (currentTotalItems - 1).coerceAtLeast(0)
+            val maxStartIndex = (currentTotalItems - currentVisibleItems).coerceAtLeast(0)
+            val startFraction = currentActiveFraction.coerceIn(0f, 1f)
+            var position = startFraction * gestureUsableTrack
+
+            fun scrollToPosition() {
+                val target = position.coerceIn(0f, gestureUsableTrack)
+                val fraction = target / gestureUsableTrack
+                dragFraction = fraction
+                targetItemIndex = if (fraction >= 1f) {
+                    lastItemIndex
+                } else {
+                    (fraction * maxStartIndex).roundToInt().coerceAtMost(lastItemIndex)
+                }
+            }
+
+            try {
+                targetItemIndex = -1
+                dragFraction = startFraction
+                isDragging = true
+                drag(down.id) { change ->
+                    position += change.positionChange().y
+                    scrollToPosition()
+                    change.consume()
+                }
+            } finally {
+                isDragging = false
+            }
+        }
+    }
 
     // Map flat lazy-grid item index -> MediaGroupKey for floating bubble
     val itemIndexToKey = remember(groups) {
@@ -198,7 +263,7 @@ internal fun BoxScope.MediaGridFastScroller(
         ),
         modifier = Modifier
             .align(Alignment.TopEnd)
-            .padding(end = 26.dp, top = 8.dp)
+            .padding(end = 28.dp, top = 8.dp)
             .offset {
                 val centerY = thumbOffsetY + thumbHeightPx / 2f
                 IntOffset(0, (centerY - labelHeightPx / 2f).roundToInt().coerceAtLeast(0))
@@ -221,48 +286,35 @@ internal fun BoxScope.MediaGridFastScroller(
         }
     }
 
-    // Touch track + visual thumb
+    // Track only measures height; drag handling attaches strictly to the visible thumb.
     Box(
         modifier = Modifier
-            .align(Alignment.TopEnd)
+            .align(AbsoluteAlignment.TopRight)
             .fillMaxHeight()
             .padding(top = 8.dp, bottom = bottomPadding)
-            .width(36.dp)
-            .alpha(thumbAlpha)
+            .width(thumbTouchWidth)
             .onSizeChanged { trackHeightPx = it.height.toFloat() }
-            .pointerInput(totalItems) {
-                detectVerticalDragGestures(
-                    onDragStart = { offset ->
-                        isDragging = true
-                        val fraction = ((offset.y - thumbHeightPx / 2f) / usableTrack).coerceIn(0f, 1f)
-                        dragFraction = fraction
-                        val targetIdx = (fraction * (totalItems - 1).coerceAtLeast(0)).roundToInt()
-                        scope.launch { state.scrollToItem(targetIdx) }
-                    },
-                    onDragEnd = { isDragging = false },
-                    onDragCancel = { isDragging = false },
-                    onVerticalDrag = { change, _ ->
-                        change.consume()
-                        val fraction = ((change.position.y - thumbHeightPx / 2f) / usableTrack).coerceIn(0f, 1f)
-                        dragFraction = fraction
-                        val targetIdx = (fraction * (totalItems - 1).coerceAtLeast(0)).roundToInt()
-                        scope.launch { state.scrollToItem(targetIdx) }
-                    }
-                )
-            }
     ) {
         Box(
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(end = 4.dp)
-                .offset { IntOffset(0, thumbOffsetY) }
-                .width(if (isDragging) 6.dp else 4.dp)
+                .fillMaxWidth()
                 .height(thumbHeight)
-                .clip(CircleShape)
-                .background(
-                    MaterialTheme.colorScheme.primary.copy(alpha = if (isDragging) 0.95f else 0.72f)
-                )
-        )
+                .offset { IntOffset(0, thumbOffsetY) }
+                .then(if (showThumb) dragModifier else Modifier)
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(AbsoluteAlignment.CenterRight)
+                    .padding(end = 4.dp)
+                    .width(if (isDragging) 6.dp else 4.dp)
+                    .fillMaxHeight()
+                    .graphicsLayer { this.alpha = thumbAlpha }
+                    .clip(CircleShape)
+                    .background(
+                        MaterialTheme.colorScheme.primary.copy(alpha = if (isDragging) 0.95f else 0.72f)
+                    )
+            )
+        }
     }
 }
 
