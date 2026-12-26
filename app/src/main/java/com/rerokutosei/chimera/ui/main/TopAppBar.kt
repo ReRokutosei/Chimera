@@ -31,9 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Help
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,8 +53,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -152,13 +151,13 @@ fun TopAppBar(
         ) {
             IconButton(onClick = { showHelpSheet = true }) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.Help,
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_ms_help),
                     contentDescription = stringResource(R.string.help)
                 )
             }
             IconButton(onClick = onNavigateToSettings) {
                 Icon(
-                    imageVector = Icons.Rounded.Settings,
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_ms_settings),
                     contentDescription = stringResource(R.string.settings)
                 )
             }

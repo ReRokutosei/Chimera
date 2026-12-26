@@ -32,9 +32,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -54,6 +51,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rerokutosei.chimera.R
@@ -192,7 +190,7 @@ private fun CutAxisSliderRow(
                 modifier = Modifier.weight(1f)
             )
             CutStepButton(
-                icon = Icons.Rounded.ChevronLeft,
+                icon = ImageVector.vectorResource(R.drawable.ic_ms_chevron_left),
                 contentDescription = stringResource(R.string.split_decrease),
                 enabled = value > SplitConfig.MIN_DIMENSION,
                 onClick = {
@@ -201,7 +199,7 @@ private fun CutAxisSliderRow(
                 }
             )
             CutStepButton(
-                icon = Icons.Rounded.ChevronRight,
+                icon = ImageVector.vectorResource(R.drawable.ic_ms_chevron_right),
                 contentDescription = stringResource(R.string.split_increase),
                 enabled = value < SplitConfig.MAX_DIMENSION,
                 onClick = {

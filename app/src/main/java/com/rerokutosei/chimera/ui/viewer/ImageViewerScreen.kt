@@ -34,12 +34,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -62,8 +56,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -277,7 +273,7 @@ fun ImageViewerScreen(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_ms_arrow_back),
                             contentDescription = stringResource(R.string.prev_image),
                             modifier = Modifier.size(18.dp)
                         )
@@ -299,7 +295,7 @@ fun ImageViewerScreen(
                                 color = Color.White
                             )
                         } else {
-                            Icon(imageVector = Icons.Rounded.Save, contentDescription = null)
+                            Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_ms_save), contentDescription = null)
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -332,7 +328,7 @@ fun ImageViewerScreen(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_ms_arrow_forward),
                             contentDescription = stringResource(R.string.next_image),
                             modifier = Modifier.size(18.dp)
                         )
@@ -353,7 +349,7 @@ fun ImageViewerScreen(
                                 color = Color.White
                             )
                         } else {
-                            Icon(imageVector = Icons.Rounded.Save, contentDescription = null)
+                            Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_ms_save), contentDescription = null)
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -593,7 +589,7 @@ private fun StitchResultHeader(
             enabled = enabled
         ) {
             Icon(
-                imageVector = Icons.Rounded.Share,
+                imageVector = ImageVector.vectorResource(R.drawable.ic_ms_share),
                 contentDescription = stringResource(R.string.share)
             )
         }
@@ -622,7 +618,7 @@ private fun ActionButtons(
             },
             enabled = !isProcessing && previewSource is PreviewSource.FromBitmap
         ) {
-            Icon(imageVector = Icons.Rounded.BlurOn, contentDescription = null)
+            Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_ms_blur_on), contentDescription = null)
             Spacer(modifier = Modifier.width(6.dp))
             Text(stringResource(R.string.mosaic_mode))
         }
@@ -638,7 +634,7 @@ private fun ActionButtons(
             if (isSaving) {
                 CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White)
             } else {
-                Icon(imageVector = Icons.Rounded.Save, contentDescription = null)
+                Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_ms_save), contentDescription = null)
             }
             Spacer(modifier = Modifier.width(6.dp))
             Text(if (isSaving) stringResource(R.string.saving) else stringResource(R.string.save))

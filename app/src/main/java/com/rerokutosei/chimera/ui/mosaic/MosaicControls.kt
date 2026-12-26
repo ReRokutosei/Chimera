@@ -17,6 +17,7 @@
 
 package com.rerokutosei.chimera.ui.mosaic
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -42,18 +43,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoFixOff
-import androidx.compose.material.icons.rounded.BlurCircular
-import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.Brush
-import androidx.compose.material.icons.rounded.Colorize
-import androidx.compose.material.icons.rounded.CropSquare
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.FormatColorFill
-import androidx.compose.material.icons.rounded.Hexagon
-import androidx.compose.material.icons.rounded.Highlight
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -69,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rerokutosei.chimera.R
@@ -185,7 +175,7 @@ fun MosaicWideSideControls(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Icon(
-                                        imageVector = item.icon,
+                                        imageVector = ImageVector.vectorResource(item.iconRes),
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp),
                                         tint = if (selected) {
@@ -253,7 +243,7 @@ private fun MosaicParameterCard(
                         label = { Text(stringResource(R.string.mosaic_shape_rect)) },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Rounded.CropSquare,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_ms_crop_square),
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -265,7 +255,7 @@ private fun MosaicParameterCard(
                         label = { Text(stringResource(R.string.mosaic_shape_brush)) },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Rounded.Brush,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_ms_brush),
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -275,7 +265,7 @@ private fun MosaicParameterCard(
                         Spacer(modifier = Modifier.weight(1f))
                         IconButton(onClick = callbacks.onDeleteSelected) {
                             Icon(
-                                imageVector = Icons.Rounded.DeleteOutline,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_ms_delete_outline),
                                 contentDescription = stringResource(R.string.mosaic_delete_selected),
                                 tint = MaterialTheme.colorScheme.error
                             )
@@ -360,7 +350,7 @@ private fun ToolSpecificParameters(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Hexagon,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_ms_hexagon),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )
@@ -372,7 +362,7 @@ private fun ToolSpecificParameters(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Shuffle,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_ms_shuffle),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )
@@ -426,7 +416,7 @@ private fun ToolSpecificParameters(
                     label = { Text(stringResource(R.string.mosaic_auto_color)) },
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Rounded.Colorize,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_ms_colorize),
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
@@ -493,16 +483,16 @@ private fun MosaicLabeledSlider(
 private data class MosaicToolItem(
     val tool: MosaicTool,
     val labelRes: Int,
-    val icon: ImageVector
+    @param:DrawableRes val iconRes: Int
 )
 
 private fun toolItems(): List<MosaicToolItem> = listOf(
-    MosaicToolItem(MosaicTool.MOSAIC, R.string.mosaic_tool_mosaic, Icons.Rounded.BlurOn),
-    MosaicToolItem(MosaicTool.BLUR, R.string.mosaic_tool_blur, Icons.Rounded.BlurCircular),
-    MosaicToolItem(MosaicTool.LOW_POLY, R.string.mosaic_tool_low_poly, Icons.Rounded.Hexagon),
-    MosaicToolItem(MosaicTool.HIGHLIGHT, R.string.mosaic_tool_highlight, Icons.Rounded.Highlight),
-    MosaicToolItem(MosaicTool.SOLID, R.string.mosaic_tool_solid, Icons.Rounded.FormatColorFill),
-    MosaicToolItem(MosaicTool.ERASER, R.string.mosaic_tool_eraser, Icons.Rounded.AutoFixOff)
+    MosaicToolItem(MosaicTool.MOSAIC, R.string.mosaic_tool_mosaic, R.drawable.ic_ms_blur_on),
+    MosaicToolItem(MosaicTool.BLUR, R.string.mosaic_tool_blur, R.drawable.ic_ms_blur_circular),
+    MosaicToolItem(MosaicTool.LOW_POLY, R.string.mosaic_tool_low_poly, R.drawable.ic_ms_hexagon),
+    MosaicToolItem(MosaicTool.HIGHLIGHT, R.string.mosaic_tool_highlight, R.drawable.ic_ms_highlight),
+    MosaicToolItem(MosaicTool.SOLID, R.string.mosaic_tool_solid, R.drawable.ic_ms_format_color_fill),
+    MosaicToolItem(MosaicTool.ERASER, R.string.mosaic_tool_eraser, R.drawable.ic_ms_auto_fix_off)
 )
 
 @Composable
@@ -536,7 +526,7 @@ private fun MosaicToolButton(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
-                imageVector = item.icon,
+                imageVector = ImageVector.vectorResource(item.iconRes),
                 contentDescription = stringResource(item.labelRes),
                 modifier = Modifier.size(18.dp)
             )

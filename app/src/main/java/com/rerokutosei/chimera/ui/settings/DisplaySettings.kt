@@ -34,14 +34,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.BrightnessAuto
-import androidx.compose.material.icons.rounded.BrightnessHigh
-import androidx.compose.material.icons.rounded.BrightnessMedium
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Flare
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -61,8 +53,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import com.rerokutosei.chimera.R
 import com.rerokutosei.chimera.data.model.AppColorScheme
@@ -102,7 +96,7 @@ fun DisplaySettingsSection(
 @Composable
 fun DisplaySettingsHeader(modifier: Modifier = Modifier) {
     SettingsGroupHeader(
-        icon = Icons.Rounded.BrightnessMedium,
+        icon = ImageVector.vectorResource(R.drawable.ic_ms_brightness_medium),
         title = stringResource(R.string.display_settings),
         modifier = modifier
     )
@@ -137,8 +131,12 @@ fun ThemeModeSettings(
                 ThemeModeIconButton(
                     selected = uiState.themeMode == ThemeMode.AUTO,
                     onClick = { viewModel.setThemeMode(ThemeMode.AUTO) },
-                    selectedIcon = if (shouldUseDarkTheme()) Icons.Rounded.BrightnessMedium else Icons.Rounded.BrightnessHigh,
-                    unselectedIcon = Icons.Rounded.BrightnessAuto,
+                    selectedIcon = if (shouldUseDarkTheme()) {
+                        ImageVector.vectorResource(R.drawable.ic_ms_brightness_medium)
+                    } else {
+                        ImageVector.vectorResource(R.drawable.ic_ms_brightness_high)
+                    },
+                    unselectedIcon = ImageVector.vectorResource(R.drawable.ic_ms_brightness_auto),
                     contentDescription = stringResource(R.string.auto_mode)
                 )
 
@@ -146,8 +144,8 @@ fun ThemeModeSettings(
                 ThemeModeIconButton(
                     selected = uiState.themeMode == ThemeMode.LIGHT,
                     onClick = { viewModel.setThemeMode(ThemeMode.LIGHT) },
-                    selectedIcon = Icons.Rounded.Flare,
-                    unselectedIcon = Icons.Rounded.LightMode,
+                    selectedIcon = ImageVector.vectorResource(R.drawable.ic_ms_flare),
+                    unselectedIcon = ImageVector.vectorResource(R.drawable.ic_ms_light_mode),
                     contentDescription = stringResource(R.string.light_mode)
                 )
 
@@ -155,8 +153,8 @@ fun ThemeModeSettings(
                 ThemeModeIconButton(
                     selected = uiState.themeMode == ThemeMode.DARK,
                     onClick = { viewModel.setThemeMode(ThemeMode.DARK) },
-                    selectedIcon = Icons.Rounded.DarkMode,
-                    unselectedIcon = Icons.Rounded.Bedtime,
+                    selectedIcon = ImageVector.vectorResource(R.drawable.ic_ms_dark_mode),
+                    unselectedIcon = ImageVector.vectorResource(R.drawable.ic_ms_bedtime),
                     contentDescription = stringResource(R.string.dark_mode)
                 )
             }

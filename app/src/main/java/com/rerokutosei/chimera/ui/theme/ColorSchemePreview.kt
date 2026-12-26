@@ -24,10 +24,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ColorLens
-import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,8 +37,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.rerokutosei.chimera.R
 import com.rerokutosei.chimera.data.model.AppColorScheme
 import com.rerokutosei.chimera.utils.color.ColorUtils
 
@@ -85,7 +83,7 @@ fun ColorSchemePreview(
         // 对于动态色彩方案，显示水滴图标
         if (colorScheme.isDynamic) {
             IconWithBackground(
-                imageVector = Icons.Rounded.WaterDrop,
+                imageVector = ImageVector.vectorResource(R.drawable.ic_ms_water_drop),
                 tint = dynamicColorScheme?.primary ?: Color.LightGray,
                 isDarkTheme = isDarkTheme
             )
@@ -94,7 +92,7 @@ fun ColorSchemePreview(
         // 对于色彩选择器入口，显示调色盘图标
         if (isColorPicker) {
             IconWithBackground(
-                imageVector = Icons.Rounded.ColorLens,
+                imageVector = ImageVector.vectorResource(R.drawable.ic_ms_color_lens),
                 tint = MaterialTheme.colorScheme.primary,
                 isDarkTheme = isDarkTheme
             )
@@ -103,7 +101,7 @@ fun ColorSchemePreview(
         // 选中时打勾（对色彩选择器入口不启用）
         if (isSelected && !isColorPicker) {
             IconWithBackground(
-                imageVector = Icons.Rounded.Check,
+                imageVector = ImageVector.vectorResource(R.drawable.ic_ms_check),
                 tint = if (colorScheme.isDynamic) {
                     dynamicColorScheme?.primary ?: MaterialTheme.colorScheme.primary
                 } else {

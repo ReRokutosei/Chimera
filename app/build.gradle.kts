@@ -222,7 +222,6 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     // 直接指定使用带 Expressive 功能的 Material 3 alpha 版本
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.coil.compose)
     implementation(libs.exifinterface)

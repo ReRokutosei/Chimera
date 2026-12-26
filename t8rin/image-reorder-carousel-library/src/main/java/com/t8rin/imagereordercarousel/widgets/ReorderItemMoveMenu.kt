@@ -30,8 +30,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.LastPage
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,7 +43,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import com.t8rin.imagereordercarousel.R
 import com.t8rin.imagereordercarousel.modifier.ShapeDefaults
@@ -93,7 +93,7 @@ internal fun ReorderItemMoveMenu(
                     enabled = canMoveToStart
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.LastPage,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_ms_last_page),
                         contentDescription = null,
                         modifier = Modifier.scale(scaleX = -1f, scaleY = 1f)
                     )
@@ -116,7 +116,7 @@ internal fun ReorderItemMoveMenu(
                     enabled = canMoveToEnd
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.LastPage,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_ms_last_page),
                         contentDescription = null
                     )
                     Spacer(Modifier.width(8.dp))

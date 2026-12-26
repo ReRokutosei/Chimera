@@ -40,14 +40,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.ContentCut
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,8 +56,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -268,7 +262,7 @@ fun WorkstationCanvas(
                                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                            imageVector = ImageVector.vectorResource(R.drawable.ic_ms_arrow_back),
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -290,7 +284,7 @@ fun WorkstationCanvas(
                                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Save,
+                                            imageVector = ImageVector.vectorResource(R.drawable.ic_ms_save),
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -334,7 +328,7 @@ fun WorkstationCanvas(
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                            imageVector = ImageVector.vectorResource(R.drawable.ic_ms_arrow_forward),
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -351,7 +345,7 @@ fun WorkstationCanvas(
                                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Save,
+                                            imageVector = ImageVector.vectorResource(R.drawable.ic_ms_save),
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -398,7 +392,7 @@ fun WorkstationCanvas(
                                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Share,
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_ms_share),
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -416,7 +410,7 @@ fun WorkstationCanvas(
                                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.BlurOn,
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_ms_blur_on),
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -438,7 +432,7 @@ fun WorkstationCanvas(
                                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Save,
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_ms_save),
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -484,7 +478,9 @@ private fun CanvasEmptyPlaceholder(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = if (isCutMode) Icons.Rounded.ContentCut else Icons.Rounded.Layers,
+                    imageVector = ImageVector.vectorResource(
+                        if (isCutMode) R.drawable.ic_ms_grid_view else R.drawable.ic_ms_layers
+                    ),
                     contentDescription = null,
                     modifier = Modifier.size(36.dp),
                     tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)

@@ -36,17 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Redo
-import androidx.compose.material.icons.automirrored.rounded.Undo
-import androidx.compose.material.icons.rounded.AddPhotoAlternate
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,11 +60,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -403,15 +394,15 @@ private fun MosaicTopBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = actions.onBackClick) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
+                Icon(ImageVector.vectorResource(R.drawable.ic_ms_arrow_back), stringResource(R.string.back))
             }
             if (uiState.hasImage) {
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(onClick = actions.onUndo, enabled = uiState.canUndo && !uiState.isSaving) {
-                    Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.mosaic_undo))
+                    Icon(ImageVector.vectorResource(R.drawable.ic_ms_undo), stringResource(R.string.mosaic_undo))
                 }
                 IconButton(onClick = actions.onRedo, enabled = uiState.canRedo && !uiState.isSaving) {
-                    Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.mosaic_redo))
+                    Icon(ImageVector.vectorResource(R.drawable.ic_ms_redo), stringResource(R.string.mosaic_redo))
                 }
                 Box(
                     modifier = Modifier.size(40.dp).pointerInput(Unit) {
@@ -424,7 +415,7 @@ private fun MosaicTopBar(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Visibility,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_ms_visibility),
                         contentDescription = stringResource(R.string.mosaic_compare),
                         tint = if (uiState.isComparingOriginal) {
                             MaterialTheme.colorScheme.primary
@@ -434,18 +425,18 @@ private fun MosaicTopBar(
                     )
                 }
                 IconButton(onClick = actions.onPickImage, enabled = !uiState.isSaving) {
-                    Icon(Icons.Rounded.AddPhotoAlternate, stringResource(R.string.mosaic_change_image))
+                    Icon(ImageVector.vectorResource(R.drawable.ic_ms_add_photo_alternate), stringResource(R.string.mosaic_change_image))
                 }
                 IconButton(onClick = actions.onSave, enabled = !uiState.isSaving) {
                     if (uiState.isSaving) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                     } else {
-                        Icon(Icons.Rounded.Save, stringResource(R.string.save))
+                        Icon(ImageVector.vectorResource(R.drawable.ic_ms_save), stringResource(R.string.save))
                     }
                 }
                 Box {
                     IconButton(onClick = { onOverflowMenuChange(true) }) {
-                        Icon(Icons.Rounded.MoreVert, stringResource(R.string.mosaic_more))
+                        Icon(ImageVector.vectorResource(R.drawable.ic_ms_more_vert), stringResource(R.string.mosaic_more))
                     }
                     DropdownMenu(
                         expanded = showOverflowMenu,
@@ -457,18 +448,18 @@ private fun MosaicTopBar(
                     ) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.share), style = MaterialTheme.typography.bodyMedium) },
-                            leadingIcon = { Icon(Icons.Rounded.Share, null, modifier = Modifier.size(20.dp)) },
+                            leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_ms_share), null, modifier = Modifier.size(20.dp)) },
                             enabled = !uiState.isSaving,
                             onClick = { onOverflowMenuChange(false); actions.onShare() }
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.mosaic_output_override), style = MaterialTheme.typography.bodyMedium) },
-                            leadingIcon = { Icon(Icons.Rounded.Tune, null, modifier = Modifier.size(20.dp)) },
+                            leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_ms_tune), null, modifier = Modifier.size(20.dp)) },
                             onClick = { onOverflowMenuChange(false); actions.onOpenFormatDialog() }
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.mosaic_clear_all), style = MaterialTheme.typography.bodyMedium) },
-                            leadingIcon = { Icon(Icons.Rounded.DeleteSweep, null, modifier = Modifier.size(20.dp)) },
+                            leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_ms_delete_sweep), null, modifier = Modifier.size(20.dp)) },
                             enabled = uiState.canUndo,
                             onClick = { onOverflowMenuChange(false); actions.onClearAll() }
                         )
@@ -500,7 +491,7 @@ private fun MosaicEmptyState(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Rounded.AddPhotoAlternate,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_ms_add_photo_alternate),
                         contentDescription = null,
                         modifier = Modifier.size(36.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -509,7 +500,7 @@ private fun MosaicEmptyState(
             }
             Spacer(modifier = Modifier.height(20.dp))
             Button(onClick = onPickImage, shape = CircleShape) {
-                Icon(Icons.Rounded.AddPhotoAlternate, null, modifier = Modifier.size(18.dp))
+                Icon(ImageVector.vectorResource(R.drawable.ic_ms_add_photo_alternate), null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.mosaic_pick_image))
             }

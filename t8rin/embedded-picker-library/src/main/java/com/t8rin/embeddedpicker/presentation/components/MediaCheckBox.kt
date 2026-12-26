@@ -16,10 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Circle
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,7 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.t8rin.embeddedpicker.R
 
 @Composable
 internal fun MediaCheckBox(
@@ -137,7 +136,7 @@ internal fun MediaCheckBox(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = if (error) Icons.Rounded.Error else Icons.Rounded.CheckCircle,
+                            imageVector = ImageVector.vectorResource(if (error) R.drawable.ic_ms_error else R.drawable.ic_ms_check_circle),
                             contentDescription = null,
                             tint = color,
                             modifier = Modifier.fillMaxSize()
@@ -161,7 +160,7 @@ internal fun MediaCheckBox(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Circle,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_ms_circle),
                             contentDescription = null,
                             tint = color,
                             modifier = Modifier.fillMaxSize()

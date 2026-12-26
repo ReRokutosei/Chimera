@@ -31,15 +31,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Deselect
-import androidx.compose.material.icons.outlined.Verified
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material.icons.rounded.ImageNotSupported
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -58,9 +49,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -166,7 +159,7 @@ internal fun MediaPickerGridWithOverlays(
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.ImageNotSupported,
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_ms_image_not_supported),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     modifier = Modifier.size(64.dp)
@@ -202,7 +195,7 @@ internal fun MediaPickerGridWithOverlays(
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.SearchOff,
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_ms_search_off),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                     modifier = Modifier.size(72.dp)
@@ -268,7 +261,7 @@ internal fun MediaPickerGridWithOverlays(
                         modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Deselect,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_ms_deselect),
                             contentDescription = stringResource(R.string.clear_selection),
                             modifier = Modifier.size(20.dp)
                         )
@@ -293,7 +286,7 @@ internal fun MediaPickerGridWithOverlays(
                             modifier = Modifier.padding(horizontal = 18.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Verified,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_ms_verified),
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -377,7 +370,7 @@ internal fun MediaPickerGridWithOverlays(
                                 .size(36.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Close,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_ms_close),
                                 contentDescription = stringResource(R.string.close),
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(20.dp)
@@ -397,7 +390,7 @@ internal fun MediaPickerGridWithOverlays(
                                     .size(36.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_ms_delete_outline),
                                     contentDescription = stringResource(R.string.clear_selection),
                                     tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(20.dp)
@@ -433,7 +426,7 @@ internal fun MediaPickerGridWithOverlays(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Search,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_ms_search),
                                 contentDescription = stringResource(R.string.search_here),
                                 modifier = Modifier.size(20.dp)
                             )
@@ -460,7 +453,7 @@ internal fun MediaPickerGridWithOverlays(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.FilterList,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_ms_filter_list),
                                 contentDescription = stringResource(R.string.sort_and_group),
                                 modifier = Modifier.size(20.dp)
                             )

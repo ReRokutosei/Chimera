@@ -27,12 +27,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Help
-import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.ContentCut
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,8 +47,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rerokutosei.chimera.R
@@ -155,7 +151,7 @@ fun AppNavigationRail(
             onClick = {
                 onToggleCutMode(false)
             },
-            icon = { Icon(Icons.Rounded.Layers, contentDescription = stringResource(R.string.stitch_mode)) },
+            icon = { Icon(ImageVector.vectorResource(R.drawable.ic_ms_layers), contentDescription = stringResource(R.string.stitch_mode)) },
             label = { Text(stringResource(R.string.stitch_mode)) }
         )
 
@@ -164,14 +160,14 @@ fun AppNavigationRail(
             onClick = {
                 onToggleCutMode(true)
             },
-            icon = { Icon(Icons.Rounded.ContentCut, contentDescription = stringResource(R.string.split_mode)) },
+            icon = { Icon(ImageVector.vectorResource(R.drawable.ic_ms_grid_view), contentDescription = stringResource(R.string.split_mode)) },
             label = { Text(stringResource(R.string.split_mode)) }
         )
 
         NavigationRailItem(
             selected = !isSettingsSelected && isMosaicSelected,
             onClick = onNavigateToMosaic,
-            icon = { Icon(Icons.Rounded.BlurOn, contentDescription = stringResource(R.string.mosaic_mode)) },
+            icon = { Icon(ImageVector.vectorResource(R.drawable.ic_ms_blur_on), contentDescription = stringResource(R.string.mosaic_mode)) },
             label = { Text(stringResource(R.string.mosaic_mode)) }
         )
 
@@ -182,7 +178,7 @@ fun AppNavigationRail(
             modifier = Modifier.padding(bottom = 4.dp)
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Rounded.Help,
+                imageVector = ImageVector.vectorResource(R.drawable.ic_ms_help),
                 contentDescription = stringResource(R.string.help),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -193,7 +189,7 @@ fun AppNavigationRail(
                 onClick = onNavigateToSettings,
                 modifier = Modifier.padding(bottom = 16.dp)
             ) {
-                Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings))
+                Icon(ImageVector.vectorResource(R.drawable.ic_ms_settings), contentDescription = stringResource(R.string.settings))
             }
         } else {
             IconButton(
@@ -201,7 +197,7 @@ fun AppNavigationRail(
                 modifier = Modifier.padding(bottom = 16.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Settings,
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_ms_settings),
                     contentDescription = stringResource(R.string.settings),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )

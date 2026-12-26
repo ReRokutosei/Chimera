@@ -44,10 +44,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.ContentCut
-import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -61,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -96,9 +93,9 @@ fun FloatingModeNavigationBar(
         ) { isCollapsed ->
             if (isCollapsed) {
                 val activeIcon = when {
-                    isMosaicSelected -> Icons.Rounded.BlurOn
-                    isCutMode -> Icons.Rounded.ContentCut
-                    else -> Icons.Rounded.Layers
+                    isMosaicSelected -> ImageVector.vectorResource(R.drawable.ic_ms_blur_on)
+                    isCutMode -> ImageVector.vectorResource(R.drawable.ic_ms_grid_view)
+                    else -> ImageVector.vectorResource(R.drawable.ic_ms_layers)
                 }
                 val activeLabel = when {
                     isMosaicSelected -> stringResource(R.string.mosaic_mode)
@@ -165,7 +162,7 @@ fun FloatingModeNavigationBar(
                         ) {
                             ModePillItem(
                                 selected = selectedIndex == 0,
-                                icon = Icons.Rounded.Layers,
+                                icon = ImageVector.vectorResource(R.drawable.ic_ms_layers),
                                 label = stringResource(R.string.stitch_mode),
                                 onClick = { onToggleCutMode(false) },
                                 modifier = Modifier
@@ -174,7 +171,7 @@ fun FloatingModeNavigationBar(
                             )
                             ModePillItem(
                                 selected = selectedIndex == 1,
-                                icon = Icons.Rounded.ContentCut,
+                                icon = ImageVector.vectorResource(R.drawable.ic_ms_grid_view),
                                 label = stringResource(R.string.split_mode),
                                 onClick = { onToggleCutMode(true) },
                                 modifier = Modifier
@@ -183,7 +180,7 @@ fun FloatingModeNavigationBar(
                             )
                             ModePillItem(
                                 selected = selectedIndex == 2,
-                                icon = Icons.Rounded.BlurOn,
+                                icon = ImageVector.vectorResource(R.drawable.ic_ms_blur_on),
                                 label = stringResource(R.string.mosaic_mode),
                                 onClick = onNavigateToMosaic,
                                 modifier = Modifier
