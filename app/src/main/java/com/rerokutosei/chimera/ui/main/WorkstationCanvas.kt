@@ -29,10 +29,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -44,6 +47,7 @@ import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,7 +75,9 @@ import com.rerokutosei.chimera.data.model.ImageInfo
 import com.rerokutosei.chimera.ui.viewer.AdaptiveImageDisplay
 import com.rerokutosei.chimera.ui.viewer.ImageResultPreviewer
 import com.rerokutosei.chimera.ui.viewer.PreviewSource
+import com.rerokutosei.chimera.utils.common.ToastUtil
 import com.rerokutosei.chimera.utils.image.BitmapLoader
+import com.rerokutosei.chimera.utils.image.ImageSharer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -97,6 +103,9 @@ fun WorkstationCanvas(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val bitmapLoader = remember { BitmapLoader(context) }
+    val imageSharer = remember { ImageSharer(context) }
+    val shareTitle = stringResource(R.string.share_stitched_image)
+    val shareFailedMessage = stringResource(R.string.share_failed)
 
     val cutImageUris = remember(selectedImages) { selectedImages.map { it.uri } }
     val cutPagerState = rememberPagerState(
@@ -146,7 +155,7 @@ fun WorkstationCanvas(
     Surface(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .padding(start = 8.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 2.dp
@@ -187,10 +196,35 @@ fun WorkstationCanvas(
                     }
 
                     cutMode && isCutPreviewActive && cutImageUris.isNotEmpty() -> {
-                        Box(modifier = Modifier.fillMaxSize()) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            // 页码指示徽标（多图时置于预览上方，避免遮挡切图网格编号）
+                            if (cutImageUris.size > 1) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    tonalElevation = 0.dp
+                                ) {
+                                    Text(
+                                        text = "${cutPagerState.currentPage + 1} / ${cutImageUris.size}",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+
                             HorizontalPager(
                                 state = cutPagerState,
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
                             ) { page ->
                                 val bitmap = cutBitmaps.value[page]
                                 if (bitmap != null) {
@@ -212,32 +246,12 @@ fun WorkstationCanvas(
                                 }
                             }
 
-                            // 页码指示徽标（多图时展示在顶部居中）
-                            if (cutImageUris.size > 1) {
-                                Surface(
-                                    modifier = Modifier
-                                        .align(Alignment.TopCenter)
-                                        .padding(top = 16.dp),
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
-                                    tonalElevation = 3.dp
-                                ) {
-                                    Text(
-                                        text = "${cutPagerState.currentPage + 1} / ${cutImageUris.size}",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                                    )
-                                }
-                            }
-
-                            // 扁平操作按钮组合（无多余边框、无多余投影白底）
+                            // 底部独立操作栏（不遮挡预览内容与网格线）
                             Row(
                                 modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 if (cutImageUris.size > 1) {
@@ -265,7 +279,6 @@ fun WorkstationCanvas(
                                             fontSize = 14.sp
                                         )
                                     }
-                                    // 主色按钮：保存此图切片
                                     Button(
                                         onClick = { onSaveCutCurrent(cutPagerState.currentPage) },
                                         enabled = !isCutSaving,
@@ -289,7 +302,6 @@ fun WorkstationCanvas(
                                         )
                                     }
 
-                                    // 次级按钮：全部切图保存
                                     FilledTonalButton(
                                         onClick = onSaveCutAll,
                                         enabled = !isCutSaving,
@@ -300,6 +312,31 @@ fun WorkstationCanvas(
                                             text = stringResource(R.string.save_all_slices),
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 14.sp
+                                        )
+                                    }
+
+                                    FilledTonalButton(
+                                        onClick = {
+                                            if (cutPagerState.currentPage < cutImageUris.size - 1) {
+                                                coroutineScope.launch {
+                                                    cutPagerState.animateScrollToPage(cutPagerState.currentPage + 1)
+                                                }
+                                            }
+                                        },
+                                        shape = CircleShape,
+                                        enabled = cutPagerState.currentPage < cutImageUris.size - 1,
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.next_image),
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 14.sp
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     }
                                 } else {
@@ -326,52 +363,53 @@ fun WorkstationCanvas(
                                         )
                                     }
                                 }
-
-                                if (cutImageUris.size > 1) {
-                                    FilledTonalButton(
-                                        onClick = {
-                                            if (cutPagerState.currentPage < cutImageUris.size - 1) {
-                                                coroutineScope.launch {
-                                                    cutPagerState.animateScrollToPage(cutPagerState.currentPage + 1)
-                                                }
-                                            }
-                                        },
-                                        shape = CircleShape,
-                                        enabled = cutPagerState.currentPage < cutImageUris.size - 1,
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.next_image),
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 14.sp
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
                             }
                         }
                     }
 
                     !cutMode && stitchedBitmap != null -> {
                         val mosaicNavigator = com.rerokutosei.chimera.ui.mosaic.LocalMosaicNavigator.current
-                        Box(modifier = Modifier.fillMaxSize()) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                             AdaptiveImageDisplay(
                                 bitmap = stitchedBitmap,
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
                             )
 
                             Row(
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                FilledTonalButton(
+                                    onClick = {
+                                        coroutineScope.launch {
+                                            val success = imageSharer.shareBitmap(stitchedBitmap, shareTitle)
+                                            if (!success) {
+                                                ToastUtil.showShort(context, shareFailedMessage)
+                                            }
+                                        }
+                                    },
+                                    shape = CircleShape,
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Share,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.share),
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp
+                                    )
+                                }
+
                                 FilledTonalButton(
                                     onClick = { mosaicNavigator.openWithBitmap(stitchedBitmap) },
                                     shape = CircleShape,

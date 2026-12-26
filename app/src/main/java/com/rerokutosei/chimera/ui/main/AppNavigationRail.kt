@@ -181,7 +181,11 @@ fun AppNavigationRail(
             onClick = { showHelpSheet = true },
             modifier = Modifier.padding(bottom = 4.dp)
         ) {
-            Icon(Icons.AutoMirrored.Rounded.Help, contentDescription = stringResource(R.string.help))
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.Help,
+                contentDescription = stringResource(R.string.help),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         if (isSettingsSelected) {
@@ -196,7 +200,11 @@ fun AppNavigationRail(
                 onClick = onNavigateToSettings,
                 modifier = Modifier.padding(bottom = 16.dp)
             ) {
-                Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings))
+                Icon(
+                    imageVector = Icons.Rounded.Settings,
+                    contentDescription = stringResource(R.string.settings),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

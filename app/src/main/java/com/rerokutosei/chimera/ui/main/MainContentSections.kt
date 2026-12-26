@@ -17,6 +17,7 @@
 
 package com.rerokutosei.chimera.ui.main
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,13 +92,15 @@ internal fun MainSettingsSection(
 
     Spacer(modifier = Modifier.height(16.dp))
 
-    if (!uiState.isCutMode) {
-        EstimatedResolutionCard(
-            resolutionValidationState = resolutionValidationState,
-            showResolutionErrorToast = showResolutionErrorToast,
-            onToastShown = { viewModel.clearResolutionErrorToast() }
-        )
-        Spacer(modifier = Modifier.height(16.dp))
+    AnimatedVisibility(visible = !uiState.isCutMode && uiState.selectedImages.isNotEmpty()) {
+        Column {
+            EstimatedResolutionCard(
+                resolutionValidationState = resolutionValidationState,
+                showResolutionErrorToast = showResolutionErrorToast,
+                onToastShown = { viewModel.clearResolutionErrorToast() }
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+        }
     }
 }
 
