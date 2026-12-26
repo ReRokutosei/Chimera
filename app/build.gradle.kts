@@ -43,7 +43,8 @@ android {
         project.findProperty("appVerName")?.toString() ?: "1.0.0"
     )
     val isGeneratingBaselineProfile = gradle.startParameter.taskNames.any {
-        it.contains("generateBaselineProfile", ignoreCase = true)
+        it.contains("generate", ignoreCase = true) &&
+            it.contains("BaselineProfile", ignoreCase = true)
     }
     val appVersionCode = project.findProperty("appVerCode")
         ?.toString()
