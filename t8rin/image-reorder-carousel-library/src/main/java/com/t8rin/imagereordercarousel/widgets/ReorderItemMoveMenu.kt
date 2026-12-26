@@ -23,6 +23,7 @@ package com.t8rin.imagereordercarousel.widgets
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.LastPage
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -57,7 +59,8 @@ internal fun ReorderItemMoveMenu(
     onMoveToStart: () -> Unit,
     onMoveToEnd: () -> Unit,
     button: @Composable (onClick: () -> Unit) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    extraMenuContent: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -85,8 +88,8 @@ internal fun ReorderItemMoveMenu(
                         }
                     },
                     shape = ShapeDefaults.top,
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     enabled = canMoveToStart
                 ) {
                     Icon(
@@ -108,8 +111,8 @@ internal fun ReorderItemMoveMenu(
                         }
                     },
                     shape = ShapeDefaults.bottom,
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     enabled = canMoveToEnd
                 ) {
                     Icon(
@@ -118,6 +121,13 @@ internal fun ReorderItemMoveMenu(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.move_to_end))
+                }
+                if (extraMenuContent != null) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
+                    extraMenuContent { expanded = false }
                 }
             }
         }

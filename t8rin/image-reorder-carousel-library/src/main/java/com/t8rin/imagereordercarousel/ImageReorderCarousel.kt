@@ -36,6 +36,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -134,7 +135,8 @@ fun ImageReorderCarousel(
     minimumImageCount: Int = 0,
     scrollDirection: CarouselScrollDirection = CarouselScrollDirection.HORIZONTAL,
     verticalViewportHeight: Dp = 360.dp,
-    onInteractionStateChanged: (Boolean) -> Unit = {}
+    onInteractionStateChanged: (Boolean) -> Unit = {},
+    extraMenuContent: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null
 ) {
     var data by remember { mutableStateOf(images.orEmpty().withReorderKeys()) }
     val context = LocalContext.current
@@ -266,7 +268,8 @@ fun ImageReorderCarousel(
                         data = data.toMutableList().apply { add(removeAt(index)) }
                         onReorder(data.map(ReorderableUri::uri))
                         scope.launch { listState.animateScrollToItem(targetIndex) }
-                    }
+                    },
+                    extraMenuContent = extraMenuContent
                 )
             }
 
@@ -326,7 +329,8 @@ private fun ReorderableCollectionItemScope.CarouselItemCard(
     onDragStopped: () -> Unit,
     onRemove: () -> Unit,
     onMoveToStart: () -> Unit,
-    onMoveToEnd: () -> Unit
+    onMoveToEnd: () -> Unit,
+    extraMenuContent: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null
 ) {
     val alpha by animateFloatAsState(
         targetValue = if (isDragging) 0.3f else 0.6f,
@@ -429,7 +433,8 @@ private fun ReorderableCollectionItemScope.CarouselItemCard(
                     canMoveToStart = canMoveToStart,
                     canMoveToEnd = canMoveToEnd,
                     onMoveToStart = onMoveToStart,
-                    onMoveToEnd = onMoveToEnd
+                    onMoveToEnd = onMoveToEnd,
+                    extraMenuContent = extraMenuContent
                 )
             }
         }
