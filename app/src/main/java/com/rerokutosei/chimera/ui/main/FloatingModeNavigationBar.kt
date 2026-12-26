@@ -20,24 +20,29 @@ package com.rerokutosei.chimera.ui.main
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BlurOn
@@ -118,37 +123,74 @@ fun FloatingModeNavigationBar(
                     }
                 }
             } else {
+                val selectedIndex = when {
+                    isMosaicSelected -> 2
+                    isCutMode -> 1
+                    else -> 0
+                }
+                val itemHeight = 36.dp
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
-                    tonalElevation = 2.dp
+                    tonalElevation = 2.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 312.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.width(IntrinsicSize.Max),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(4.dp)
                     ) {
-                        ModePillItem(
-                            selected = !isMosaicSelected && !isCutMode,
-                            icon = Icons.Rounded.Layers,
-                            label = stringResource(R.string.stitch_mode),
-                            onClick = { onToggleCutMode(false) },
-                            modifier = Modifier.weight(1f)
+                        val segmentWidth = maxWidth / 3f
+                        val indicatorOffset by animateDpAsState(
+                            targetValue = segmentWidth * selectedIndex,
+                            animationSpec = spring(
+                                dampingRatio = 0.85f,
+                                stiffness = Spring.StiffnessMedium
+                            ),
+                            label = "pill_indicator_offset"
                         )
-                        ModePillItem(
-                            selected = !isMosaicSelected && isCutMode,
-                            icon = Icons.Rounded.ContentCut,
-                            label = stringResource(R.string.split_mode),
-                            onClick = { onToggleCutMode(true) },
-                            modifier = Modifier.weight(1f)
+                        Box(
+                            modifier = Modifier
+                                .offset(x = indicatorOffset)
+                                .width(segmentWidth)
+                                .height(itemHeight)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.secondaryContainer)
                         )
-                        ModePillItem(
-                            selected = isMosaicSelected,
-                            icon = Icons.Rounded.BlurOn,
-                            label = stringResource(R.string.mosaic_mode),
-                            onClick = onNavigateToMosaic,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ModePillItem(
+                                selected = selectedIndex == 0,
+                                icon = Icons.Rounded.Layers,
+                                label = stringResource(R.string.stitch_mode),
+                                onClick = { onToggleCutMode(false) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(itemHeight)
+                            )
+                            ModePillItem(
+                                selected = selectedIndex == 1,
+                                icon = Icons.Rounded.ContentCut,
+                                label = stringResource(R.string.split_mode),
+                                onClick = { onToggleCutMode(true) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(itemHeight)
+                            )
+                            ModePillItem(
+                                selected = selectedIndex == 2,
+                                icon = Icons.Rounded.BlurOn,
+                                label = stringResource(R.string.mosaic_mode),
+                                onClick = onNavigateToMosaic,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(itemHeight)
+                            )
+                        }
                     }
                 }
             }
@@ -164,18 +206,13 @@ private fun ModePillItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val containerColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "pill_container_color"
-    )
     val contentColor by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
         label = "pill_content_color"
     )
 
-    Surface(
+    Box(
         modifier = modifier
             .clip(CircleShape)
             .clickable(
@@ -183,25 +220,25 @@ private fun ModePillItem(
                 indication = null,
                 onClick = onClick
             ),
-        shape = CircleShape,
-        color = containerColor,
-        contentColor = contentColor
+        contentAlignment = Alignment.Center
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
+                tint = contentColor,
                 modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = label,
+                color = contentColor,
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     fontSize = 13.sp
