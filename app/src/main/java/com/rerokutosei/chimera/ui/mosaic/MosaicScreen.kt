@@ -90,6 +90,7 @@ import com.rerokutosei.chimera.ui.settings.getThumbShape
 import com.rerokutosei.chimera.ui.theme.SpacingColorPickerDialog
 import com.rerokutosei.chimera.utils.image.ImageSaveOptions
 import com.rerokutosei.chimera.utils.stitch.layout.OutputImageFormat
+import com.rerokutosei.chimera.ui.theme.chimeraSliderColors
 import com.t8rin.fancyslider.fancy.FancySlider
 import kotlin.math.roundToInt
 
@@ -572,11 +573,7 @@ private fun MosaicOutputOverrideDialog(
                             onValueChange = { quality = it.roundToInt().coerceIn(1, 100) },
                             valueRange = 1f..100f,
                             modifier = Modifier.fillMaxWidth(),
-                            colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.secondary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary,
-                                inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
-                            ),
+                            colors = chimeraSliderColors(),
                             thumbShape = getThumbShape(sliderThumbShape),
                             drawContainer = false
                         )

@@ -22,21 +22,21 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -59,8 +59,7 @@ fun EstimatedResolutionCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(40.dp)
-            .padding(horizontal = 16.dp),
+            .height(34.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -69,122 +68,104 @@ fun EstimatedResolutionCard(
             transitionSpec = {
                 fadeIn() togetherWith fadeOut()
             },
+            modifier = Modifier.fillMaxWidth(),
             label = "ResolutionState"
         ) { targetState ->
             when (targetState) {
                 is ResolutionValidationState.NotNeeded -> {
-                    Spacer(modifier = Modifier.height(40.dp))
+                    Spacer(modifier = Modifier.height(34.dp))
                 }
 
                 is ResolutionValidationState.InProgress -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.height(20.dp),
-                        strokeWidth = 2.dp
-                    )
-
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(34.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.height(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                    }
                 }
 
                 is ResolutionValidationState.Valid -> {
-                    OutlinedCard(
-                        onClick = { },
-                        modifier = Modifier.height(40.dp),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.outlinedCardColors(
-                            containerColor = MaterialTheme.colorScheme.primary
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 12.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.estimated_resolution,
-                                    targetState.width,
-                                    targetState.height
-                                ),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        }
-                    }
+                    ResolutionBanner(
+                        width = targetState.width,
+                        height = targetState.height,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
                 is ResolutionValidationState.Risky -> {
                     val highMemoryRiskDescription =
                         stringResource(R.string.estimated_resolution_high_memory_risk)
-                    OutlinedCard(
-                        onClick = { },
-                        modifier = Modifier
-                            .height(40.dp)
-                            .semantics {
-                                stateDescription = highMemoryRiskDescription
-                            },
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.outlinedCardColors(
-                            containerColor = MaterialTheme.colorScheme.error
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 12.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.estimated_resolution,
-                                    targetState.width,
-                                    targetState.height
-                                ),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onError
-                            )
+                    ResolutionBanner(
+                        width = targetState.width,
+                        height = targetState.height,
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.semantics {
+                            stateDescription = highMemoryRiskDescription
                         }
-                    }
+                    )
                 }
 
                 is ResolutionValidationState.Invalid -> {
-                    OutlinedCard(
-                        onClick = { },
-                        modifier = Modifier.height(40.dp),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.outlinedCardColors(
-                            containerColor = MaterialTheme.colorScheme.error
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 12.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.estimated_resolution,
-                                    targetState.width,
-                                    targetState.height
-                                ),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onError
-                            )
-                        }
-                    }
+                    ResolutionBanner(
+                        width = targetState.width,
+                        height = targetState.height,
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
                 }
 
                 is ResolutionValidationState.Unavailable -> {
-                    Text(
-                        text = stringResource(R.string.estimated_resolution_unavailable),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.error
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(34.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.estimated_resolution_unavailable),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ResolutionBanner(
+    width: Long,
+    height: Long,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(34.dp),
+        shape = RoundedCornerShape(17.dp),
+        color = containerColor
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = stringResource(R.string.estimated_resolution, width, height),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFeatureSettings = "tnum"
+                ),
+                color = contentColor,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 14.dp)
+            )
         }
     }
 }

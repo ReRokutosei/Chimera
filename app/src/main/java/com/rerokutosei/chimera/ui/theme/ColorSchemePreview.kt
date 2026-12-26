@@ -105,7 +105,11 @@ fun ColorSchemePreview(
         if (isSelected && !isColorPicker) {
             IconWithBackground(
                 imageVector = Icons.Rounded.Check,
-                tint = if (colorScheme.isDynamic) Color.LightGray else colorScheme.primary,
+                tint = if (colorScheme.isDynamic) {
+                    dynamicColorScheme?.primary ?: MaterialTheme.colorScheme.primary
+                } else {
+                    colorScheme.primary
+                },
                 iconSize = 16.dp,
                 isDarkTheme = isDarkTheme
             )
@@ -185,10 +189,9 @@ fun RainbowColorCircle(
     isDark: Boolean = isSystemInDarkTheme(),
 ) {
     val containerColor =
-        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+        if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
     val contentColor =
-        if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-    val borderColor = MaterialTheme.colorScheme.outline
+        if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
 
     OutlinedButton(
         onClick = onClick,
@@ -199,7 +202,7 @@ fun RainbowColorCircle(
             containerColor = containerColor,
             contentColor = contentColor
         ),
-        border = if (isSelected) null else BorderStroke(1.dp, borderColor)
+        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
     ) {
         Canvas(modifier = Modifier.size(28.dp)) {
             rainbowColors(size, isDark)
@@ -314,11 +317,10 @@ private fun IconWithBackground(
     backgroundColor: Color = Color.White,
     isDarkTheme: Boolean = false
 ) {
-    // 根据是否为暗色主题调整背景色
     val adjustedBackgroundColor = if (isDarkTheme) {
-        ColorUtils.adjustColorForDarkTheme(backgroundColor)
+        MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.92f)
     } else {
-        backgroundColor
+        backgroundColor.copy(alpha = 0.94f)
     }
 
     Box(

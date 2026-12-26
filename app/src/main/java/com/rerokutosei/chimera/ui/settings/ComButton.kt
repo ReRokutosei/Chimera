@@ -17,7 +17,6 @@
 
 package com.rerokutosei.chimera.ui.settings
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
@@ -50,27 +49,23 @@ fun SelectableOutlinedButton(
     OutlinedButton(
         onClick = onClick,
         modifier = if (fixedHeight) {
-            modifier.height(40.dp)
+            modifier.height(38.dp)
         } else {
             modifier
         },
         shape = CircleShape,
         colors = if (selected) {
             ButtonDefaults.outlinedButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             )
         } else {
             ButtonDefaults.outlinedButtonColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface
+                containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
-        border = if (selected) {
-            null
-        } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-        },
+        border = null,
         contentPadding = contentPadding
     ) {
         Text(text)

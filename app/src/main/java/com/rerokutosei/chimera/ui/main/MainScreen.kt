@@ -18,7 +18,6 @@
 package com.rerokutosei.chimera.ui.main
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -43,10 +42,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -171,8 +168,22 @@ fun MainScreen(
 
     // 添加标识，用于跟踪当前使用的图片选择器类型
     var isUsingEmbeddedPicker by remember { mutableStateOf(false) }
-    var sortMenuExpanded by remember { mutableStateOf(false) }
     var isCarouselInteracting by remember { mutableStateOf(false) }
+    val launchImagePicker = rememberImagePickerLauncher(
+        context = context,
+        isPageEntered = isPageEntered,
+        isDataLoaded = isDataLoaded,
+        useSafPicker = useSafPicker,
+        useEmbeddedPicker = useEmbeddedPicker,
+        onImagesSelected = { uris ->
+            viewModel.selectImages(uris, isFromEmbeddedPicker = isUsingEmbeddedPicker)
+            isUsingEmbeddedPicker = false
+        },
+        showEmbeddedPicker = {
+            showEmbeddedPicker = true
+            isUsingEmbeddedPicker = true
+        }
+    )
 
     // 显示Toast消息
     ShowToast(
@@ -230,10 +241,10 @@ fun MainScreen(
     val cutSaveMessage = when (val state = cutSaveState) {
         CutSaveState.Idle, CutSaveState.Saving -> null
         is CutSaveState.Success -> when {
-            uiState.cutConfig.rows == 2 && uiState.cutConfig.cols == 2 -> stringResource(R.string.cut_completed_4)
-            uiState.cutConfig.rows == 3 && uiState.cutConfig.cols == 3 -> stringResource(R.string.cut_completed_9)
-            uiState.cutConfig.rows == 1 -> stringResource(R.string.cut_completed_x)
-            else -> stringResource(R.string.cut_completed_generic)
+            uiState.cutConfig.rows == 2 && uiState.cutConfig.cols == 2 -> stringResource(R.string.split_completed_4)
+            uiState.cutConfig.rows == 3 && uiState.cutConfig.cols == 3 -> stringResource(R.string.split_completed_9)
+            uiState.cutConfig.rows == 1 -> stringResource(R.string.split_completed_x)
+            else -> stringResource(R.string.split_completed_generic)
         }
         is CutSaveState.Failure -> cutSaveIssueMessage(state.issue)
     }
@@ -325,24 +336,6 @@ fun MainScreen(
                                     onDismiss = { viewModel.clearError() }
                                 )
 
-                                ImagePickerButton(
-                                    context = context,
-                                    isPageEntered = isPageEntered,
-                                    isDataLoaded = isDataLoaded,
-                                    useSafPicker = useSafPicker,
-                                    useEmbeddedPicker = useEmbeddedPicker,
-                                    onImagesSelected = { uris ->
-                                        viewModel.selectImages(uris, isFromEmbeddedPicker = isUsingEmbeddedPicker)
-                                        isUsingEmbeddedPicker = false
-                                    },
-                                    showEmbeddedPicker = {
-                                        showEmbeddedPicker = true
-                                        isUsingEmbeddedPicker = true
-                                    }
-                                )
-
-                                Spacer(modifier = Modifier.height(16.dp))
-
                                 if (uiState.isCutMode) {
                                     CutSettingsCard(
                                         cutConfig = uiState.cutConfig,
@@ -382,62 +375,12 @@ fun MainScreen(
                             val imageUris = uiState.selectedImages.map { it.uri }
                             if (uiState.selectedImages.isNotEmpty()) {
                                 item {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.End
-                                    ) {
-                                        SortMenuButton(
-                                            sortMenuExpanded = sortMenuExpanded,
-                                            onToggleSortMenu = { sortMenuExpanded = !sortMenuExpanded },
-                                            currentSortMode = uiState.currentSortMode,
-                                            onSortModeSelected = {
-                                                sortMenuExpanded = false
-                                                viewModel.sortSelectedImages(it)
-                                            }
-                                        )
-                                    }
-
-                                    ImageReorderCarousel(
-                                        images = imageUris,
-                                        onReorder = { reorderedUris -> viewModel.reorderImages(reorderedUris) },
-                                        onNeedToAddImage = {},
-                                        onNeedToRemoveImageAt = { index ->
-                                            if (index in uiState.selectedImages.indices) {
-                                                viewModel.removeImage(uiState.selectedImages[index])
-                                            }
-                                        },
-                                        showAddButton = false,
-                                        showSortButton = false,
-                                        enableImagePreview = false,
-                                        scrollDirection = if (uiState.isCutMode) {
-                                            CarouselScrollDirection.HORIZONTAL
-                                        } else {
-                                            when (imageListDirection) {
-                                                ImageListDirectionMode.HORIZONTAL -> CarouselScrollDirection.HORIZONTAL
-                                                ImageListDirectionMode.VERTICAL -> CarouselScrollDirection.VERTICAL
-                                                ImageListDirectionMode.AUTO -> if (uiState.stitchMode == StitchMode.DIRECT_HORIZONTAL) {
-                                                    CarouselScrollDirection.HORIZONTAL
-                                                } else {
-                                                    CarouselScrollDirection.VERTICAL
-                                                }
-                                            }
-                                        },
-                                        onInteractionStateChanged = { interacting ->
-                                            isCarouselInteracting = interacting
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .alpha(if (isPageEntered && isDataLoaded) 1f else 0f)
-                                    )
-
-                                    Spacer(modifier = Modifier.height(16.dp))
-
                                     BottomActionButtons(
                                         uiState = uiState,
                                         isCutMode = uiState.isCutMode,
-                                        isPageEntered = isPageEntered,
-                                        isDataLoaded = isDataLoaded,
+                                        controlsEnabled = isPageEntered && isDataLoaded,
                                         onClearImages = { viewModel.clearImages() },
+                                        onAddImages = launchImagePicker,
                                         onStartStitching = {
                                             viewModel.setShowSettingsInCanvas(false)
                                             viewModel.onStartStitching()
@@ -476,6 +419,60 @@ fun MainScreen(
                                             resolutionValidationState !is ResolutionValidationState.Invalid &&
                                                 stitchUiState.stitchState !is StitchState.Processing
                                         }
+                                    )
+
+                                    Spacer(modifier = Modifier.height(16.dp))
+
+                                    ImageReorderCarousel(
+                                        images = imageUris,
+                                        onReorder = { reorderedUris -> viewModel.reorderImages(reorderedUris) },
+                                        onNeedToAddImage = {},
+                                        onNeedToRemoveImageAt = { index ->
+                                            if (index in uiState.selectedImages.indices) {
+                                                viewModel.removeImage(uiState.selectedImages[index])
+                                            }
+                                        },
+                                        showAddButton = false,
+                                        showSortButton = false,
+                                        enableImagePreview = false,
+                                        scrollDirection = if (uiState.isCutMode) {
+                                            CarouselScrollDirection.HORIZONTAL
+                                        } else {
+                                            when (imageListDirection) {
+                                                ImageListDirectionMode.HORIZONTAL -> CarouselScrollDirection.HORIZONTAL
+                                                ImageListDirectionMode.VERTICAL -> CarouselScrollDirection.VERTICAL
+                                                ImageListDirectionMode.AUTO -> if (uiState.stitchMode == StitchMode.DIRECT_HORIZONTAL) {
+                                                    CarouselScrollDirection.HORIZONTAL
+                                                } else {
+                                                    CarouselScrollDirection.VERTICAL
+                                                }
+                                            }
+                                        },
+                                        onInteractionStateChanged = { interacting ->
+                                            isCarouselInteracting = interacting
+                                        },
+                                        extraMenuContent = { dismiss ->
+                                            CarouselSortMenuSection(
+                                                currentSortMode = uiState.currentSortMode,
+                                                onSortModeSelected = { mode ->
+                                                    dismiss()
+                                                    viewModel.sortSelectedImages(mode)
+                                                }
+                                            )
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .alpha(if (isPageEntered && isDataLoaded) 1f else 0f)
+                                    )
+                                }
+                            } else {
+                                item {
+                                    EmptyImageSelectionPlaceholder(
+                                        isCutMode = uiState.isCutMode,
+                                        isPageEntered = isPageEntered,
+                                        isDataLoaded = isDataLoaded,
+                                        isLoading = uiState.isImagePreviewLoading,
+                                        onClick = launchImagePicker
                                     )
                                 }
                             }
@@ -633,24 +630,6 @@ fun MainScreen(
                                 onDismiss = { viewModel.clearError() }
                             )
 
-                            ImagePickerButton(
-                                context = context,
-                                isPageEntered = isPageEntered,
-                                isDataLoaded = isDataLoaded,
-                                useSafPicker = useSafPicker,
-                                useEmbeddedPicker = useEmbeddedPicker,
-                                onImagesSelected = { uris ->
-                                    viewModel.selectImages(uris, isFromEmbeddedPicker = isUsingEmbeddedPicker)
-                                    isUsingEmbeddedPicker = false
-                                },
-                                showEmbeddedPicker = {
-                                    showEmbeddedPicker = true
-                                    isUsingEmbeddedPicker = true
-                                }
-                            )
-
-                            Spacer(modifier = Modifier.height(16.dp))
-
                             if (uiState.isCutMode) {
                                 CutSettingsCard(
                                     cutConfig = uiState.cutConfig,
@@ -688,20 +667,23 @@ fun MainScreen(
                         val imageUris = uiState.selectedImages.map { it.uri }
                         if (uiState.selectedImages.isNotEmpty()) {
                             item {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
-                                ) {
-                                    SortMenuButton(
-                                        sortMenuExpanded = sortMenuExpanded,
-                                        onToggleSortMenu = { sortMenuExpanded = !sortMenuExpanded },
-                                        currentSortMode = uiState.currentSortMode,
-                                        onSortModeSelected = {
-                                            sortMenuExpanded = false
-                                            viewModel.sortSelectedImages(it)
-                                        }
-                                    )
-                                }
+                                BottomActionButtons(
+                                    uiState = uiState,
+                                    isCutMode = uiState.isCutMode,
+                                    controlsEnabled = isPageEntered && isDataLoaded,
+                                    onClearImages = { viewModel.clearImages() },
+                                    onAddImages = launchImagePicker,
+                                    onStartStitching = { viewModel.onStartStitching() },
+                                    onStartCutting = { viewModel.onStartCutting(); onNavigateToCut() },
+                                    onNavigateToStitch = onNavigateToStitch,
+                                    isStartButtonEnabled = if (uiState.isCutMode) {
+                                        uiState.cutConfig.isValid
+                                    } else {
+                                        resolutionValidationState !is ResolutionValidationState.Invalid
+                                    }
+                                )
+
+                                Spacer(modifier = Modifier.height(16.dp))
 
                                 ImageReorderCarousel(
                                     images = imageUris,
@@ -731,27 +713,18 @@ fun MainScreen(
                                     onInteractionStateChanged = { interacting ->
                                         isCarouselInteracting = interacting
                                     },
+                                    extraMenuContent = { dismiss ->
+                                        CarouselSortMenuSection(
+                                            currentSortMode = uiState.currentSortMode,
+                                            onSortModeSelected = { mode ->
+                                                dismiss()
+                                                viewModel.sortSelectedImages(mode)
+                                            }
+                                        )
+                                    },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .alpha(if (isPageEntered && isDataLoaded) 1f else 0f)
-                                )
-
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                BottomActionButtons(
-                                    uiState = uiState,
-                                    isCutMode = uiState.isCutMode,
-                                    isPageEntered = isPageEntered,
-                                    isDataLoaded = isDataLoaded,
-                                    onClearImages = { viewModel.clearImages() },
-                                    onStartStitching = { viewModel.onStartStitching() },
-                                    onStartCutting = { viewModel.onStartCutting(); onNavigateToCut() },
-                                    onNavigateToStitch = onNavigateToStitch,
-                                    isStartButtonEnabled = if (uiState.isCutMode) {
-                                        uiState.cutConfig.isValid
-                                    } else {
-                                        resolutionValidationState !is ResolutionValidationState.Invalid
-                                    }
                                 )
                             }
                         } else {
@@ -760,7 +733,8 @@ fun MainScreen(
                                     isCutMode = uiState.isCutMode,
                                     isPageEntered = isPageEntered,
                                     isDataLoaded = isDataLoaded,
-                                    isLoading = uiState.isImagePreviewLoading
+                                    isLoading = uiState.isImagePreviewLoading,
+                                    onClick = launchImagePicker
                                 )
                             }
                         }
@@ -818,24 +792,6 @@ fun MainScreen(
                         onDismiss = { viewModel.clearError() }
                     )
 
-                    ImagePickerButton(
-                        context = context,
-                        isPageEntered = isPageEntered,
-                        isDataLoaded = isDataLoaded,
-                        useSafPicker = useSafPicker,
-                        useEmbeddedPicker = useEmbeddedPicker,
-                        onImagesSelected = { uris ->
-                            viewModel.selectImages(uris, isFromEmbeddedPicker = isUsingEmbeddedPicker)
-                            isUsingEmbeddedPicker = false
-                        },
-                        showEmbeddedPicker = {
-                            showEmbeddedPicker = true
-                            isUsingEmbeddedPicker = true
-                        }
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
                     if (uiState.isCutMode) {
                         CutSettingsCard(
                             cutConfig = uiState.cutConfig,
@@ -873,20 +829,23 @@ fun MainScreen(
                 val imageUris = uiState.selectedImages.map { it.uri }
                 if (uiState.selectedImages.isNotEmpty()) {
                     item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            SortMenuButton(
-                                sortMenuExpanded = sortMenuExpanded,
-                                onToggleSortMenu = { sortMenuExpanded = !sortMenuExpanded },
-                                currentSortMode = uiState.currentSortMode,
-                                onSortModeSelected = {
-                                    sortMenuExpanded = false
-                                    viewModel.sortSelectedImages(it)
-                                }
-                            )
-                        }
+                        BottomActionButtons(
+                            uiState = uiState,
+                            isCutMode = uiState.isCutMode,
+                            controlsEnabled = isPageEntered && isDataLoaded,
+                            onClearImages = { viewModel.clearImages() },
+                            onAddImages = launchImagePicker,
+                            onStartStitching = { viewModel.onStartStitching() },
+                            onStartCutting = { viewModel.onStartCutting(); onNavigateToCut() },
+                            onNavigateToStitch = onNavigateToStitch,
+                            isStartButtonEnabled = if (uiState.isCutMode) {
+                                uiState.cutConfig.isValid
+                            } else {
+                                resolutionValidationState !is ResolutionValidationState.Invalid
+                            }
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
 
                         ImageReorderCarousel(
                             images = imageUris,
@@ -916,27 +875,18 @@ fun MainScreen(
                             onInteractionStateChanged = { interacting ->
                                 isCarouselInteracting = interacting
                             },
+                            extraMenuContent = { dismiss ->
+                                CarouselSortMenuSection(
+                                    currentSortMode = uiState.currentSortMode,
+                                    onSortModeSelected = { mode ->
+                                        dismiss()
+                                        viewModel.sortSelectedImages(mode)
+                                    }
+                                )
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .alpha(if (isPageEntered && isDataLoaded) 1f else 0f)
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        BottomActionButtons(
-                            uiState = uiState,
-                            isCutMode = uiState.isCutMode,
-                            isPageEntered = isPageEntered,
-                            isDataLoaded = isDataLoaded,
-                            onClearImages = { viewModel.clearImages() },
-                            onStartStitching = { viewModel.onStartStitching() },
-                            onStartCutting = { viewModel.onStartCutting(); onNavigateToCut() },
-                            onNavigateToStitch = onNavigateToStitch,
-                            isStartButtonEnabled = if (uiState.isCutMode) {
-                                uiState.cutConfig.isValid
-                            } else {
-                                resolutionValidationState !is ResolutionValidationState.Invalid
-                            }
                         )
                     }
                 } else {
@@ -945,7 +895,8 @@ fun MainScreen(
                             isCutMode = uiState.isCutMode,
                             isPageEntered = isPageEntered,
                             isDataLoaded = isDataLoaded,
-                            isLoading = uiState.isImagePreviewLoading
+                            isLoading = uiState.isImagePreviewLoading,
+                            onClick = launchImagePicker
                         )
                     }
                 }
@@ -975,83 +926,65 @@ fun MainScreen(
 }
 
 @Composable
-private fun SortMenuButton(
-    sortMenuExpanded: Boolean,
-    onToggleSortMenu: () -> Unit,
-    currentSortMode: com.rerokutosei.chimera.ui.main.ImageSortMode?,
-    onSortModeSelected: (com.rerokutosei.chimera.ui.main.ImageSortMode) -> Unit,
+private fun CarouselSortMenuSection(
+    currentSortMode: ImageSortMode?,
+    onSortModeSelected: (ImageSortMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.End
+        modifier = modifier
+            .width(220.dp)
+            .padding(bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        IconButton(onClick = onToggleSortMenu) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.Sort,
-                contentDescription = stringResource(R.string.sort_images)
-            )
-        }
-
-        AnimatedVisibility(visible = sortMenuExpanded) {
-            Card(
-                modifier = Modifier.width(250.dp),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.sort_by_time),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    CustomSegmentedButtonRow(
-                        options = listOf(
-                            com.rerokutosei.chimera.ui.main.ImageSortMode.TIME_ASC,
-                            com.rerokutosei.chimera.ui.main.ImageSortMode.TIME_DESC
-                        ),
-                        selectedOption = currentSortMode,
-                        onOptionSelected = onSortModeSelected,
-                        optionDisplayName = {
-                            when (it) {
-                                com.rerokutosei.chimera.ui.main.ImageSortMode.TIME_ASC -> stringResource(R.string.sort_old_to_new)
-                                com.rerokutosei.chimera.ui.main.ImageSortMode.TIME_DESC -> stringResource(R.string.sort_new_to_old)
-                                else -> ""
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Text(
-                        text = stringResource(R.string.sort_by_name),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    CustomSegmentedButtonRow(
-                        options = listOf(
-                            com.rerokutosei.chimera.ui.main.ImageSortMode.NAME_ASC,
-                            com.rerokutosei.chimera.ui.main.ImageSortMode.NAME_DESC
-                        ),
-                        selectedOption = currentSortMode,
-                        onOptionSelected = onSortModeSelected,
-                        optionDisplayName = {
-                            when (it) {
-                                com.rerokutosei.chimera.ui.main.ImageSortMode.NAME_ASC -> stringResource(R.string.sort_a_to_z)
-                                com.rerokutosei.chimera.ui.main.ImageSortMode.NAME_DESC -> stringResource(R.string.sort_z_to_a)
-                                else -> ""
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
+        Text(
+            text = stringResource(R.string.sort_all_images),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            text = stringResource(R.string.sort_by_time),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        CustomSegmentedButtonRow(
+            options = listOf(
+                ImageSortMode.TIME_ASC,
+                ImageSortMode.TIME_DESC
+            ),
+            selectedOption = currentSortMode,
+            onOptionSelected = onSortModeSelected,
+            optionDisplayName = {
+                when (it) {
+                    ImageSortMode.TIME_ASC -> stringResource(R.string.sort_old_to_new)
+                    ImageSortMode.TIME_DESC -> stringResource(R.string.sort_new_to_old)
+                    else -> ""
                 }
-            }
-        }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            text = stringResource(R.string.sort_by_name),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        CustomSegmentedButtonRow(
+            options = listOf(
+                ImageSortMode.NAME_ASC,
+                ImageSortMode.NAME_DESC
+            ),
+            selectedOption = currentSortMode,
+            onOptionSelected = onSortModeSelected,
+            optionDisplayName = {
+                when (it) {
+                    ImageSortMode.NAME_ASC -> stringResource(R.string.sort_a_to_z)
+                    ImageSortMode.NAME_DESC -> stringResource(R.string.sort_z_to_a)
+                    else -> ""
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -1062,29 +995,45 @@ private fun EmptyImageSelectionPlaceholder(
     isPageEntered: Boolean,
     isDataLoaded: Boolean,
     isLoading: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
+    Surface(
+        onClick = onClick,
+        enabled = !isLoading && isPageEntered && isDataLoaded,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
             .fillMaxWidth()
-            .height(200.dp),
-        contentAlignment = Alignment.Center
+            .height(200.dp)
+            .alpha(if (isPageEntered && isDataLoaded) 1f else 0f)
     ) {
-        if (isLoading) {
-            ContainedLoadingIndicator()
-        } else {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = if (isCutMode) stringResource(R.string.please_select_cut_images) else stringResource(
-                        R.string.please_select_images
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.alpha(if (isPageEntered && isDataLoaded) 1f else 0f)
-                )
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            if (isLoading) {
+                ContainedLoadingIndicator()
+            } else {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AddPhotoAlternate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    )
+                    Text(
+                        text = if (isCutMode) {
+                            stringResource(R.string.please_select_split_images)
+                        } else {
+                            stringResource(R.string.please_select_images)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

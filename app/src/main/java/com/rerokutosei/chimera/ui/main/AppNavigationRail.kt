@@ -164,8 +164,8 @@ fun AppNavigationRail(
             onClick = {
                 onToggleCutMode(true)
             },
-            icon = { Icon(Icons.Rounded.ContentCut, contentDescription = stringResource(R.string.cut_mode)) },
-            label = { Text(stringResource(R.string.cut_mode)) }
+            icon = { Icon(Icons.Rounded.ContentCut, contentDescription = stringResource(R.string.split_mode)) },
+            label = { Text(stringResource(R.string.split_mode)) }
         )
 
         NavigationRailItem(

@@ -44,8 +44,6 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Flare
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DividerDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -88,33 +86,26 @@ fun DisplaySettingsSection(
     viewModel: SettingsViewModel,
     modifier: Modifier = Modifier
 ) {
-    DisplaySettingsHeader(modifier = modifier)
+    Column(modifier = modifier.fillMaxWidth()) {
+        DisplaySettingsHeader()
 
-    ThemeModeSettings(uiState = uiState, viewModel = viewModel)
-
-    ThemeColorSettings(uiState = uiState, viewModel = viewModel)
-
-    SliderHandleIconSettings(uiState = uiState, viewModel = viewModel)
+        SettingsGroupCard {
+            ThemeModeSettings(uiState = uiState, viewModel = viewModel)
+            SettingsGroupDivider()
+            ThemeColorSettings(uiState = uiState, viewModel = viewModel)
+            SettingsGroupDivider()
+            SliderHandleIconSettings(uiState = uiState, viewModel = viewModel)
+        }
+    }
 }
 
 @Composable
 fun DisplaySettingsHeader(modifier: Modifier = Modifier) {
-    // 显示设置
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.padding(top = 8.dp, bottom = 8.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.BrightnessMedium,
-            contentDescription = null,
-            modifier = Modifier.padding(end = 8.dp)
-        )
-        Text(
-            text = stringResource(R.string.display_settings),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-        )
-    }
+    SettingsGroupHeader(
+        icon = Icons.Rounded.BrightnessMedium,
+        title = stringResource(R.string.display_settings),
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -222,53 +213,11 @@ fun ThemeColorSettings(
                     colorSchemes.forEach { (name, colorScheme) ->
                         val dynamicColorScheme =
                             if (name == "dynamic" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                val originalScheme = if (shouldUseDarkThemePreview) {
+                                if (shouldUseDarkThemePreview) {
                                     dynamicDarkColorScheme(context)
                                 } else {
                                     dynamicLightColorScheme(context)
                                 }
-
-                                // 创建一个新的色彩方案，其中主色、次色、第三色使用相反主题的值
-                                // 我也不知道为什么获取的动态色彩值在深浅色模式下颠倒
-                                val invertedScheme = if (shouldUseDarkThemePreview) {
-                                    // 在深色主题预览下，使用浅色主题的主色系列
-                                    val lightScheme = dynamicLightColorScheme(context)
-                                    originalScheme.copy(
-                                        primary = lightScheme.primary,
-                                        onPrimary = lightScheme.onPrimary,
-                                        primaryContainer = lightScheme.primaryContainer,
-                                        onPrimaryContainer = lightScheme.onPrimaryContainer,
-                                        inversePrimary = lightScheme.inversePrimary,
-                                        secondary = lightScheme.secondary,
-                                        onSecondary = lightScheme.onSecondary,
-                                        secondaryContainer = lightScheme.secondaryContainer,
-                                        onSecondaryContainer = lightScheme.onSecondaryContainer,
-                                        tertiary = lightScheme.tertiary,
-                                        onTertiary = lightScheme.onTertiary,
-                                        tertiaryContainer = lightScheme.tertiaryContainer,
-                                        onTertiaryContainer = lightScheme.onTertiaryContainer
-                                    )
-                                } else {
-                                    // 在浅色主题预览下，使用深色主题的主色系列
-                                    val darkScheme = dynamicDarkColorScheme(context)
-                                    originalScheme.copy(
-                                        primary = darkScheme.primary,
-                                        onPrimary = darkScheme.onPrimary,
-                                        primaryContainer = darkScheme.primaryContainer,
-                                        onPrimaryContainer = darkScheme.onPrimaryContainer,
-                                        inversePrimary = darkScheme.inversePrimary,
-                                        secondary = darkScheme.secondary,
-                                        onSecondary = darkScheme.onSecondary,
-                                        secondaryContainer = darkScheme.secondaryContainer,
-                                        onSecondaryContainer = darkScheme.onSecondaryContainer,
-                                        tertiary = darkScheme.tertiary,
-                                        onTertiary = darkScheme.onTertiary,
-                                        tertiaryContainer = darkScheme.tertiaryContainer,
-                                        onTertiaryContainer = darkScheme.onTertiaryContainer
-                                    )
-                                }
-
-                                invertedScheme
                             } else {
                                 null
                             }
@@ -367,18 +316,19 @@ fun SliderHandleIconSettings(
     viewModel: SettingsViewModel
 ) {
     // 滑块手柄图标
-    val onPrimary = MaterialTheme.colorScheme.secondary
-    val onSurface = MaterialTheme.colorScheme.tertiary
-    val primary = MaterialTheme.colorScheme.primary
-    val surface = MaterialTheme.colorScheme.surface
-    val outline = MaterialTheme.colorScheme.outline
+    val selectedContent = MaterialTheme.colorScheme.onSecondaryContainer
+    val unselectedContent = MaterialTheme.colorScheme.onSurfaceVariant
+    val selectedContainer = MaterialTheme.colorScheme.secondaryContainer
+    val unselectedContainer = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+    val thumbScrollState = rememberScrollState()
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         supportingContent = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
+                    .horizontalFadingEdge(thumbScrollState)
+                    .horizontalScroll(thumbScrollState)
                     .padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -397,31 +347,21 @@ fun SliderHandleIconSettings(
                 val iconSize = buttonSize * 0.65f
 
                 shapes.forEachIndexed { index, (shape, _) ->
+                    val isSelected = uiState.sliderThumbShape == index
                     OutlinedButton(
                         onClick = {
                             viewModel.setSliderThumbShape(index)
                         },
                         modifier = Modifier.size(buttonSize),
                         shape = CircleShape,
-                        contentPadding = PaddingValues(0.dp), // 0边距，让图标占据全部空间
-                        colors = if (uiState.sliderThumbShape == index) {
-                            ButtonDefaults.outlinedButtonColors(
-                                containerColor = primary,
-                                contentColor = onPrimary
-                            )
-                        } else {
-                            ButtonDefaults.outlinedButtonColors(
-                                containerColor = surface,
-                                contentColor = onSurface
-                            )
-                        },
-                        border = if (uiState.sliderThumbShape == index) {
-                            null
-                        } else {
-                            BorderStroke(1.dp, outline)
-                        }
+                        contentPadding = PaddingValues(0.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (isSelected) selectedContainer else unselectedContainer,
+                            contentColor = if (isSelected) selectedContent else unselectedContent
+                        ),
+                        border = null
                     ) {
-                        val color = if (uiState.sliderThumbShape == index) onPrimary else onSurface
+                        val color = if (isSelected) selectedContent else unselectedContent
                         Canvas(modifier = Modifier.size(iconSize)) {
                             val outlineShape = shape.createOutline(size, layoutDirection, this)
                             if (outlineShape is Outline.Generic) {
@@ -437,22 +377,13 @@ fun SliderHandleIconSettings(
                 }
             }
         },
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
     ) {
         Text(
             text = stringResource(R.string.slider_handle_icon),
             style = MaterialTheme.typography.bodyLarge
         )
     }
-
-    HorizontalDivider(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        thickness = DividerDefaults.Thickness,
-        color = DividerDefaults.color.copy(alpha = 0.5f)
-    )
 }
 
 @Composable
@@ -464,17 +395,17 @@ fun ThemeModeIconButton(
     contentDescription: String
 ) {
     val transition = updateTransition(selected, label = "iconTransition")
-    val containerColor by transition.animateColor(label = "containerColor") { selected ->
-        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+    val containerColor by transition.animateColor(label = "containerColor") { isSelected ->
+        if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
     }
-    val contentColor by transition.animateColor(label = "contentColor") { selected ->
-        if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val contentColor by transition.animateColor(label = "contentColor") { isSelected ->
+        if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Surface(
         onClick = onClick,
         modifier = Modifier.size(40.dp),
-        shape = MaterialTheme.shapes.large,
+        shape = CircleShape,
         color = containerColor,
         contentColor = contentColor
     ) {
@@ -485,7 +416,7 @@ fun ThemeModeIconButton(
             Icon(
                 imageVector = if (selected) selectedIcon else unselectedIcon,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
     }
@@ -505,13 +436,8 @@ fun ColorSchemeItem(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
-        val adjustedScheme = if (isDarkThemePreview && !colorScheme.isDynamic) {
-            PredefinedColorSchemes.adjustColorsForDarkTheme(colorScheme)
-        } else {
-            colorScheme
-        }
         ColorSchemePreview(
-            colorScheme = adjustedScheme,
+            colorScheme = colorScheme,
             isSelected = isSelected,
             isDarkTheme = isDarkThemePreview,
             onClick = onClick,

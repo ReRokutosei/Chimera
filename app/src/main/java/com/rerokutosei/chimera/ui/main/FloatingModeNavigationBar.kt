@@ -96,14 +96,14 @@ fun FloatingModeNavigationBar(
                 }
                 val activeLabel = when {
                     isMosaicSelected -> stringResource(R.string.mosaic_mode)
-                    isCutMode -> stringResource(R.string.cut_mode)
+                    isCutMode -> stringResource(R.string.split_mode)
                     else -> stringResource(R.string.stitch_mode)
                 }
                 Surface(
                     onClick = onExpand,
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     tonalElevation = 4.dp,
                     shadowElevation = 4.dp,
                     modifier = Modifier.size(48.dp)
@@ -137,7 +137,7 @@ fun FloatingModeNavigationBar(
                         ModePillItem(
                             selected = !isMosaicSelected && isCutMode,
                             icon = Icons.Rounded.ContentCut,
-                            label = stringResource(R.string.cut_mode),
+                            label = stringResource(R.string.split_mode),
                             onClick = { onToggleCutMode(true) },
                             modifier = Modifier.weight(1f)
                         )
@@ -164,12 +164,12 @@ private fun ModePillItem(
     modifier: Modifier = Modifier
 ) {
     val containerColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        targetValue = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "pill_container_color"
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "pill_content_color"
     )

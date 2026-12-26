@@ -457,9 +457,9 @@ private fun CanvasEmptyPlaceholder(
         Spacer(modifier = Modifier.height(16.dp))
 
         val hintText = if (hasSelectedImages) {
-            if (isCutMode) stringResource(R.string.canvas_hint_cut_ready) else stringResource(R.string.canvas_hint_stitch_ready)
+            if (isCutMode) stringResource(R.string.canvas_hint_split_ready) else stringResource(R.string.canvas_hint_stitch_ready)
         } else {
-            if (isCutMode) stringResource(R.string.canvas_hint_cut_empty) else stringResource(R.string.canvas_hint_stitch_empty)
+            if (isCutMode) stringResource(R.string.canvas_hint_split_empty) else stringResource(R.string.canvas_hint_stitch_empty)
         }
 
         Text(

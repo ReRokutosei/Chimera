@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import com.rerokutosei.chimera.R
 import com.rerokutosei.chimera.data.model.CutConfig
 import com.rerokutosei.chimera.ui.settings.getThumbShape
+import com.rerokutosei.chimera.ui.theme.chimeraSliderColors
 import com.t8rin.fancyslider.fancy.FancySlider
 import com.t8rin.fancyslider.utils.helper.FancySliderDefaults
 import kotlin.math.roundToInt
@@ -77,10 +79,11 @@ fun CutSettingsCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
-        )
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
@@ -101,13 +104,13 @@ fun CutSettingsCard(
                     Text(
                         text = if (cutConfig.isValid) {
                             stringResource(
-                                R.string.cut_summary,
+                                R.string.split_summary,
                                 cutConfig.totalSlices,
                                 cutConfig.rows,
                                 cutConfig.cols
                             )
                         } else {
-                            stringResource(R.string.cut_invalid_one_by_one)
+                            stringResource(R.string.split_invalid_one_by_one)
                         },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
@@ -115,7 +118,7 @@ fun CutSettingsCard(
                     )
                     if (cutConfig.isLargeBatch) {
                         Text(
-                            text = stringResource(R.string.cut_large_batch_hint),
+                            text = stringResource(R.string.split_large_batch_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -124,14 +127,14 @@ fun CutSettingsCard(
             }
 
             CutAxisSliderRow(
-                label = stringResource(R.string.cut_cols),
+                label = stringResource(R.string.split_cols),
                 value = cutConfig.cols,
                 sliderThumbShape = sliderThumbShape,
                 onValueChange = onColsChange
             )
 
             CutAxisSliderRow(
-                label = stringResource(R.string.cut_rows),
+                label = stringResource(R.string.split_rows),
                 value = cutConfig.rows,
                 sliderThumbShape = sliderThumbShape,
                 onValueChange = onRowsChange
@@ -183,18 +186,14 @@ private fun CutAxisSliderRow(
                 },
                 valueRange = CutConfig.MIN_DIMENSION.toFloat()..CutConfig.MAX_DIMENSION.toFloat(),
                 steps = CutConfig.MAX_DIMENSION - CutConfig.MIN_DIMENSION - 1,
-                colors = SliderDefaults.colors(
-                    thumbColor = MaterialTheme.colorScheme.secondary,
-                    activeTrackColor = MaterialTheme.colorScheme.primary,
-                    inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
-                ),
+                colors = chimeraSliderColors(),
                 thumbShape = getThumbShape(sliderThumbShape),
                 drawContainer = false,
                 modifier = Modifier.weight(1f)
             )
             CutStepButton(
                 icon = Icons.Rounded.ChevronLeft,
-                contentDescription = stringResource(R.string.cut_decrease),
+                contentDescription = stringResource(R.string.split_decrease),
                 enabled = value > CutConfig.MIN_DIMENSION,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -203,7 +202,7 @@ private fun CutAxisSliderRow(
             )
             CutStepButton(
                 icon = Icons.Rounded.ChevronRight,
-                contentDescription = stringResource(R.string.cut_increase),
+                contentDescription = stringResource(R.string.split_increase),
                 enabled = value < CutConfig.MAX_DIMENSION,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

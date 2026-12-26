@@ -78,6 +78,7 @@ import com.rerokutosei.chimera.data.model.MosaicShape
 import com.rerokutosei.chimera.data.model.MosaicTool
 import com.rerokutosei.chimera.data.model.MosaicToolSettings
 import com.rerokutosei.chimera.ui.settings.getThumbShape
+import com.rerokutosei.chimera.ui.theme.chimeraSliderColors
 import com.t8rin.fancyslider.fancy.FancySlider
 import kotlin.math.roundToInt
 
@@ -482,11 +483,7 @@ private fun MosaicLabeledSlider(
             onValueChange = onValueChange,
             valueRange = valueRange,
             modifier = Modifier.fillMaxWidth(),
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.secondary,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-                inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
-            ),
+            colors = chimeraSliderColors(),
             thumbShape = getThumbShape(sliderThumbShape),
             drawContainer = false
         )

@@ -43,33 +43,37 @@ fun <T> CustomSegmentedButtonRow(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(1.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         options.forEach { option ->
+            val isSelected = selectedOption == option
             Button(
                 onClick = { onOptionSelected(option) },
                 modifier = Modifier
-                    .weight(1f)  // 每个选项平均分配空间
-                    .height(40.dp),
-                shape = RoundedCornerShape(20.dp),
-                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp),
-                colors = if (selectedOption == option) {
+                    .weight(1f)
+                    .height(38.dp),
+                shape = RoundedCornerShape(19.dp),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp
+                ),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                colors = if (isSelected) {
                     ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 } else {
                     ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurface
+                        containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             ) {
                 Text(
                     text = optionDisplayName(option),
                     style = MaterialTheme.typography.labelLarge.copy(
-                        letterSpacing = (-0.5).sp,
-                        fontSize = MaterialTheme.typography.labelLarge.fontSize
+                        letterSpacing = (-0.3).sp
                     ),
                     maxLines = 1
                 )

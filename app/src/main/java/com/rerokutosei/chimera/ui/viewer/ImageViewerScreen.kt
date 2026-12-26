@@ -175,7 +175,7 @@ fun ImageViewerScreen(
                 .padding(16.dp)
         ) {
             Text(
-                text = stringResource(R.string.cutting_result),
+                text = stringResource(R.string.splitting_result),
                 style = MaterialTheme.typography.headlineMedium
             )
 
@@ -215,10 +215,10 @@ fun ImageViewerScreen(
             val cutSaveMessage = when (val state = cutSaveState) {
                 CutSaveState.Idle, CutSaveState.Saving -> null
                 is CutSaveState.Success -> when {
-                    cutGridCols == 2 && cutGridRows == 2 -> stringResource(R.string.cut_completed_4)
-                    cutGridCols == 3 && cutGridRows == 3 -> stringResource(R.string.cut_completed_9)
-                    cutGridRows == 1 -> stringResource(R.string.cut_completed_x)
-                    else -> stringResource(R.string.cut_completed_generic)
+                    cutGridCols == 2 && cutGridRows == 2 -> stringResource(R.string.split_completed_4)
+                    cutGridCols == 3 && cutGridRows == 3 -> stringResource(R.string.split_completed_9)
+                    cutGridRows == 1 -> stringResource(R.string.split_completed_x)
+                    else -> stringResource(R.string.split_completed_generic)
                 }
 
                 is CutSaveState.Failure -> cutSaveIssueMessage(state.issue)
@@ -462,11 +462,11 @@ private fun stitchFailureMessage(failure: StitchFailure): String = when (failure
 @Composable
 internal fun cutSaveIssueMessage(issue: CutSaveIssue): String = when (issue) {
     is CutSaveIssue.Cut -> when (issue.failure) {
-        CutFailure.NoImages -> stringResource(R.string.cut_error_no_images)
-        CutFailure.DecodeFailed -> stringResource(R.string.cut_error_decode_failed)
-        CutFailure.InvalidGrid -> stringResource(R.string.cut_error_invalid_grid)
-        is CutFailure.SplitFailed -> stringResource(R.string.cut_error_split_failed)
-        is CutFailure.Unexpected -> stringResource(R.string.cut_error_unexpected)
+        CutFailure.NoImages -> stringResource(R.string.split_error_no_images)
+        CutFailure.DecodeFailed -> stringResource(R.string.split_error_decode_failed)
+        CutFailure.InvalidGrid -> stringResource(R.string.split_error_invalid_grid)
+        is CutFailure.SplitFailed -> stringResource(R.string.split_error_split_failed)
+        is CutFailure.Unexpected -> stringResource(R.string.split_error_unexpected)
     }
 
     is CutSaveIssue.Save -> when (issue.failure) {
@@ -559,8 +559,8 @@ internal fun LargeBatchSaveConfirmDialog(
 ) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.cut_confirm_save_title)) },
-        text = { Text(stringResource(R.string.cut_confirm_save_message, count)) },
+        title = { Text(stringResource(R.string.split_confirm_save_title)) },
+        text = { Text(stringResource(R.string.split_confirm_save_message, count)) },
         dismissButton = {
             FilledTonalButton(onClick = onDismiss) {
                 Text(stringResource(R.string.cancel))
@@ -568,7 +568,7 @@ internal fun LargeBatchSaveConfirmDialog(
         },
         confirmButton = {
             Button(onClick = onConfirm) {
-                Text(stringResource(R.string.cut_confirm_save_action))
+                Text(stringResource(R.string.split_confirm_save_action))
             }
         }
     )

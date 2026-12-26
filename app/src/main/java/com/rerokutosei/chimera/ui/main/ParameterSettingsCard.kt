@@ -36,9 +36,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import com.rerokutosei.chimera.R
 import com.rerokutosei.chimera.ui.settings.getThumbShape
 import com.rerokutosei.chimera.ui.theme.SpacingColorPickerDialog
+import com.rerokutosei.chimera.ui.theme.chimeraSliderColors
 import com.rerokutosei.chimera.ui.theme.shouldUseDarkTheme
 import com.rerokutosei.chimera.utils.color.ColorUtils
 import com.t8rin.fancyslider.fancy.FancySlider
@@ -88,7 +91,12 @@ fun ParameterSettingsCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (isPageEntered && isDataLoaded) 1f else 0f)
+            .alpha(if (isPageEntered && isDataLoaded) 1f else 0f),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
@@ -253,11 +261,7 @@ fun ParameterSettingsCard(
                     valueRange = 0f..100f,
                     modifier = Modifier.fillMaxWidth(),
                     enabled = controlsEnabled,
-                    colors = androidx.compose.material3.SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.secondary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
-                    ),
+                    colors = chimeraSliderColors(),
                     thumbShape = getThumbShape(sliderThumbShape),
                     drawContainer = false
                 )
@@ -366,11 +370,7 @@ fun ParameterSettingsCard(
                     valueRange = 0f..50f,
                     modifier = Modifier.fillMaxWidth(),
                     enabled = controlsEnabled,
-                    colors = androidx.compose.material3.SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.secondary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
-                    ),
+                    colors = chimeraSliderColors(),
                     thumbShape = getThumbShape(sliderThumbShape),
                     drawContainer = false
                 )

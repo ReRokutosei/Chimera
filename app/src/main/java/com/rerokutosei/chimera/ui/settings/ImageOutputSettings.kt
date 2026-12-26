@@ -23,6 +23,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,8 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DividerDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -56,6 +55,7 @@ import com.rerokutosei.chimera.R
 import com.rerokutosei.chimera.data.model.ThemeMode
 import com.rerokutosei.chimera.ui.theme.RainbowColorCircle
 import com.rerokutosei.chimera.ui.theme.SpacingColorPickerDialog
+import com.rerokutosei.chimera.ui.theme.chimeraSliderColors
 import com.rerokutosei.chimera.utils.color.ColorUtils
 import com.t8rin.fancyslider.fancy.FancySlider
 
@@ -65,176 +65,162 @@ fun ImageOutputSettingsSection(
     viewModel: SettingsViewModel,
     modifier: Modifier = Modifier
 ) {
-    // 图片输出设置
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.padding(top = 8.dp, bottom = 8.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Image,
-            contentDescription = null,
-            modifier = Modifier.padding(end = 8.dp)
+    Column(modifier = modifier.fillMaxWidth()) {
+        SettingsGroupHeader(
+            icon = Icons.Rounded.Image,
+            title = stringResource(R.string.image_output_settings)
         )
-        Text(
-            text = stringResource(R.string.image_output_settings),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-        )
-    }
 
-    // 输出图片格式选择
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        supportingContent = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SelectableOutlinedButton(
-                    selected = uiState.outputImageFormat == 0,
-                    text = "PNG",
-                    onClick = { viewModel.setOutputImageFormat(0) },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 2.dp)
-                )
+        SettingsGroupCard {
+            // 输出图片格式选择
+            ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                supportingContent = {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp, bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SelectableOutlinedButton(
+                            selected = uiState.outputImageFormat == 0,
+                            text = "PNG",
+                            onClick = { viewModel.setOutputImageFormat(0) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 2.dp)
+                        )
 
-                SelectableOutlinedButton(
-                    selected = uiState.outputImageFormat == 1,
-                    text = "JPEG",
-                    onClick = { viewModel.setOutputImageFormat(1) },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 2.dp)
-                )
+                        SelectableOutlinedButton(
+                            selected = uiState.outputImageFormat == 1,
+                            text = "JPEG",
+                            onClick = { viewModel.setOutputImageFormat(1) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 2.dp)
+                        )
 
-                SelectableOutlinedButton(
-                    selected = uiState.outputImageFormat == 2,
-                    text = "WEBP",
-                    onClick = { viewModel.setOutputImageFormat(2) },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 2.dp)
-                )
-            }
-        }
-    ) {
-        Text(
-            text = stringResource(R.string.output_format),
-            style = MaterialTheme.typography.bodyLarge
-        )
-    }
-
-    // 图片间隔填充颜色
-    val isDark = when (uiState.themeMode) {
-        ThemeMode.AUTO -> isSystemInDarkTheme()
-        ThemeMode.DARK -> true
-        ThemeMode.LIGHT -> false
-    }
-    val presetColorHexes = listOf(
-        "#FF000000",
-        "#FFFFFFFF",
-        "#FFE57373",
-        "#FF81C784",
-        "#FF64B5F6"
-    )
-
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        supportingContent = {
-            var showColorPicker by remember { mutableStateOf(false) }
-            val currentColor = ColorUtils.parseColorSafely(uiState.imageSpacingColor, Color.Black)
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                presetColorHexes.forEach { hex ->
-                    val color = ColorUtils.parseColorSafely(hex, Color.Black)
-                    val isSelected = uiState.imageSpacingColor.equals(hex, ignoreCase = true)
-                    SpacingColorCircle(
-                        color = color,
-                        isSelected = isSelected,
-                        onClick = { viewModel.setImageSpacingColor(hex) },
-                        isDark = isDark
-                    )
+                        SelectableOutlinedButton(
+                            selected = uiState.outputImageFormat == 2,
+                            text = "WEBP",
+                            onClick = { viewModel.setOutputImageFormat(2) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 2.dp)
+                        )
+                    }
                 }
-
-                val isCustom = presetColorHexes.none { hex ->
-                    uiState.imageSpacingColor.equals(hex, ignoreCase = true)
-                }
-                RainbowColorCircle(
-                    isSelected = isCustom,
-                    onClick = { showColorPicker = true },
-                    isDark = isDark
-                )
-            }
-
-            if (showColorPicker) {
-                SpacingColorPickerDialog(
-                    initialColor = currentColor,
-                    onColorSelected = { color ->
-                        viewModel.setImageSpacingColor(ColorUtils.formatColorToHex(color))
-                    },
-                    onDismissRequest = { showColorPicker = false }
-                )
-            }
-        }
-    ) {
-        Text(
-            text = stringResource(R.string.spacing_fill_color),
-            style = MaterialTheme.typography.bodyLarge
-        )
-    }
-
-    // 输出图片质量滑块 (仅在 JPEG 或 WEBP 格式时显示)
-    if (uiState.outputImageFormat == 1 || uiState.outputImageFormat == 2) {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            supportingContent = {
-                FancySlider(
-                    value = uiState.outputImageQuality.toFloat(),
-                    onValueChange = { viewModel.setOutputImageQuality(it.toInt()) },
-                    valueRange = 0f..100f,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = true,
-                    colors = androidx.compose.material3.SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.secondary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
-                    ),
-                    thumbShape = getThumbShape(uiState.sliderThumbShape),
-                    drawContainer = false
-                )
-            }
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.output_quality),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f)
+                    text = stringResource(R.string.output_format),
+                    style = MaterialTheme.typography.bodyLarge
                 )
+            }
+
+            SettingsGroupDivider()
+
+            // 图片间隔填充颜色
+            val isDark = when (uiState.themeMode) {
+                ThemeMode.AUTO -> isSystemInDarkTheme()
+                ThemeMode.DARK -> true
+                ThemeMode.LIGHT -> false
+            }
+            val presetColorHexes = listOf(
+                "#FF000000",
+                "#FFFFFFFF",
+                "#FFE57373",
+                "#FF81C784",
+                "#FF64B5F6"
+            )
+
+            ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                supportingContent = {
+                    var showColorPicker by remember { mutableStateOf(false) }
+                    val currentColor = ColorUtils.parseColorSafely(uiState.imageSpacingColor, Color.Black)
+                    val colorScrollState = rememberScrollState()
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalFadingEdge(colorScrollState)
+                            .horizontalScroll(colorScrollState)
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        presetColorHexes.forEach { hex ->
+                            val color = ColorUtils.parseColorSafely(hex, Color.Black)
+                            val isSelected = uiState.imageSpacingColor.equals(hex, ignoreCase = true)
+                            SpacingColorCircle(
+                                color = color,
+                                isSelected = isSelected,
+                                onClick = { viewModel.setImageSpacingColor(hex) },
+                                isDark = isDark
+                            )
+                        }
+
+                        val isCustom = presetColorHexes.none { hex ->
+                            uiState.imageSpacingColor.equals(hex, ignoreCase = true)
+                        }
+                        RainbowColorCircle(
+                            isSelected = isCustom,
+                            onClick = { showColorPicker = true },
+                            isDark = isDark
+                        )
+                    }
+
+                    if (showColorPicker) {
+                        SpacingColorPickerDialog(
+                            initialColor = currentColor,
+                            onColorSelected = { color ->
+                                viewModel.setImageSpacingColor(ColorUtils.formatColorToHex(color))
+                            },
+                            onDismissRequest = { showColorPicker = false }
+                        )
+                    }
+                }
+            ) {
                 Text(
-                    text = "${uiState.outputImageQuality}%",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(end = 16.dp)
+                    text = stringResource(R.string.spacing_fill_color),
+                    style = MaterialTheme.typography.bodyLarge
                 )
+            }
+
+            // 输出图片质量滑块 (仅在 JPEG 或 WEBP 格式时显示)
+            if (uiState.outputImageFormat == 1 || uiState.outputImageFormat == 2) {
+                SettingsGroupDivider()
+
+                ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    supportingContent = {
+                        FancySlider(
+                            value = uiState.outputImageQuality.toFloat(),
+                            onValueChange = { viewModel.setOutputImageQuality(it.toInt()) },
+                            valueRange = 0f..100f,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = true,
+                            colors = chimeraSliderColors(),
+                            thumbShape = getThumbShape(uiState.sliderThumbShape),
+                            drawContainer = false
+                        )
+                    }
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.output_quality),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = "${uiState.outputImageQuality}%",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                    }
+                }
             }
         }
     }
-
-    HorizontalDivider(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        thickness = DividerDefaults.Thickness,
-        color = DividerDefaults.color.copy(alpha = 0.5f)
-    )
 }
 
 fun getThumbShape(shapeIndex: Int): androidx.compose.ui.graphics.Shape {
@@ -269,19 +255,19 @@ fun SpacingColorCircle(
         contentPadding = PaddingValues(0.dp),
         colors = if (isSelected) {
             ButtonDefaults.outlinedButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             )
         } else {
             ButtonDefaults.outlinedButtonColors(
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f),
                 contentColor = MaterialTheme.colorScheme.onSurface
             )
         },
         border = if (isSelected) {
-            null
+            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
         } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            null
         }
     ) {
         Box(

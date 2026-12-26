@@ -18,19 +18,16 @@
 package com.rerokutosei.chimera.ui.main
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.SlowMotionVideo
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rerokutosei.chimera.R
 
@@ -38,69 +35,92 @@ import com.rerokutosei.chimera.R
 fun BottomActionButtons(
     uiState: MainUiState,
     isCutMode: Boolean = false,
-    isPageEntered: Boolean,
-    isDataLoaded: Boolean,
+    controlsEnabled: Boolean,
     onClearImages: () -> Unit,
     onStartStitching: () -> Unit,
     onStartCutting: () -> Unit = {},
     onNavigateToStitch: () -> Unit,
-    isStartButtonEnabled: Boolean = true
+    isStartButtonEnabled: Boolean = true,
+    onAddImages: () -> Unit = {}
 ) {
+    val buttonPadding = PaddingValues(horizontal = 8.dp)
+
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // 清空图片按钮
-        Button(
+        FilledTonalButton(
             onClick = {
-                if (isPageEntered && isDataLoaded) {
+                if (controlsEnabled) {
                     onClearImages()
                 }
             },
             modifier = Modifier.weight(1f),
-            enabled = uiState.selectedImages.isNotEmpty() && isPageEntered && isDataLoaded
+            contentPadding = buttonPadding,
+            enabled = uiState.selectedImages.isNotEmpty() && controlsEnabled
         ) {
-            Icon(Icons.Rounded.DeleteSweep, null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.clear_images))
+            Text(
+                text = stringResource(R.string.clear_images),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
 
-        Spacer(modifier = Modifier.width(16.dp))
+        // 添加图片按钮
+        FilledTonalButton(
+            onClick = {
+                if (controlsEnabled) {
+                    onAddImages()
+                }
+            },
+            modifier = Modifier.weight(1f),
+            contentPadding = buttonPadding,
+            enabled = controlsEnabled
+        ) {
+            Text(
+                text = stringResource(R.string.add_images),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
 
         // 开始拼接/切割按钮
         if (isCutMode) {
             Button(
                 onClick = {
-                    if (isPageEntered && isDataLoaded) {
-                        if (uiState.selectedImages.isNotEmpty()) {
-                            onNavigateToStitch()
-                            onStartCutting()
-                        }
+                    if (controlsEnabled && uiState.selectedImages.isNotEmpty()) {
+                        onNavigateToStitch()
+                        onStartCutting()
                     }
                 },
                 modifier = Modifier.weight(1f),
-                enabled = uiState.selectedImages.isNotEmpty() && isPageEntered && isDataLoaded
+                contentPadding = buttonPadding,
+                enabled = uiState.selectedImages.isNotEmpty() && controlsEnabled && isStartButtonEnabled
             ) {
-                Icon(Icons.Rounded.SlowMotionVideo, null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.start_cutting))
+                Text(
+                    text = stringResource(R.string.start_splitting),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         } else {
             Button(
                 onClick = {
-                    if (isPageEntered && isDataLoaded) {
-                        if (uiState.selectedImages.size >= 2) {
-                            onNavigateToStitch()
-                            onStartStitching()
-                        }
+                    if (controlsEnabled && uiState.selectedImages.size >= 2) {
+                        onNavigateToStitch()
+                        onStartStitching()
                     }
                 },
                 modifier = Modifier.weight(1f),
-                enabled = uiState.selectedImages.size >= 2 && isPageEntered && isDataLoaded && isStartButtonEnabled
+                contentPadding = buttonPadding,
+                enabled = uiState.selectedImages.size >= 2 && controlsEnabled && isStartButtonEnabled
             ) {
-                Icon(Icons.Rounded.SlowMotionVideo, null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.start_stitching))
+                Text(
+                    text = stringResource(R.string.start_stitching),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

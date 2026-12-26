@@ -22,6 +22,8 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -30,6 +32,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -39,6 +44,15 @@ import com.rerokutosei.chimera.data.model.PredefinedColorSchemes
 import com.rerokutosei.chimera.data.model.ThemeMode
 import com.rerokutosei.chimera.data.repository.ThemeRepository
 import com.rerokutosei.chimera.utils.color.ColorUtils
+
+@Composable
+fun chimeraSliderColors(): SliderColors = SliderDefaults.colors(
+    thumbColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    activeTrackColor = MaterialTheme.colorScheme.primary,
+    inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+    activeTickColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.55f),
+    inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.32f)
+)
 
 @Composable
 fun AppTheme(
@@ -90,50 +104,7 @@ private fun getColorScheme(
 ): androidx.compose.material3.ColorScheme {
     return when {
         dynamicColor && selectedColorScheme == "dynamic" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-
-            val originalScheme =
-                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-
-            // 创建一个新的色彩方案，其中主色、次色、第三色使用相反主题的值
-            val invertedScheme = if (darkTheme) {
-                // 在深色主题下，使用浅色主题的主色系列，但保持深色主题的背景色
-                val lightScheme = dynamicLightColorScheme(context)
-                originalScheme.copy(
-                    primary = lightScheme.primary,
-                    onPrimary = lightScheme.onPrimary,
-                    primaryContainer = lightScheme.primaryContainer,
-                    onPrimaryContainer = lightScheme.onPrimaryContainer,
-                    inversePrimary = lightScheme.inversePrimary,
-                    secondary = lightScheme.secondary,
-                    onSecondary = lightScheme.onSecondary,
-                    secondaryContainer = lightScheme.secondaryContainer,
-                    onSecondaryContainer = lightScheme.onSecondaryContainer,
-                    tertiary = lightScheme.tertiary,
-                    onTertiary = lightScheme.onTertiary,
-                    tertiaryContainer = lightScheme.tertiaryContainer,
-                    onTertiaryContainer = lightScheme.onTertiaryContainer
-                )
-            } else {
-                // 在浅色主题下，使用深色主题的主色系列，但保持浅色主题的背景色
-                val darkScheme = dynamicDarkColorScheme(context)
-                originalScheme.copy(
-                    primary = darkScheme.primary,
-                    onPrimary = darkScheme.onPrimary,
-                    primaryContainer = darkScheme.primaryContainer,
-                    onPrimaryContainer = darkScheme.onPrimaryContainer,
-                    inversePrimary = darkScheme.inversePrimary,
-                    secondary = darkScheme.secondary,
-                    onSecondary = darkScheme.onSecondary,
-                    secondaryContainer = darkScheme.secondaryContainer,
-                    onSecondaryContainer = darkScheme.onSecondaryContainer,
-                    tertiary = darkScheme.tertiary,
-                    onTertiary = darkScheme.onTertiary,
-                    tertiaryContainer = darkScheme.tertiaryContainer,
-                    onTertiaryContainer = darkScheme.onTertiaryContainer
-                )
-            }
-
-            invertedScheme
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
 
         // 自定义颜色方案
@@ -174,38 +145,15 @@ private fun getCustomColorScheme(
         PredefinedColorSchemes.bocchi.tertiary
     }
 
-    // 调整自定义颜色以适应深色主题
-    val adjustedScheme = if (darkTheme) {
-        PredefinedColorSchemes.adjustColorsForDarkTheme(
-            ColorScheme(
-                name = "custom",
-                primary = primary,
-                secondary = secondary,
-                tertiary = tertiary
-            )
-        )
-    } else {
-        ColorScheme(
+    return buildSeedColorScheme(
+        scheme = ColorScheme(
             name = "custom",
             primary = primary,
             secondary = secondary,
             tertiary = tertiary
-        )
-    }
-
-    return if (darkTheme) {
-        darkColorScheme(
-            primary = adjustedScheme.primary,
-            secondary = adjustedScheme.secondary,
-            tertiary = adjustedScheme.tertiary
-        )
-    } else {
-        lightColorScheme(
-            primary = adjustedScheme.primary,
-            secondary = adjustedScheme.secondary,
-            tertiary = adjustedScheme.tertiary
-        )
-    }
+        ),
+        darkTheme = darkTheme
+    )
 }
 
 /**
@@ -223,25 +171,115 @@ private fun getPredefinedColorScheme(
     darkTheme: Boolean
 ): androidx.compose.material3.ColorScheme {
     val scheme = PredefinedColorSchemes.findByName(selectedColorScheme)
-    val adjustedScheme = if (darkTheme) {
-        PredefinedColorSchemes.adjustColorsForDarkTheme(scheme)
-    } else {
-        scheme
+    return buildSeedColorScheme(scheme = scheme, darkTheme = darkTheme)
+}
+
+private fun buildSeedColorScheme(
+    scheme: ColorScheme,
+    darkTheme: Boolean
+): androidx.compose.material3.ColorScheme {
+    val pHsv = ColorUtils.colorToHSV(scheme.primary)
+    val h = pHsv[0]
+    val s = pHsv[1]
+    val isYellowHue = h in 40f..70f && s > 0.4f
+
+    fun onColorFor(bg: Color): Color =
+        if (bg.luminance() > 0.42f || (isYellowHue && bg.luminance() > 0.28f)) {
+            Color(0xFF221A00)
+        } else {
+            Color.White
+        }
+
+    if (darkTheme) {
+        val adjusted = PredefinedColorSchemes.adjustColorsForDarkTheme(scheme)
+        val primary = adjusted.primary
+        val secondary = adjusted.secondary
+        val tertiary = adjusted.tertiary
+        val surface = Color(0xFF111114)
+        val surfaceContainer = Color(0xFF1F1F24)
+        val brightAccentText = lerp(Color.White, scheme.primary, 0.78f)
+        val primaryContainer = primary.copy(alpha = 0.28f).compositeOver(surfaceContainer)
+        val secondaryContainer = primary.copy(alpha = 0.22f).compositeOver(surfaceContainer)
+        val tertiaryContainer = tertiary.copy(alpha = 0.24f).compositeOver(surfaceContainer)
+
+        return darkColorScheme(
+            primary = primary,
+            onPrimary = onColorFor(primary),
+            primaryContainer = primaryContainer,
+            onPrimaryContainer = brightAccentText,
+            inversePrimary = scheme.primary,
+            secondary = secondary,
+            onSecondary = onColorFor(secondary),
+            secondaryContainer = secondaryContainer,
+            onSecondaryContainer = brightAccentText,
+            tertiary = tertiary,
+            onTertiary = onColorFor(tertiary),
+            tertiaryContainer = tertiaryContainer,
+            onTertiaryContainer = lerp(Color.White, scheme.tertiary, 0.78f),
+            background = surface,
+            onBackground = Color(0xFFECECF0),
+            surface = surface,
+            onSurface = Color(0xFFECECF0),
+            surfaceVariant = Color(0xFF2B2B33),
+            onSurfaceVariant = Color(0xFFA8A8B2),
+            surfaceContainerLowest = Color(0xFF0B0B0D),
+            surfaceContainerLow = Color(0xFF18181C),
+            surfaceContainer = surfaceContainer,
+            surfaceContainerHigh = Color(0xFF27272D),
+            surfaceContainerHighest = Color(0xFF313138),
+            outline = Color(0xFF72727D),
+            outlineVariant = Color(0xFF383842),
+            inverseSurface = Color(0xFFECECF0),
+            inverseOnSurface = Color(0xFF1C1C21),
+            surfaceTint = primary
+        )
     }
 
-    return if (darkTheme) {
-        darkColorScheme(
-            primary = adjustedScheme.primary,
-            secondary = adjustedScheme.secondary,
-            tertiary = adjustedScheme.tertiary
-        )
+    val primary = scheme.primary
+    val secondary = scheme.secondary
+    val tertiary = scheme.tertiary
+    val surface = Color(0xFFFAFAFC)
+    val surfaceContainer = Color(0xFFF0F0F3)
+    val vividAccentText = if (isYellowHue) {
+        Color.hsv(h, s.coerceAtLeast(0.75f), 0.56f)
     } else {
-        lightColorScheme(
-            primary = adjustedScheme.primary,
-            secondary = adjustedScheme.secondary,
-            tertiary = adjustedScheme.tertiary
-        )
+        Color.hsv(h, s.coerceAtLeast(0.55f).coerceAtMost(0.95f), pHsv[2].coerceAtMost(0.78f))
     }
+    val primaryContainer = lerp(Color.White, primary, 0.20f)
+    val secondaryContainer = lerp(Color.White, primary, 0.16f)
+    val tertiaryContainer = lerp(Color.White, tertiary, 0.18f)
+
+    return lightColorScheme(
+        primary = primary,
+        onPrimary = onColorFor(primary),
+        primaryContainer = primaryContainer,
+        onPrimaryContainer = vividAccentText,
+        inversePrimary = PredefinedColorSchemes.adjustColorsForDarkTheme(scheme).primary,
+        secondary = secondary,
+        onSecondary = onColorFor(secondary),
+        secondaryContainer = secondaryContainer,
+        onSecondaryContainer = vividAccentText,
+        tertiary = tertiary,
+        onTertiary = onColorFor(tertiary),
+        tertiaryContainer = tertiaryContainer,
+        onTertiaryContainer = vividAccentText,
+        background = surface,
+        onBackground = Color(0xFF1B1B1F),
+        surface = surface,
+        onSurface = Color(0xFF1B1B1F),
+        surfaceVariant = Color(0xFFE7E7EC),
+        onSurfaceVariant = Color(0xFF56565F),
+        surfaceContainerLowest = Color.White,
+        surfaceContainerLow = Color(0xFFF5F5F7),
+        surfaceContainer = surfaceContainer,
+        surfaceContainerHigh = Color(0xFFE8E8EC),
+        surfaceContainerHighest = Color(0xFFDFDFE5),
+        outline = Color(0xFF8C8C96),
+        outlineVariant = Color(0xFFD5D5DC),
+        inverseSurface = Color(0xFF28282E),
+        inverseOnSurface = Color(0xFFF4F4F7),
+        surfaceTint = primary
+    )
 }
 
 /**
