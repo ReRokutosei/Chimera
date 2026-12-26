@@ -433,7 +433,7 @@ potential-bugs:
     ignoreFunctionCall: []
   ImplicitDefaultLocale:
     active: true
-    excludes: ['**/ColorScheme.kt', '**/ColorUtils.kt']
+    excludes: ['**/ColorUtils.kt']
   ImplicitUnitReturnType:
     active: false
     allowExplicitReturnType: true

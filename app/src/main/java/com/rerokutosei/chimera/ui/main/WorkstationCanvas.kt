@@ -66,7 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rerokutosei.chimera.R
-import com.rerokutosei.chimera.data.model.CutConfig
+import com.rerokutosei.chimera.data.model.SplitConfig
 import com.rerokutosei.chimera.data.model.ImageInfo
 import com.rerokutosei.chimera.ui.viewer.AdaptiveImageDisplay
 import com.rerokutosei.chimera.ui.viewer.ImageResultPreviewer
@@ -83,7 +83,7 @@ import kotlinx.coroutines.withContext
 fun WorkstationCanvas(
     isCutMode: Boolean,
     selectedImages: List<ImageInfo>,
-    cutConfig: CutConfig,
+    cutConfig: SplitConfig,
     stitchedBitmap: Bitmap?,
     isCutPreviewActive: Boolean,
     isCutSaving: Boolean,

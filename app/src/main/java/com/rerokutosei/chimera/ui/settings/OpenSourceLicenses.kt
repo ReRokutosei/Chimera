@@ -117,14 +117,15 @@ fun OpenSourceLicensesDialog(
                         url = "https://github.com/T8RIN/ImageToolbox"
                     )
                 }
-                if (openSourceLibraries != null) {
-                    items(openSourceLibraries!!) { library ->
+                val libraries = openSourceLibraries
+                if (libraries != null) {
+                    items(libraries) { library ->
                         OpenSourceLibraryItem(library)
                     }
                 } else {
                     item {
                         Text(
-                            text = "Loading...",
+                            text = stringResource(R.string.loading),
                             modifier = Modifier.padding(16.dp)
                         )
                     }

@@ -27,7 +27,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.rerokutosei.chimera.data.model.CutConfig
+import com.rerokutosei.chimera.data.model.SplitConfig
 import com.rerokutosei.chimera.ui.main.OverlayMode
 import com.rerokutosei.chimera.ui.main.StitchMode
 import com.rerokutosei.chimera.ui.main.WidthScale
@@ -133,11 +133,11 @@ class StitchSettingsManager private constructor(private val context: Context) {
     suspend fun setImageSpacingColor(color: String) =
         context.dataStore.setPref(PreferencesKeys.IMAGE_SPACING_COLOR, color)
 
-    fun getCutConfigFlow(): Flow<CutConfig> {
+    fun getCutConfigFlow(): Flow<SplitConfig> {
         return context.dataStore.data
             .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
             .map { preferences ->
-                CutConfig.fromStoredValues(
+                SplitConfig.fromStoredValues(
                     rows = preferences[PreferencesKeys.CUT_ROWS],
                     cols = preferences[PreferencesKeys.CUT_COLS],
                     legacyPresetId = preferences[PreferencesKeys.CUT_PRESET],
@@ -146,7 +146,7 @@ class StitchSettingsManager private constructor(private val context: Context) {
             }
     }
 
-    suspend fun setCutConfig(config: CutConfig) {
+    suspend fun setCutConfig(config: SplitConfig) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.CUT_ROWS] = config.rows
             preferences[PreferencesKeys.CUT_COLS] = config.cols

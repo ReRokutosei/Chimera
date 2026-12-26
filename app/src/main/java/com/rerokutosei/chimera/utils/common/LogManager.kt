@@ -22,9 +22,6 @@ import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -62,7 +59,7 @@ class LogManager private constructor(context: Context) {
     @Volatile
     private var currentLogLevel = LOG_LEVEL_INFO
     private val logDateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
-    private val logMutex = Mutex()
+    private val fileLock = Any()
     private val logScope = CoroutineScope(Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
 
     /**
@@ -157,26 +154,18 @@ class LogManager private constructor(context: Context) {
     }
 
     /**
-     * 同步写入日志到文件
+     * 同步写入日志到文件（直接线程安全追加，避免在调用线程上 runBlocking 等待协程锁）
      */
     private fun writeLogToFileSync(level: String, tag: String, message: String) {
-        try {
-            runBlocking {
-                writeLogEntry(level, tag, message)
-            }
-        } catch (e: Exception) {
-            if (tag != TAG) {
-                this.error(TAG, "同步写入日志文件失败", e)
-            }
-        }
+        writeLogEntry(level, tag, message)
     }
 
     /**
      * 实际的日志写入操作
      */
-    private suspend fun writeLogEntry(level: String, tag: String, message: String) {
+    private fun writeLogEntry(level: String, tag: String, message: String) {
         try {
-            logMutex.withLock {
+            synchronized(fileLock) {
                 val logFile = getLogFile()
 
                 if (logFile.exists() && logFile.length() > MAX_LOG_FILE_SIZE) {
@@ -191,10 +180,8 @@ class LogManager private constructor(context: Context) {
                     parentDir.mkdirs()
                 }
 
-                synchronized(this) {
-                    FileOutputStream(logFile, true).use { fos ->
-                        fos.write(logEntry.toByteArray())
-                    }
+                FileOutputStream(logFile, true).use { fos ->
+                    fos.write(logEntry.toByteArray())
                 }
             }
         } catch (e: Exception) {

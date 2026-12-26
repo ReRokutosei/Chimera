@@ -20,7 +20,6 @@ package com.rerokutosei.chimera.ui.theme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
@@ -44,7 +43,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rerokutosei.chimera.data.model.ColorScheme
+import com.rerokutosei.chimera.data.model.AppColorScheme
 import com.rerokutosei.chimera.utils.color.ColorUtils
 
 /**
@@ -58,7 +57,7 @@ import com.rerokutosei.chimera.utils.color.ColorUtils
  */
 @Composable
 fun ColorSchemePreview(
-    colorScheme: ColorScheme,
+    colorScheme: AppColorScheme,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -121,7 +120,7 @@ fun ColorSchemePreview(
  * 绘制颜色方案
  */
 private fun DrawScope.drawColorScheme(
-    colorScheme: ColorScheme,
+    colorScheme: AppColorScheme,
     canvasSize: Size,
     dynamicColorScheme: androidx.compose.material3.ColorScheme? = null,
     isDarkTheme: Boolean = false
@@ -186,7 +185,7 @@ fun RainbowColorCircle(
     modifier: Modifier = Modifier,
     isSelected: Boolean,
     onClick: () -> Unit,
-    isDark: Boolean = isSystemInDarkTheme(),
+    isDark: Boolean = shouldUseDarkTheme(),
 ) {
     val containerColor =
         if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
@@ -265,7 +264,7 @@ private fun DrawScope.rainbowColors(
  * 绘制常规色彩方案
  */
 private fun DrawScope.drawRegularColorScheme(
-    colorScheme: ColorScheme,
+    colorScheme: AppColorScheme,
     canvasSize: Size
 ) {
     // 绘制上半圆 - 主色

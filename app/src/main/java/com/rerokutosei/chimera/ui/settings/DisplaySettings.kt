@@ -23,7 +23,6 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,11 +65,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rerokutosei.chimera.R
-import com.rerokutosei.chimera.data.model.ColorScheme
+import com.rerokutosei.chimera.data.model.AppColorScheme
 import com.rerokutosei.chimera.data.model.PredefinedColorSchemes
 import com.rerokutosei.chimera.data.model.ThemeMode
 import com.rerokutosei.chimera.ui.theme.ColorSchemePreview
 import com.rerokutosei.chimera.ui.theme.CustomColorPickerDialog
+import com.rerokutosei.chimera.ui.theme.shouldUseDarkTheme
 import com.rerokutosei.chimera.utils.color.ColorUtils
 import com.t8rin.fancyslider.shapes.DropletShape
 import com.t8rin.fancyslider.shapes.EggShape
@@ -137,7 +137,7 @@ fun ThemeModeSettings(
                 ThemeModeIconButton(
                     selected = uiState.themeMode == ThemeMode.AUTO,
                     onClick = { viewModel.setThemeMode(ThemeMode.AUTO) },
-                    selectedIcon = if (isSystemInDarkTheme()) Icons.Rounded.BrightnessMedium else Icons.Rounded.BrightnessHigh,
+                    selectedIcon = if (shouldUseDarkTheme()) Icons.Rounded.BrightnessMedium else Icons.Rounded.BrightnessHigh,
                     unselectedIcon = Icons.Rounded.BrightnessAuto,
                     contentDescription = stringResource(R.string.auto_mode)
                 )
@@ -194,11 +194,7 @@ fun ThemeColorSettings(
                     .padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                val shouldUseDarkThemePreview = when (uiState.themeMode) {
-                    ThemeMode.AUTO -> isSystemInDarkTheme() // 自动模式，跟随系统
-                    ThemeMode.DARK -> true // 深色模式
-                    ThemeMode.LIGHT -> false // 浅色模式
-                }
+                val shouldUseDarkThemePreview = shouldUseDarkTheme()
 
                 // 预定义颜色方案网格
                 Row(
@@ -248,11 +244,11 @@ fun ThemeColorSettings(
 
                     // 只有在已有自定义颜色时才显示自定义颜色选择器入口和已保存的方案
                     if (hasCustomColors) {
-                        val customScheme = ColorScheme(
+                        val customScheme = AppColorScheme(
                             name = "custom",
-                            primary = parseColorString(uiState.customPrimaryColor),
-                            secondary = parseColorString(uiState.customSecondaryColor),
-                            tertiary = parseColorString(uiState.customTertiaryColor)
+                            primary = ColorUtils.parseColorString(uiState.customPrimaryColor),
+                            secondary = ColorUtils.parseColorString(uiState.customSecondaryColor),
+                            tertiary = ColorUtils.parseColorString(uiState.customTertiaryColor)
                         )
 
                         ColorSchemeItem(
@@ -300,14 +296,6 @@ fun ThemeColorSettings(
             style = MaterialTheme.typography.bodyLarge
         )
     }
-}
-
-/**
- * 解析颜色字符串
- * 支持多种格式：#AARRGGBB, #RRGGBB, Color(0.0, 1.0, 0.29411766, 1.0, sRGB IEC61966-2.1)
- */
-private fun parseColorString(colorString: String): androidx.compose.ui.graphics.Color {
-    return ColorUtils.parseColorString(colorString)
 }
 
 @Composable
@@ -425,7 +413,7 @@ fun ThemeModeIconButton(
 @Composable
 fun ColorSchemeItem(
     modifier: Modifier = Modifier,
-    colorScheme: ColorScheme,
+    colorScheme: AppColorScheme,
     isSelected: Boolean,
     isDarkThemePreview: Boolean,
     onClick: () -> Unit,
@@ -447,8 +435,8 @@ fun ColorSchemeItem(
     }
 }
 
-private fun getColorSchemes(): List<Triple<String, ColorScheme, Boolean>> {
-    val schemes = mutableListOf<Triple<String, ColorScheme, Boolean>>()
+private fun getColorSchemes(): List<Triple<String, AppColorScheme, Boolean>> {
+    val schemes = mutableListOf<Triple<String, AppColorScheme, Boolean>>()
 
     schemes.add(Triple("bocchi", PredefinedColorSchemes.bocchi, false))
     schemes.add(Triple("nijika", PredefinedColorSchemes.nijika, false))

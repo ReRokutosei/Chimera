@@ -17,7 +17,7 @@
 
 package com.rerokutosei.chimera.data.model
 
-data class CutConfig(
+data class SplitConfig(
     val rows: Int = DEFAULT_ROWS,
     val cols: Int = DEFAULT_COLS
 ) {
@@ -33,10 +33,10 @@ data class CutConfig(
 
     val id: String get() = "${rows}x${cols}"
 
-    fun withCols(newCols: Int): CutConfig =
+    fun withCols(newCols: Int): SplitConfig =
         copy(cols = newCols.coerceIn(MIN_DIMENSION, MAX_DIMENSION))
 
-    fun withRows(newRows: Int): CutConfig =
+    fun withRows(newRows: Int): SplitConfig =
         copy(rows = newRows.coerceIn(MIN_DIMENSION, MAX_DIMENSION))
 
     companion object {
@@ -46,17 +46,17 @@ data class CutConfig(
         const val DEFAULT_ROWS = 1
         const val DEFAULT_COLS = 4
 
-        val DEFAULT = CutConfig(rows = DEFAULT_ROWS, cols = DEFAULT_COLS)
+        val DEFAULT = SplitConfig(rows = DEFAULT_ROWS, cols = DEFAULT_COLS)
 
         private val DIMENSIONS_REGEX = Regex("^(\\d+)x(\\d+)$")
 
-        fun fromId(id: String?): CutConfig {
+        fun fromId(id: String?): SplitConfig {
             if (id == null) return DEFAULT
             return when (id) {
-                "2", "grid_4" -> CutConfig(rows = 2, cols = 2)
-                "3", "grid_9" -> CutConfig(rows = 3, cols = 3)
-                "x_3" -> CutConfig(rows = 1, cols = 3)
-                "x_4" -> CutConfig(rows = 1, cols = 4)
+                "2", "grid_4" -> SplitConfig(rows = 2, cols = 2)
+                "3", "grid_9" -> SplitConfig(rows = 3, cols = 3)
+                "x_3" -> SplitConfig(rows = 1, cols = 3)
+                "x_4" -> SplitConfig(rows = 1, cols = 4)
                 else -> {
                     val match = DIMENSIONS_REGEX.matchEntire(id) ?: return DEFAULT
                     val parsedRows = match.groupValues[1].toIntOrNull() ?: return DEFAULT
@@ -71,7 +71,7 @@ data class CutConfig(
             cols: Int?,
             legacyPresetId: String?,
             legacyGrid: Int?
-        ): CutConfig {
+        ): SplitConfig {
             if (rows != null && cols != null) {
                 return sanitized(rows, cols)
             }
@@ -79,16 +79,16 @@ data class CutConfig(
                 return fromId(legacyPresetId)
             }
             return when (legacyGrid) {
-                2 -> CutConfig(rows = 2, cols = 2)
-                3 -> CutConfig(rows = 3, cols = 3)
+                2 -> SplitConfig(rows = 2, cols = 2)
+                3 -> SplitConfig(rows = 3, cols = 3)
                 else -> DEFAULT
             }
         }
 
-        private fun sanitized(rawRows: Int, rawCols: Int): CutConfig {
+        private fun sanitized(rawRows: Int, rawCols: Int): SplitConfig {
             val safeRows = rawRows.coerceIn(MIN_DIMENSION, MAX_DIMENSION)
             val safeCols = rawCols.coerceIn(MIN_DIMENSION, MAX_DIMENSION)
-            return CutConfig(rows = safeRows, cols = safeCols)
+            return SplitConfig(rows = safeRows, cols = safeCols)
         }
     }
 }

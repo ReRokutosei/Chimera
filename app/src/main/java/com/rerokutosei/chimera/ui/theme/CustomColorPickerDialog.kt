@@ -18,7 +18,6 @@
 package com.rerokutosei.chimera.ui.theme
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,19 +40,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.skydoves.colorpicker.compose.AlphaSlider
 import com.github.skydoves.colorpicker.compose.AlphaTile
 import com.github.skydoves.colorpicker.compose.BrightnessSlider
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
 import com.rerokutosei.chimera.R
-import com.rerokutosei.chimera.data.model.ColorScheme
+import com.rerokutosei.chimera.data.model.AppColorScheme
 import com.rerokutosei.chimera.data.model.PredefinedColorSchemes
-import com.rerokutosei.chimera.data.repository.ThemeRepository
 import com.rerokutosei.chimera.utils.color.ColorUtils
 
 /**
@@ -63,20 +59,12 @@ import com.rerokutosei.chimera.utils.color.ColorUtils
  */
 @Composable
 fun CustomColorPickerDialog(
-    onColorSelected: (ColorScheme) -> Unit,
+    onColorSelected: (AppColorScheme) -> Unit,
     onDismissRequest: () -> Unit
 ) {
     val controller = rememberColorPickerController()
     var selectedColor by remember { mutableStateOf(Color.Red) }
-    val context = LocalContext.current
-    val themeSettingsManager = ThemeRepository.getInstance(context)
-    val isDarkTheme by themeSettingsManager.getThemeModeFlow()
-        .collectAsStateWithLifecycle(initialValue = com.rerokutosei.chimera.data.model.ThemeMode.AUTO)
-    val isCurrentlyDark = when (isDarkTheme) {
-        com.rerokutosei.chimera.data.model.ThemeMode.AUTO -> isSystemInDarkTheme()
-        com.rerokutosei.chimera.data.model.ThemeMode.DARK -> true
-        com.rerokutosei.chimera.data.model.ThemeMode.LIGHT -> false
-    }
+    val isCurrentlyDark = shouldUseDarkTheme()
 
     AlertDialog(
         onDismissRequest = onDismissRequest,

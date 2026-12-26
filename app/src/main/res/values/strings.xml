@@ -21,6 +21,7 @@
 
     <!-- Open Source Licenses -->
     <string name="open_source_licenses">Open Source Licenses</string>
+    <string name="loading">Loading...</string>
     <string name="gpl_license_header">License</string>
     <string name="gpl_license_description">This project is licensed under the GNU General Public License v3.0.\nBy using this software, you agree to the terms of the license, which\ninclude conditions for copying, distribution, and modification.</string>
 

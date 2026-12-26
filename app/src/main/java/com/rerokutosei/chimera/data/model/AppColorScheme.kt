@@ -28,6 +28,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
+import java.util.Locale
 
 // Color序列化器
 object ColorSerializer : KSerializer<Color> {
@@ -36,7 +37,7 @@ object ColorSerializer : KSerializer<Color> {
 
     override fun serialize(encoder: Encoder, value: Color) {
         val argb = value.toArgb()
-        encoder.encodeString(String.format("#%08X", argb))
+        encoder.encodeString(String.format(Locale.ROOT, "#%08X", argb))
     }
 
     override fun deserialize(decoder: Decoder): Color {
@@ -54,7 +55,7 @@ object ColorSerializer : KSerializer<Color> {
  * @param isDynamic 是否为动态色彩
  */
 @Serializable
-data class ColorScheme(
+data class AppColorScheme(
     val name: String,
     @Serializable(with = ColorSerializer::class)
     val primary: Color,
@@ -69,7 +70,7 @@ data class ColorScheme(
     }
 
     companion object {
-        fun fromSerializedString(serialized: String): ColorScheme {
+        fun fromSerializedString(serialized: String): AppColorScheme {
             return Json.decodeFromString(serialized)
         }
     }

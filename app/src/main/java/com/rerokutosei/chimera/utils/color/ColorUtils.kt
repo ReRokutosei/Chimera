@@ -50,7 +50,7 @@ object ColorUtils {
         return try {
             // 如果是十六进制格式
             if (colorString.startsWith("#")) {
-                return Color(colorString.toColorInt())
+                return parseColorSafely(colorString, Color.Red)
             }
 
             // 如果是 Color(r, g, b, a, ...) 格式
@@ -71,7 +71,7 @@ object ColorUtils {
             }
 
             // 默认尝试解析
-            Color(colorString.toColorInt())
+            parseColorSafely(colorString, Color.Red)
         } catch (e: Exception) {
             // 如果所有方法都失败，返回默认颜色
             Color.Red

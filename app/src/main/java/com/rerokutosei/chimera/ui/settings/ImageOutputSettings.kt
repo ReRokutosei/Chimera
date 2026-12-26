@@ -20,7 +20,6 @@ package com.rerokutosei.chimera.ui.settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,10 +51,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rerokutosei.chimera.R
-import com.rerokutosei.chimera.data.model.ThemeMode
 import com.rerokutosei.chimera.ui.theme.RainbowColorCircle
 import com.rerokutosei.chimera.ui.theme.SpacingColorPickerDialog
 import com.rerokutosei.chimera.ui.theme.chimeraSliderColors
+import com.rerokutosei.chimera.ui.theme.shouldUseDarkTheme
 import com.rerokutosei.chimera.utils.color.ColorUtils
 import com.t8rin.fancyslider.fancy.FancySlider
 
@@ -117,11 +116,7 @@ fun ImageOutputSettingsSection(
             SettingsGroupDivider()
 
             // 图片间隔填充颜色
-            val isDark = when (uiState.themeMode) {
-                ThemeMode.AUTO -> isSystemInDarkTheme()
-                ThemeMode.DARK -> true
-                ThemeMode.LIGHT -> false
-            }
+            val isDark = shouldUseDarkTheme()
             val presetColorHexes = listOf(
                 "#FF000000",
                 "#FFFFFFFF",
@@ -241,7 +236,7 @@ fun SpacingColorCircle(
     color: Color,
     isSelected: Boolean,
     onClick: () -> Unit,
-    isDark: Boolean = isSystemInDarkTheme()
+    isDark: Boolean = shouldUseDarkTheme()
 ) {
     val size = 40.dp
     val innerSize = 28.dp

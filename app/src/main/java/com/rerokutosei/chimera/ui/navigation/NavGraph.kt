@@ -19,7 +19,6 @@ package com.rerokutosei.chimera.ui.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -219,7 +218,7 @@ fun AppNavGraph(
 
             LaunchedEffect(isCutModeParam, cutGridParam, pendingStitchUris) {
                 if (isCutModeParam == "true" && pendingStitchUris.isNotEmpty()) {
-                    val config = com.rerokutosei.chimera.data.model.CutConfig.fromId(cutGridParam)
+                    val config = com.rerokutosei.chimera.data.model.SplitConfig.fromId(cutGridParam)
                     imageViewerViewModel.setCutMode(
                         imageUris = pendingStitchUris,
                         gridCols = config.cols,

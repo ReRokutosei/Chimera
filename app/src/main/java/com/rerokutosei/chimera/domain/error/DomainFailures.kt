@@ -19,15 +19,15 @@ sealed interface StitchFailure {
     data class Unexpected(override val cause: Throwable) : StitchFailure
 }
 
-sealed interface CutFailure {
+sealed interface SplitFailure {
     val cause: Throwable?
         get() = null
 
-    data object NoImages : CutFailure
-    data object DecodeFailed : CutFailure
-    data object InvalidGrid : CutFailure
-    data class SplitFailed(override val cause: Throwable) : CutFailure
-    data class Unexpected(override val cause: Throwable) : CutFailure
+    data object NoImages : SplitFailure
+    data object DecodeFailed : SplitFailure
+    data object InvalidGrid : SplitFailure
+    data class SplitFailed(override val cause: Throwable) : SplitFailure
+    data class Unexpected(override val cause: Throwable) : SplitFailure
 }
 
 sealed interface SaveFailure {

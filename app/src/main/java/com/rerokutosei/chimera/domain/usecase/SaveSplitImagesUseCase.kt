@@ -1,8 +1,8 @@
 package com.rerokutosei.chimera.domain.usecase
 
 import android.net.Uri
-import com.rerokutosei.chimera.domain.error.CutFailure
 import com.rerokutosei.chimera.domain.error.SaveFailure
+import com.rerokutosei.chimera.domain.error.SplitFailure
 import com.rerokutosei.chimera.utils.image.BitmapLoader
 import com.rerokutosei.chimera.utils.image.ImageSaveResult
 import com.rerokutosei.chimera.utils.image.ImageSaver
@@ -11,7 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class SaveCutImagesUseCase(
+class SaveSplitImagesUseCase(
     private val bitmapLoader: BitmapLoader,
     private val imageSaver: ImageSaver
 ) {
@@ -19,10 +19,10 @@ class SaveCutImagesUseCase(
         imageUris: List<Uri>,
         cols: Int,
         rows: Int
-    ): CutSaveResult = withContext(Dispatchers.IO) {
-        if (imageUris.isEmpty()) return@withContext CutSaveResult.CutFailed(CutFailure.NoImages, 0)
-        if (cols <= 0 || rows <= 0) return@withContext CutSaveResult.CutFailed(
-            CutFailure.InvalidGrid,
+    ): SplitSaveResult = withContext(Dispatchers.IO) {
+        if (imageUris.isEmpty()) return@withContext SplitSaveResult.SplitFailed(SplitFailure.NoImages, 0)
+        if (cols <= 0 || rows <= 0) return@withContext SplitSaveResult.SplitFailed(
+            SplitFailure.InvalidGrid,
             0
         )
 
@@ -31,13 +31,13 @@ class SaveCutImagesUseCase(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            return@withContext CutSaveResult.SaveFailed(SaveFailure.Unexpected(e), 0)
+            return@withContext SplitSaveResult.SaveFailed(SaveFailure.Unexpected(e), 0)
         }
 
         var savedCount = 0
         imageUris.forEachIndexed { imageIndex, uri ->
             val source = bitmapLoader.loadBitmapFromUri(uri)
-                ?: return@withContext CutSaveResult.CutFailed(CutFailure.DecodeFailed, savedCount)
+                ?: return@withContext SplitSaveResult.SplitFailed(SplitFailure.DecodeFailed, savedCount)
             try {
                 for (row in 0 until rows) {
                     for (col in 0 until cols) {
@@ -48,14 +48,14 @@ class SaveCutImagesUseCase(
                         } catch (e: CancellationException) {
                             throw e
                         } catch (failure: OutOfMemoryError) {
-                            return@withContext CutSaveResult.CutFailed(
-                                CutFailure.SplitFailed(
+                            return@withContext SplitSaveResult.SplitFailed(
+                                SplitFailure.SplitFailed(
                                     failure
                                 ), savedCount
                             )
                         } catch (failure: Exception) {
-                            return@withContext CutSaveResult.CutFailed(
-                                CutFailure.SplitFailed(
+                            return@withContext SplitSaveResult.SplitFailed(
+                                SplitFailure.SplitFailed(
                                     failure
                                 ), savedCount
                             )
@@ -81,7 +81,7 @@ class SaveCutImagesUseCase(
                         when (saveResult) {
                             is ImageSaveResult.Success -> savedCount++
                             is ImageSaveResult.Failure -> {
-                                return@withContext CutSaveResult.SaveFailed(
+                                return@withContext SplitSaveResult.SaveFailed(
                                     saveResult.failure,
                                     savedCount
                                 )
@@ -94,12 +94,12 @@ class SaveCutImagesUseCase(
             }
         }
 
-        CutSaveResult.Success(savedCount)
+        SplitSaveResult.Success(savedCount)
     }
 }
 
-sealed interface CutSaveResult {
-    data class Success(val savedCount: Int) : CutSaveResult
-    data class CutFailed(val failure: CutFailure, val savedCount: Int) : CutSaveResult
-    data class SaveFailed(val failure: SaveFailure, val savedCount: Int) : CutSaveResult
+sealed interface SplitSaveResult {
+    data class Success(val savedCount: Int) : SplitSaveResult
+    data class SplitFailed(val failure: SplitFailure, val savedCount: Int) : SplitSaveResult
+    data class SaveFailed(val failure: SaveFailure, val savedCount: Int) : SplitSaveResult
 }

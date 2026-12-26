@@ -39,7 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.rerokutosei.chimera.data.model.ColorScheme
+import com.rerokutosei.chimera.data.model.AppColorScheme
 import com.rerokutosei.chimera.data.model.PredefinedColorSchemes
 import com.rerokutosei.chimera.data.model.ThemeMode
 import com.rerokutosei.chimera.data.repository.ThemeRepository
@@ -146,7 +146,7 @@ private fun getCustomColorScheme(
     }
 
     return buildSeedColorScheme(
-        scheme = ColorScheme(
+        scheme = AppColorScheme(
             name = "custom",
             primary = primary,
             secondary = secondary,
@@ -175,7 +175,7 @@ private fun getPredefinedColorScheme(
 }
 
 private fun buildSeedColorScheme(
-    scheme: ColorScheme,
+    scheme: AppColorScheme,
     darkTheme: Boolean
 ): androidx.compose.material3.ColorScheme {
     val pHsv = ColorUtils.colorToHSV(scheme.primary)

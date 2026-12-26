@@ -57,7 +57,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rerokutosei.chimera.R
-import com.rerokutosei.chimera.data.model.CutConfig
+import com.rerokutosei.chimera.data.model.SplitConfig
 import com.rerokutosei.chimera.ui.settings.getThumbShape
 import com.rerokutosei.chimera.ui.theme.chimeraSliderColors
 import com.t8rin.fancyslider.fancy.FancySlider
@@ -65,8 +65,8 @@ import com.t8rin.fancyslider.utils.helper.FancySliderDefaults
 import kotlin.math.roundToInt
 
 @Composable
-fun CutSettingsCard(
-    cutConfig: CutConfig,
+fun SplitSettingsCard(
+    cutConfig: SplitConfig,
     sliderThumbShape: Int,
     onColsChange: (Int) -> Unit,
     onRowsChange: (Int) -> Unit,
@@ -179,13 +179,13 @@ private fun CutAxisSliderRow(
             FancySlider(
                 value = value.toFloat(),
                 onValueChange = { raw ->
-                    val clamped = raw.roundToInt().coerceIn(CutConfig.MIN_DIMENSION, CutConfig.MAX_DIMENSION)
+                    val clamped = raw.roundToInt().coerceIn(SplitConfig.MIN_DIMENSION, SplitConfig.MAX_DIMENSION)
                     if (clamped != value) {
                         onValueChange(clamped)
                     }
                 },
-                valueRange = CutConfig.MIN_DIMENSION.toFloat()..CutConfig.MAX_DIMENSION.toFloat(),
-                steps = CutConfig.MAX_DIMENSION - CutConfig.MIN_DIMENSION - 1,
+                valueRange = SplitConfig.MIN_DIMENSION.toFloat()..SplitConfig.MAX_DIMENSION.toFloat(),
+                steps = SplitConfig.MAX_DIMENSION - SplitConfig.MIN_DIMENSION - 1,
                 colors = chimeraSliderColors(),
                 thumbShape = getThumbShape(sliderThumbShape),
                 drawContainer = false,
@@ -194,19 +194,19 @@ private fun CutAxisSliderRow(
             CutStepButton(
                 icon = Icons.Rounded.ChevronLeft,
                 contentDescription = stringResource(R.string.split_decrease),
-                enabled = value > CutConfig.MIN_DIMENSION,
+                enabled = value > SplitConfig.MIN_DIMENSION,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onValueChange((value - 1).coerceAtLeast(CutConfig.MIN_DIMENSION))
+                    onValueChange((value - 1).coerceAtLeast(SplitConfig.MIN_DIMENSION))
                 }
             )
             CutStepButton(
                 icon = Icons.Rounded.ChevronRight,
                 contentDescription = stringResource(R.string.split_increase),
-                enabled = value < CutConfig.MAX_DIMENSION,
+                enabled = value < SplitConfig.MAX_DIMENSION,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onValueChange((value + 1).coerceAtMost(CutConfig.MAX_DIMENSION))
+                    onValueChange((value + 1).coerceAtMost(SplitConfig.MAX_DIMENSION))
                 }
             )
         }

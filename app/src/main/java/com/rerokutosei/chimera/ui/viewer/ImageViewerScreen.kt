@@ -68,7 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rerokutosei.chimera.R
-import com.rerokutosei.chimera.domain.error.CutFailure
+import com.rerokutosei.chimera.domain.error.SplitFailure
 import com.rerokutosei.chimera.domain.error.SaveFailure
 import com.rerokutosei.chimera.domain.error.StitchFailure
 import com.rerokutosei.chimera.ui.stitch.StitchState
@@ -213,15 +213,15 @@ fun ImageViewerScreen(
             }
 
             val cutSaveMessage = when (val state = cutSaveState) {
-                CutSaveState.Idle, CutSaveState.Saving -> null
-                is CutSaveState.Success -> when {
+                SplitSaveState.Idle, SplitSaveState.Saving -> null
+                is SplitSaveState.Success -> when {
                     cutGridCols == 2 && cutGridRows == 2 -> stringResource(R.string.split_completed_4)
                     cutGridCols == 3 && cutGridRows == 3 -> stringResource(R.string.split_completed_9)
                     cutGridRows == 1 -> stringResource(R.string.split_completed_x)
                     else -> stringResource(R.string.split_completed_generic)
                 }
 
-                is CutSaveState.Failure -> cutSaveIssueMessage(state.issue)
+                is SplitSaveState.Failure -> cutSaveIssueMessage(state.issue)
             }
             cutSaveMessage?.let {
                 SaveResultDialog(it, viewModel::clearCutSaveState)
@@ -241,7 +241,7 @@ fun ImageViewerScreen(
 
             val perImageSlices = cutGridCols * cutGridRows
             val triggerSaveCurrent: (Int) -> Unit = { page ->
-                if (perImageSlices > com.rerokutosei.chimera.data.model.CutConfig.WARNING_TOTAL_SLICES) {
+                if (perImageSlices > com.rerokutosei.chimera.data.model.SplitConfig.WARNING_TOTAL_SLICES) {
                     pendingBatchSaveAction = perImageSlices to { viewModel.saveCurrentCutImage(page) }
                 } else {
                     viewModel.saveCurrentCutImage(page)
@@ -249,7 +249,7 @@ fun ImageViewerScreen(
             }
             val triggerSaveAll: () -> Unit = {
                 val totalSlices = perImageSlices * cutImageUris.size
-                if (totalSlices > com.rerokutosei.chimera.data.model.CutConfig.WARNING_TOTAL_SLICES) {
+                if (totalSlices > com.rerokutosei.chimera.data.model.SplitConfig.WARNING_TOTAL_SLICES) {
                     pendingBatchSaveAction = totalSlices to { viewModel.saveAllCutImages() }
                 } else {
                     viewModel.saveAllCutImages()
@@ -273,7 +273,7 @@ fun ImageViewerScreen(
                                 }
                             }
                         },
-                        enabled = pagerState.currentPage > 0 && cutSaveState !is CutSaveState.Saving,
+                        enabled = pagerState.currentPage > 0 && cutSaveState !is SplitSaveState.Saving,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Icon(
@@ -290,10 +290,10 @@ fun ImageViewerScreen(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = Color.White
                         ),
-                        enabled = cutSaveState !is CutSaveState.Saving,
+                        enabled = cutSaveState !is SplitSaveState.Saving,
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                     ) {
-                        if (cutSaveState is CutSaveState.Saving) {
+                        if (cutSaveState is SplitSaveState.Saving) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
                                 color = Color.White
@@ -303,7 +303,7 @@ fun ImageViewerScreen(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            if (cutSaveState is CutSaveState.Saving) {
+                            if (cutSaveState is SplitSaveState.Saving) {
                                 stringResource(R.string.saving)
                             } else {
                                 stringResource(R.string.save_current_slices)
@@ -314,7 +314,7 @@ fun ImageViewerScreen(
                     // 次级按钮：全部切图保存
                     FilledTonalButton(
                         onClick = triggerSaveAll,
-                        enabled = cutSaveState !is CutSaveState.Saving,
+                        enabled = cutSaveState !is SplitSaveState.Saving,
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         Text(stringResource(R.string.save_all_slices))
@@ -328,7 +328,7 @@ fun ImageViewerScreen(
                                 }
                             }
                         },
-                        enabled = pagerState.currentPage < cutImageUris.size - 1 && cutSaveState !is CutSaveState.Saving,
+                        enabled = pagerState.currentPage < cutImageUris.size - 1 && cutSaveState !is SplitSaveState.Saving,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Icon(
@@ -344,10 +344,10 @@ fun ImageViewerScreen(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = Color.White
                         ),
-                        enabled = cutSaveState !is CutSaveState.Saving,
+                        enabled = cutSaveState !is SplitSaveState.Saving,
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
                     ) {
-                        if (cutSaveState is CutSaveState.Saving) {
+                        if (cutSaveState is SplitSaveState.Saving) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
                                 color = Color.White
@@ -357,7 +357,7 @@ fun ImageViewerScreen(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            if (cutSaveState is CutSaveState.Saving) {
+                            if (cutSaveState is SplitSaveState.Saving) {
                                 stringResource(R.string.saving)
                             } else {
                                 stringResource(R.string.save_slices)
@@ -462,11 +462,11 @@ private fun stitchFailureMessage(failure: StitchFailure): String = when (failure
 @Composable
 internal fun cutSaveIssueMessage(issue: CutSaveIssue): String = when (issue) {
     is CutSaveIssue.Cut -> when (issue.failure) {
-        CutFailure.NoImages -> stringResource(R.string.split_error_no_images)
-        CutFailure.DecodeFailed -> stringResource(R.string.split_error_decode_failed)
-        CutFailure.InvalidGrid -> stringResource(R.string.split_error_invalid_grid)
-        is CutFailure.SplitFailed -> stringResource(R.string.split_error_split_failed)
-        is CutFailure.Unexpected -> stringResource(R.string.split_error_unexpected)
+        SplitFailure.NoImages -> stringResource(R.string.split_error_no_images)
+        SplitFailure.DecodeFailed -> stringResource(R.string.split_error_decode_failed)
+        SplitFailure.InvalidGrid -> stringResource(R.string.split_error_invalid_grid)
+        is SplitFailure.SplitFailed -> stringResource(R.string.split_error_split_failed)
+        is SplitFailure.Unexpected -> stringResource(R.string.split_error_unexpected)
     }
 
     is CutSaveIssue.Save -> when (issue.failure) {

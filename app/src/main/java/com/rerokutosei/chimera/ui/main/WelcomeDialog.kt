@@ -18,7 +18,6 @@
 package com.rerokutosei.chimera.ui.main
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,6 +53,7 @@ import androidx.compose.ui.unit.times
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.rerokutosei.chimera.R
+import com.rerokutosei.chimera.ui.theme.shouldUseDarkTheme
 import com.rerokutosei.chimera.utils.common.AnnotatedLinkText
 import kotlinx.coroutines.delay
 
@@ -65,7 +65,7 @@ fun WelcomeDialog(
     onDisagree: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = shouldUseDarkTheme()
     val colorScheme = if (isDarkTheme) {
         darkColorScheme()
     } else {

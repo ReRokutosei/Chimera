@@ -25,7 +25,7 @@ import com.rerokutosei.chimera.utils.color.ColorUtils
  */
 object PredefinedColorSchemes {
     // 动态色彩方案（基于系统壁纸）
-    val dynamic = ColorScheme(
+    val dynamic = AppColorScheme(
         name = "dynamic",
         primary = Color.Unspecified,
         secondary = Color.Unspecified,
@@ -34,7 +34,7 @@ object PredefinedColorSchemes {
     )
 
     // Bocchi主题 - 粉色 (#FF6496)
-    val bocchi = ColorScheme(
+    val bocchi = AppColorScheme(
         name = "bocchi",
         primary = Color(0xFFFF6496),
         secondary = Color(0xFFFF96B4),
@@ -42,7 +42,7 @@ object PredefinedColorSchemes {
     )
 
     // Nijika主题 - 黄色 (#FABE00)
-    val nijika = ColorScheme(
+    val nijika = AppColorScheme(
         name = "nijika",
         primary = Color(0xFFFABE00),
         secondary = Color(0xFFFFD700),
@@ -50,7 +50,7 @@ object PredefinedColorSchemes {
     )
 
     // Ryo主题 - 蓝色 (#006EBE)
-    val ryo = ColorScheme(
+    val ryo = AppColorScheme(
         name = "ryo",
         primary = Color(0xFF006EBE),
         secondary = Color(0xFF008CFF),
@@ -58,7 +58,7 @@ object PredefinedColorSchemes {
     )
 
     // Kita主题 - 红色 (#E60046)
-    val kita = ColorScheme(
+    val kita = AppColorScheme(
         name = "kita",
         primary = Color(0xFFE60046),
         secondary = Color(0xFFFF3366),
@@ -66,7 +66,7 @@ object PredefinedColorSchemes {
     )
 
     // 自定义颜色方案占位符
-    val custom = ColorScheme(
+    val custom = AppColorScheme(
         name = "custom",
         primary = Color.Unspecified,
         secondary = Color.Unspecified,
@@ -79,7 +79,7 @@ object PredefinedColorSchemes {
     /**
      * 根据名称查找颜色方案
      */
-    fun findByName(name: String): ColorScheme {
+    fun findByName(name: String): AppColorScheme {
         return when (name) {
             "bocchi" -> bocchi
             "nijika" -> nijika
@@ -91,51 +91,29 @@ object PredefinedColorSchemes {
     }
 
     // 从主色调生成完整的颜色方案
-    fun fromPrimaryColor(primary: Color): ColorScheme {
-        return ColorScheme(
+    fun fromPrimaryColor(primary: Color): AppColorScheme {
+        return AppColorScheme(
             name = "custom",
             primary = primary,
-            secondary = generateSecondaryColor(primary),
-            tertiary = generateTertiaryColor(primary)
+            secondary = ColorUtils.generateSecondaryColor(primary),
+            tertiary = ColorUtils.generateTertiaryColor(primary)
         )
-    }
-
-    // 生成协调的次色
-    private fun generateSecondaryColor(primary: Color): Color {
-        return ColorUtils.generateSecondaryColor(primary)
-    }
-
-    // 生成协调的第三色
-    private fun generateTertiaryColor(primary: Color): Color {
-        return ColorUtils.generateTertiaryColor(primary)
-    }
-
-    // 将Color转换为HSV数组
-    private fun colorToHSV(color: Color): FloatArray {
-        return ColorUtils.colorToHSV(color)
     }
 
     /**
      * 调整颜色以适应深色主题
      * 降低颜色的亮度并适当增加饱和度
      */
-    fun adjustColorsForDarkTheme(colorScheme: ColorScheme): ColorScheme {
+    fun adjustColorsForDarkTheme(colorScheme: AppColorScheme): AppColorScheme {
         if (colorScheme.isDynamic) {
             return colorScheme
         }
 
-        return ColorScheme(
+        return AppColorScheme(
             name = colorScheme.name,
-            primary = adjustColorForDarkTheme(colorScheme.primary),
-            secondary = adjustColorForDarkTheme(colorScheme.secondary),
-            tertiary = adjustColorForDarkTheme(colorScheme.tertiary)
+            primary = ColorUtils.adjustColorForDarkTheme(colorScheme.primary),
+            secondary = ColorUtils.adjustColorForDarkTheme(colorScheme.secondary),
+            tertiary = ColorUtils.adjustColorForDarkTheme(colorScheme.tertiary)
         )
-    }
-
-    /**
-     * 调整单个颜色以适应深色主题
-     */
-    private fun adjustColorForDarkTheme(color: Color): Color {
-        return ColorUtils.adjustColorForDarkTheme(color)
     }
 }

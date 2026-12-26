@@ -27,7 +27,7 @@ import androidx.lifecycle.viewModelScope
 import com.rerokutosei.chimera.R
 import com.rerokutosei.chimera.data.local.ImageSettingsManager
 import com.rerokutosei.chimera.data.local.StitchSettingsManager
-import com.rerokutosei.chimera.data.model.CutConfig
+import com.rerokutosei.chimera.data.model.SplitConfig
 import com.rerokutosei.chimera.data.model.ImageInfo
 import com.rerokutosei.chimera.data.repository.ImageRepository
 import com.rerokutosei.chimera.utils.common.LogManager
@@ -579,7 +579,7 @@ data class MainUiState(
     val autoClearImages: Boolean = true,
     val currentSortMode: ImageSortMode? = null,
     val isCutMode: Boolean = false,
-    val cutConfig: CutConfig = CutConfig.DEFAULT
+    val cutConfig: SplitConfig = SplitConfig.DEFAULT
 )
 
 // 添加尺寸验证状态的密封类

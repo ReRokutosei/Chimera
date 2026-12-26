@@ -21,10 +21,10 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.rerokutosei.chimera.domain.error.CutFailure
 import com.rerokutosei.chimera.domain.error.SaveFailure
-import com.rerokutosei.chimera.domain.usecase.CutSaveResult
-import com.rerokutosei.chimera.domain.usecase.SaveCutImagesUseCase
+import com.rerokutosei.chimera.domain.error.SplitFailure
+import com.rerokutosei.chimera.domain.usecase.SaveSplitImagesUseCase
+import com.rerokutosei.chimera.domain.usecase.SplitSaveResult
 import com.rerokutosei.chimera.utils.common.LogManager
 import com.rerokutosei.chimera.utils.image.BitmapLoader
 import com.rerokutosei.chimera.utils.image.ImageSaver
@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 class ImageViewerViewModel(application: Application) : AndroidViewModel(application) {
     private val logManager = LogManager.getInstance(application)
     private val saveCutImagesUseCase =
-        SaveCutImagesUseCase(BitmapLoader(application), ImageSaver(application))
+        SaveSplitImagesUseCase(BitmapLoader(application), ImageSaver(application))
 
     // 切割模式状态
     private val _isCutMode = MutableStateFlow(false)
@@ -54,7 +54,7 @@ class ImageViewerViewModel(application: Application) : AndroidViewModel(applicat
     private val _currentCutIndex = MutableStateFlow(0)
     val currentCutIndex = _currentCutIndex.asStateFlow()
 
-    private val _cutSaveState = MutableStateFlow<CutSaveState>(CutSaveState.Idle)
+    private val _cutSaveState = MutableStateFlow<SplitSaveState>(SplitSaveState.Idle)
     val cutSaveState = _cutSaveState.asStateFlow()
 
     fun setCutMode(
@@ -68,8 +68,8 @@ class ImageViewerViewModel(application: Application) : AndroidViewModel(applicat
         _cutGridCols.value = gridCols
         _cutGridRows.value = gridRows
         _currentCutIndex.value = startIndex
-        if (_cutSaveState.value !is CutSaveState.Saving) {
-            _cutSaveState.value = CutSaveState.Idle
+        if (_cutSaveState.value !is SplitSaveState.Saving) {
+            _cutSaveState.value = SplitSaveState.Idle
         }
     }
 
@@ -93,28 +93,28 @@ class ImageViewerViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     private fun saveCutImagesInternal(imageUris: List<Uri>) {
-        if (_cutSaveState.value is CutSaveState.Saving) return
+        if (_cutSaveState.value is SplitSaveState.Saving) return
         if (imageUris.isEmpty()) return
 
         val cols = _cutGridCols.value
         val rows = _cutGridRows.value
-        _cutSaveState.value = CutSaveState.Saving
+        _cutSaveState.value = SplitSaveState.Saving
         viewModelScope.launch {
             try {
                 _cutSaveState.value =
                     when (val result = saveCutImagesUseCase(imageUris, cols, rows)) {
-                        is CutSaveResult.Success -> CutSaveState.Success(result.savedCount)
-                        is CutSaveResult.CutFailed -> {
+                        is SplitSaveResult.Success -> SplitSaveState.Success(result.savedCount)
+                        is SplitSaveResult.SplitFailed -> {
                             logFailure("切图失败", result.failure, result.failure.cause)
-                            CutSaveState.Failure(
+                            SplitSaveState.Failure(
                                 CutSaveIssue.Cut(result.failure),
                                 result.savedCount
                             )
                         }
 
-                        is CutSaveResult.SaveFailed -> {
+                        is SplitSaveResult.SaveFailed -> {
                             logFailure("保存切图失败", result.failure, result.failure.cause)
-                            CutSaveState.Failure(
+                            SplitSaveState.Failure(
                                 CutSaveIssue.Save(result.failure),
                                 result.savedCount
                             )
@@ -124,8 +124,8 @@ class ImageViewerViewModel(application: Application) : AndroidViewModel(applicat
                 throw e
             } catch (failure: Exception) {
                 logFailure("切图保存发生意外错误", failure, failure)
-                _cutSaveState.value = CutSaveState.Failure(
-                    CutSaveIssue.Cut(CutFailure.Unexpected(failure)),
+                _cutSaveState.value = SplitSaveState.Failure(
+                    CutSaveIssue.Cut(SplitFailure.Unexpected(failure)),
                     savedCount = 0
                 )
             }
@@ -133,7 +133,7 @@ class ImageViewerViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun clearCutSaveState() {
-        _cutSaveState.value = CutSaveState.Idle
+        _cutSaveState.value = SplitSaveState.Idle
     }
 
     private fun logFailure(message: String, failure: Any, cause: Throwable?) {
@@ -147,14 +147,14 @@ class ImageViewerViewModel(application: Application) : AndroidViewModel(applicat
     }
 }
 
-sealed interface CutSaveState {
-    data object Idle : CutSaveState
-    data object Saving : CutSaveState
-    data class Success(val savedCount: Int) : CutSaveState
-    data class Failure(val issue: CutSaveIssue, val savedCount: Int) : CutSaveState
+sealed interface SplitSaveState {
+    data object Idle : SplitSaveState
+    data object Saving : SplitSaveState
+    data class Success(val savedCount: Int) : SplitSaveState
+    data class Failure(val issue: CutSaveIssue, val savedCount: Int) : SplitSaveState
 }
 
 sealed interface CutSaveIssue {
-    data class Cut(val failure: CutFailure) : CutSaveIssue
+    data class Cut(val failure: SplitFailure) : CutSaveIssue
     data class Save(val failure: SaveFailure) : CutSaveIssue
 }
