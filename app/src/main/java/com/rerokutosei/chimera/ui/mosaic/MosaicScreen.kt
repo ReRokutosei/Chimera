@@ -405,13 +405,8 @@ private fun MosaicTopBar(
             IconButton(onClick = actions.onBackClick) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
             }
-            Text(
-                text = stringResource(R.string.mosaic_mode),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
-            )
             if (uiState.hasImage) {
+                Spacer(modifier = Modifier.weight(1f))
                 IconButton(onClick = actions.onUndo, enabled = uiState.canUndo && !uiState.isSaving) {
                     Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.mosaic_undo))
                 }

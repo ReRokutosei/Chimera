@@ -41,8 +41,7 @@
     <string name="error">错误</string>
     <string name="ok">确定</string>
     <string name="add_images">添加图片</string>
-    <string name="please_select_images">请点这里 选择要拼接的图片</string>
-    <string name="please_select_split_images">请点这里 选择要切割的图片</string>
+    <string name="please_select_images">点这里添加图片</string>
     <string name="stitch_direction">拼接方向</string>
     <string name="image_overlay">图片叠加</string>
     <string name="overlay_disabled">禁用</string>

@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rerokutosei.chimera.R
@@ -57,7 +58,7 @@ fun <T> CustomSegmentedButtonRow(
                     defaultElevation = 0.dp,
                     pressedElevation = 0.dp
                 ),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                 colors = if (isSelected) {
                     ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -73,9 +74,11 @@ fun <T> CustomSegmentedButtonRow(
                 Text(
                     text = optionDisplayName(option),
                     style = MaterialTheme.typography.labelLarge.copy(
-                        letterSpacing = (-0.3).sp
+                        letterSpacing = (-0.2).sp
                     ),
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
