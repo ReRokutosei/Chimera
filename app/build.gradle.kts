@@ -248,7 +248,6 @@ dependencies {
 
     // Serialization
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.ui)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.tracing)
 

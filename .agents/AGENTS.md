@@ -6,7 +6,7 @@
 # Full build
 ./gradlew build
 
-# Lint-only failures (AGP 9.3.0 treats LocalContextGetResourceValueCall as error)
+# Lint-only failures (AGP 9.5.3 treats LocalContextGetResourceValueCall as error)
 # Fix: extract context.getString(...) to composable-scoped val with stringResource(...)
 
 # JVM unit tests (testBuildType is benchmark)
@@ -41,7 +41,7 @@
 - License metadata is updated explicitly with `:app:updateReadmeWithLicenses`; ordinary builds and tests must not rewrite tracked documentation.
 - Detekt uses `config/detekt/baseline.xml` for reviewed historical findings and `maxIssues: 0` to reject new findings. Update the baseline only as an explicit, reviewed maintenance change.
 - Baseline Profile generation and StartupBenchmark measurements require a connected device. On WSL2, run them from the Windows checkout whose `local.properties` points to the Windows Android SDK.
-- Kotlin serialization plugin (`kotlin("plugin.serialization")`) already applied; Navigation `2.10.0` supports `@Serializable` route types via `toRoute<>()`
+- Kotlin serialization plugin (`kotlin("plugin.serialization")`) already applied; Navigation `2.10.2` supports `@Serializable` route types via `toRoute<>()`
 - HorizontalPager from `androidx.compose.foundation.pager` available (no extra dependency needed)
 
 ## Architecture
@@ -188,7 +188,7 @@ Other managers: `UserPreferencesManager` (`first_launch`), `MosaicSettingsManage
 
 ## Lint and Detekt
 
-- AGP 9.3.0 treats `LocalContextGetResourceValueCall` as error
+- AGP 9.5.3 treats `LocalContextGetResourceValueCall` as error
 - Fix pattern: extract string to composable-scoped `val` with `stringResource(R.string.xxx)` before using in non-composable lambdas
 - Lint and detekt are independent CI jobs; passing one does not imply that the other ran.
 - Do not regenerate `config/detekt/baseline.xml` in CI. Generate it explicitly with `./gradlew :app:detektBaseline` only after reviewing which historical findings should remain deferred.
