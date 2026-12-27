@@ -67,7 +67,7 @@
 - `StitchViewModel` is the sole owner of the stitched result Bitmap; viewer UI borrows it and must not recycle it.
 - The abandoned C++/Kotlin dual-engine abstractions are fully removed: there is no `StitchingEngine` interface or `StitcherFactory`.
 - Settings needed by strategies are read through suspend flows in `ImageStitcher` and passed in `StitchingOptions`; strategies and `MemoryLimitCalculator` must not use `runBlocking` for DataStore access.
-- Cut/Split Mode uses `SplitConfig(rows, cols)` with independent `1..20` sliders, `‹ / ›` step buttons, up to `20 × 20` slices, a warning highlight above 20 slices, and a confirmation dialog before saving more than 20 slices.
+- Cut/Split Mode uses `SplitConfig(rows, cols)` with independent `1..20` sliders, `‹ / ›` step buttons, up to `20 × 20` slices, a warning highlight above 20 slices, and a confirmation dialog before saving more than 20 slices. `SplitSettingsCard` holds only the two axis sliders; `SplitGridPreviewCard` sits as a standalone card directly below it (above the Clear/Add/Split buttons when images are selected, and still visible when empty), thinning divider strokes when `max(rows, cols) > 10`.
 
 ## Package Layout
 
@@ -174,6 +174,8 @@ Other managers: `UserPreferencesManager` (`first_launch`), `MosaicSettingsManage
 - Entry points: 3rd item in `AppNavigationRail` / `FloatingModeNavigationBar`, `打码` shortcut button in `ImageViewerScreen` & `WorkstationCanvas` (borrowing `StitchViewModel` bitmap via `LocalMosaicNavigator` without recycling), and single-image `ACTION_SEND` / `ACTION_EDIT` intent-filters on `MainActivity` (via `LocalIncomingMosaicRequest`).
 - Keep `MainScreen`, `WorkstationCanvas`, `ImageViewerScreen`, and `AppNavGraph` function signatures unchanged unless explicitly updating `config/detekt/baseline.xml`.
 - Operations use normalized `[0..1]` coordinates so 2048px preview matches full-resolution export; `MosaicViewModel` keeps `undoStack` / `redoStack` snapshots for exact undo/redo across move, resize, effect change, delete, and Low-Poly reshuffle.
+- Highlight rendering uses a unified single-pass backdrop layer separated from the redaction brush layer: `RectOp(HIGHLIGHT)` and `BrushOp(HIGHLIGHT)` paint onto `highlightMaskLayer`, `EraseBrushOp(target = EraseTarget.HIGHLIGHT)` clears excess bright areas back to dim/blur, and the mask punches out the unified backdrop once with `DST_OUT`. `EraseBrushOp(target = EraseTarget.REDACTION)` affects only normal `BrushOp` strokes. Changing highlight mode or dim alpha syncs all existing highlight ops.
+- Debug builds include an isolated Demo Mode (`app/src/debug/java/com/rerokutosei/chimera/demo/DemoModeLoader.kt`, with no-op stubs in `src/release/` and `src/benchmark/`), triggered via `--ez demo true` and `--es demo_scene stitch|split|mosaic|settings` (plus `--ei demo_count`, `--ez demo_auto_run`). Demo wallpapers live only under `app/src/debug/assets/demo/` and are excluded from release APKs and GPL-3.0.
 - `MosaicAlgorithms` contains pure Kotlin pixel mosaic, StackBlur, median border color sampling, and Bowyer-Watson Delaunay Low-Poly (JVM unit tested in `MosaicAlgorithmsTest`).
 - `ImageSharer` adds `FLAG_ACTIVITY_NEW_TASK` when invoked with a non-`Activity` context.
 
