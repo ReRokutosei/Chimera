@@ -34,6 +34,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.rerokutosei.chimera.data.local.ImageSettingsManager
 import com.rerokutosei.chimera.data.local.StitchSettingsManager
+import com.rerokutosei.chimera.demo.DemoScene
+import com.rerokutosei.chimera.demo.LocalDemoLaunchRequest
 import com.rerokutosei.chimera.ui.main.MainScreen
 import com.rerokutosei.chimera.ui.main.MainViewModel
 import com.rerokutosei.chimera.ui.main.OverlayMode
@@ -62,6 +64,7 @@ fun AppNavGraph(
     navController: NavHostController
 ) {
     val incomingMosaic = LocalIncomingMosaicRequest.current
+    val demoRequest = LocalDemoLaunchRequest.current
     LaunchedEffect(incomingMosaic.uri) {
         if (incomingMosaic.uri != null) {
             navController.navigate(Route.Mosaic) {
@@ -101,6 +104,74 @@ fun AppNavGraph(
             val mainViewModel: MainViewModel = viewModel()
 
             val mainUiState by mainViewModel.uiState.collectAsStateWithLifecycle()
+
+            LaunchedEffect(demoRequest.config, demoRequest.imageUris) {
+                val cfg = demoRequest.config ?: return@LaunchedEffect
+                if (cfg.imageCount > 0 && demoRequest.imageUris.isEmpty()) return@LaunchedEffect
+                when (cfg.scene) {
+                    DemoScene.STITCH -> {
+                        if (mainViewModel.uiState.value.isCutMode) {
+                            mainViewModel.toggleCutMode()
+                        }
+                        mainViewModel.selectImages(demoRequest.imageUris)
+                        if (cfg.autoRun && demoRequest.imageUris.size >= 2) {
+                            mainViewModel.setPendingStitchUris(demoRequest.imageUris)
+                            val ui = mainViewModel.uiState.value
+                            val widthScale = when (ui.widthScale) {
+                                WidthScale.MAX_WIDTH -> "MAX_WIDTH"
+                                WidthScale.MIN_WIDTH -> "MIN_WIDTH"
+                                else -> "NONE"
+                            }
+                            val stitchMode = when (ui.stitchMode) {
+                                StitchMode.DIRECT_HORIZONTAL -> "DIRECT_HORIZONTAL"
+                                StitchMode.DIRECT_VERTICAL -> "DIRECT_VERTICAL"
+                            }
+                            navController.navigate(
+                                Route.ImageViewer(
+                                    widthScale = widthScale,
+                                    stitchMode = stitchMode,
+                                    imageSpacing = ui.imageSpacing.toString(),
+                                    triggerStitch = "true"
+                                )
+                            )
+                        }
+                    }
+
+                    DemoScene.SPLIT -> {
+                        if (!mainViewModel.uiState.value.isCutMode) {
+                            mainViewModel.toggleCutMode()
+                        }
+                        val splitUris = demoRequest.imageUris.take(1)
+                        mainViewModel.selectImages(splitUris)
+                        if (cfg.autoRun && splitUris.isNotEmpty()) {
+                            mainViewModel.setPendingStitchUris(splitUris)
+                            navController.navigate(
+                                Route.ImageViewer(
+                                    isCutMode = "true",
+                                    cutGrid = mainViewModel.uiState.value.cutConfig.id
+                                )
+                            )
+                        }
+                    }
+
+                    DemoScene.MOSAIC -> {
+                        demoRequest.imageUris.firstOrNull()?.let { uri ->
+                            mainViewModel.setPendingMosaicBitmap(null)
+                            mainViewModel.setPendingMosaicUri(uri)
+                        }
+                        navController.navigate(Route.Mosaic) {
+                            launchSingleTop = true
+                        }
+                    }
+
+                    DemoScene.SETTINGS -> {
+                        navController.navigate(Route.Settings) {
+                            launchSingleTop = true
+                        }
+                    }
+                }
+                demoRequest.consume()
+            }
 
             val context = LocalContext.current
             val mosaicNavigator = remember(mainViewModel, navController) {

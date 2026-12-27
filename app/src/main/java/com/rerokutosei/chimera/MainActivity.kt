@@ -44,6 +44,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
 import com.rerokutosei.chimera.data.local.UserPreferencesManager
 import com.rerokutosei.chimera.data.repository.ThemeRepository
+import com.rerokutosei.chimera.demo.DemoLaunchConfig
+import com.rerokutosei.chimera.demo.DemoLaunchRequest
+import com.rerokutosei.chimera.demo.DemoModeLoader
+import com.rerokutosei.chimera.demo.LocalDemoLaunchRequest
 import com.rerokutosei.chimera.ui.main.WelcomeDialog
 import com.rerokutosei.chimera.ui.mosaic.IncomingMosaicRequest
 import com.rerokutosei.chimera.ui.mosaic.LocalIncomingMosaicRequest
@@ -59,11 +63,15 @@ class MainActivity : ComponentActivity() {
     private val logManager by lazy { LogManager.getInstance(this) }
     private lateinit var userPreferencesManager: UserPreferencesManager
     private var incomingMosaicUri by mutableStateOf<Uri?>(null)
+    private var demoLaunchConfig by mutableStateOf<DemoLaunchConfig?>(null)
+    private var demoImageUris by mutableStateOf<List<Uri>>(emptyList())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         incomingMosaicUri = extractIncomingImageUri(intent)
+        val parsedDemo = DemoModeLoader.parseConfig(intent)
+        demoLaunchConfig = parsedDemo
 
         userPreferencesManager = UserPreferencesManager.getInstance(this)
 
@@ -73,6 +81,9 @@ class MainActivity : ComponentActivity() {
             withContext(Dispatchers.IO) {
                 cleanupExpiredTempFiles()
                 cleanupResidualTempFiles()
+            }
+            if (parsedDemo != null) {
+                demoImageUris = DemoModeLoader.loadDemoUris(this@MainActivity, parsedDemo.imageCount)
             }
         }
 
@@ -86,8 +97,9 @@ class MainActivity : ComponentActivity() {
             val dynamicColor by themeSettingsManager.getDynamicColorFlow()
                 .collectAsStateWithLifecycle(initialValue = true)
 
-            var showWelcomeDialog by remember { mutableStateOf(isFirstLaunch) }
-            var agreedToTerms by remember { mutableStateOf(false) }
+            val skipWelcome = demoLaunchConfig != null
+            var showWelcomeDialog by remember { mutableStateOf(isFirstLaunch && !skipWelcome) }
+            var agreedToTerms by remember { mutableStateOf(skipWelcome) }
 
             // 如果是首次启动，显示欢迎对话框
             if (showWelcomeDialog) {
@@ -128,6 +140,14 @@ class MainActivity : ComponentActivity() {
                                 LocalIncomingMosaicRequest provides IncomingMosaicRequest(
                                     uri = incomingMosaicUri,
                                     consume = { incomingMosaicUri = null }
+                                ),
+                                LocalDemoLaunchRequest provides DemoLaunchRequest(
+                                    config = demoLaunchConfig,
+                                    imageUris = demoImageUris,
+                                    consume = {
+                                        demoLaunchConfig = null
+                                        demoImageUris = emptyList()
+                                    }
                                 )
                             ) {
                                 AppNavGraph(navController = navController)
@@ -144,6 +164,14 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         extractIncomingImageUri(intent)?.let { uri ->
             incomingMosaicUri = uri
+        }
+        val parsedDemo = DemoModeLoader.parseConfig(intent)
+        if (parsedDemo != null) {
+            demoImageUris = emptyList()
+            demoLaunchConfig = parsedDemo
+            lifecycleScope.launch {
+                demoImageUris = DemoModeLoader.loadDemoUris(this@MainActivity, parsedDemo.imageCount)
+            }
         }
     }
 
