@@ -42,10 +42,12 @@ fun rememberImagePickerLauncher(
     ) { uris ->
         if (uris.isNotEmpty()) {
             uris.forEach { uri ->
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
             }
             onImagesSelected(uris)
         }

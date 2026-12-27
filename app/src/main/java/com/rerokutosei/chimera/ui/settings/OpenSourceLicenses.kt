@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,8 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberBottomSheetState
@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
 import com.rerokutosei.chimera.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @SuppressLint("LocalContextResourcesRead")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,14 +70,16 @@ fun OpenSourceLicensesDialog(
     var openSourceLibraries by remember { mutableStateOf<List<Library>?>(null) }
 
     LaunchedEffect(Unit) {
-        openSourceLibraries = runCatching {
-            val aboutLibrariesJson = readResourceFile(context.resources, R.raw.aboutlibraries)
-            Libs.Builder()
-                .withJson(aboutLibrariesJson)
-                .build()
-                .libraries
-                .sortedBy { it.name.lowercase() }
-        }.getOrElse { emptyList() }
+        openSourceLibraries = withContext(Dispatchers.IO) {
+            runCatching {
+                val aboutLibrariesJson = readResourceFile(context.resources, R.raw.aboutlibraries)
+                Libs.Builder()
+                    .withJson(aboutLibrariesJson)
+                    .build()
+                    .libraries
+                    .sortedBy { it.name.lowercase() }
+            }.getOrElse { emptyList() }
+        }
     }
 
     val bottomSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
@@ -118,7 +122,7 @@ fun OpenSourceLicensesDialog(
                 }
                 val libraries = openSourceLibraries
                 if (libraries != null) {
-                    items(libraries) { library ->
+                    items(libraries, key = { it.uniqueId }) { library ->
                         OpenSourceLibraryItem(library)
                     }
                 } else {
@@ -141,9 +145,9 @@ fun OpenSourceLibraryItem(library: Library) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                library.website?.let {
-                    uriHandler.openUri(it)
+            .clickable(enabled = !library.website.isNullOrBlank()) {
+                library.website?.let { url ->
+                    runCatching { uriHandler.openUri(url) }
                 }
             }
             .padding(16.dp)
@@ -179,31 +183,7 @@ fun OpenSourceLibraryItem(library: Library) {
 
         // 第三行：许可证
         if (library.licenses.isNotEmpty()) {
-            SuggestionChip(
-                onClick = { },
-                label = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(R.drawable.ic_ms_balance),
-                            contentDescription = null,
-                            modifier = Modifier.padding(end = 4.dp),
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
-                        Text(
-                            text = library.licenses.joinToString(", ") { it.name },
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                },
-                colors = SuggestionChipDefaults.suggestionChipColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    labelColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                modifier = Modifier.padding(top = 4.dp),
-                shape = MaterialTheme.shapes.extraLarge
-            )
+            LicenseBadge(text = library.licenses.joinToString(", ") { it.name })
         }
     }
 }
@@ -222,7 +202,7 @@ fun OpenSourceLibrary(
         modifier = Modifier
             .fillMaxWidth()
             .clickable {
-                uriHandler.openUri(url)
+                runCatching { uriHandler.openUri(url) }
             }
             .padding(16.dp)
     ) {
@@ -249,31 +229,34 @@ fun OpenSourceLibrary(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        SuggestionChip(
-            onClick = {},
-            label = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.ic_ms_balance),
-                        contentDescription = null,
-                        modifier = Modifier.padding(end = 4.dp),
-                        tint = MaterialTheme.colorScheme.onPrimary
-                    )
-                    Text(
-                        text = license,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-            },
-            colors = SuggestionChipDefaults.suggestionChipColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                labelColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            modifier = Modifier.padding(top = 4.dp),
-            shape = MaterialTheme.shapes.extraLarge
-        )
+        LicenseBadge(text = license)
+    }
+}
+
+@Composable
+private fun LicenseBadge(text: String) {
+    Surface(
+        modifier = Modifier.padding(top = 6.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.ic_ms_balance),
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(end = 4.dp)
+                    .size(16.dp)
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
     }
 }
 

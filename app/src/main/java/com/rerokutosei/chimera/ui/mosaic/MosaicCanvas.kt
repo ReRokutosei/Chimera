@@ -292,6 +292,7 @@ private suspend fun AwaitPointerEventScope.handleMosaicGesture(state: MosaicCanv
     var isMultiTouch = false
     var moved = false
     var lastPointerCount = 1
+    val touchSlop = viewConfiguration.touchSlop
 
     while (true) {
         val event = awaitPointerEvent()
@@ -299,6 +300,9 @@ private suspend fun AwaitPointerEventScope.handleMosaicGesture(state: MosaicCanv
         if (pressed.isEmpty()) break
 
         if (pressed.size >= 2) {
+            if (!isMultiTouch) {
+                rollbackRectDragIfNeeded(state, mode)
+            }
             isMultiTouch = true
             state.setDraftRect(null)
             state.setDraftPoints(emptyList())
@@ -308,7 +312,7 @@ private suspend fun AwaitPointerEventScope.handleMosaicGesture(state: MosaicCanv
         } else if (!isMultiTouch && lastPointerCount == 1 && mode != null) {
             val change = pressed.first()
             if (change.positionChanged()) {
-                if ((change.position - firstDown.position).getDistance() > 8f) moved = true
+                if ((change.position - firstDown.position).getDistance() > touchSlop) moved = true
                 updateDragMode(state, mode, change.position)
                 change.consume()
             }
@@ -320,6 +324,16 @@ private suspend fun AwaitPointerEventScope.handleMosaicGesture(state: MosaicCanv
     if (!isMultiTouch) {
         finishGesture(state, mode, startNorm, moved)
     }
+}
+
+private fun rollbackRectDragIfNeeded(state: MosaicCanvasGestureState, mode: ActiveDragMode?) {
+    if (state.lastMovedOp == null) return
+    when (mode) {
+        is ActiveDragMode.MoveRect -> state.callbacks.onUpdateSelectedRect(mode.op, false, mode.startSnapshot)
+        is ActiveDragMode.ResizeRect -> state.callbacks.onUpdateSelectedRect(mode.op, false, mode.startSnapshot)
+        else -> return
+    }
+    state.lastMovedOp = null
 }
 
 private fun resolveDragMode(
@@ -534,8 +548,13 @@ private fun DrawScope.drawMagnifierLoupe(
     }
     val center = Offset(centerX, centerY)
 
-    val srcHalfW = (imageBitmap.width * 0.08f).roundToInt().coerceIn(24, imageBitmap.width / 2)
-    val srcHalfH = srcHalfW
+    val minDim = min(imageBitmap.width, imageBitmap.height)
+    val maxHalfW = (imageBitmap.width / 2).coerceAtLeast(1)
+    val maxHalfH = (imageBitmap.height / 2).coerceAtLeast(1)
+    val maxHalf = min(maxHalfW, maxHalfH)
+    val srcHalf = (minDim * 0.08f).roundToInt().coerceIn(min(24, maxHalf), maxHalf)
+    val srcHalfW = srcHalf.coerceAtMost(maxHalfW)
+    val srcHalfH = srcHalf.coerceAtMost(maxHalfH)
     val cx = (target.normPos.x * imageBitmap.width).roundToInt()
     val cy = (target.normPos.y * imageBitmap.height).roundToInt()
     val srcLeft = (cx - srcHalfW).coerceIn(0, (imageBitmap.width - srcHalfW * 2).coerceAtLeast(0))

@@ -55,7 +55,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -69,6 +68,7 @@ import com.rerokutosei.chimera.domain.error.SaveFailure
 import com.rerokutosei.chimera.domain.error.StitchFailure
 import com.rerokutosei.chimera.ui.stitch.StitchState
 import com.rerokutosei.chimera.utils.common.LogManager
+import com.rerokutosei.chimera.utils.common.ToastUtil
 import com.rerokutosei.chimera.utils.image.BitmapLoader
 import com.rerokutosei.chimera.utils.image.ImageSaveResult
 import com.rerokutosei.chimera.utils.image.ImageSaver
@@ -81,6 +81,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
+
+private const val LOG_TAIL_MAX_BYTES = 128L * 1024L
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -134,9 +137,10 @@ fun ImageViewerScreen(
             }
         }
 
-        LaunchedEffect(pagerState.currentPage) {
-            viewModel.setCurrentCutIndex(pagerState.currentPage)
+        LaunchedEffect(pagerState.currentPage, cutImageUris) {
             val idx = pagerState.currentPage
+            if (idx !in cutImageUris.indices) return@LaunchedEffect
+            viewModel.setCurrentCutIndex(idx)
             val retainedIndices = (idx - 1..idx + 1).filter { it in cutImageUris.indices }.toSet()
             val retainedBitmaps = cutBitmaps.value.filterKeys { it in retainedIndices }
             val evictedBitmaps =
@@ -284,7 +288,7 @@ fun ImageViewerScreen(
                         onClick = { triggerSaveCurrent(pagerState.currentPage) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = Color.White
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
                         enabled = cutSaveState !is SplitSaveState.Saving,
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
@@ -292,7 +296,7 @@ fun ImageViewerScreen(
                         if (cutSaveState is SplitSaveState.Saving) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         } else {
                             Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_ms_save), contentDescription = null)
@@ -338,7 +342,7 @@ fun ImageViewerScreen(
                         onClick = { triggerSaveCurrent(0) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = Color.White
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
                         enabled = cutSaveState !is SplitSaveState.Saving,
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
@@ -346,7 +350,7 @@ fun ImageViewerScreen(
                         if (cutSaveState is SplitSaveState.Saving) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         } else {
                             Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_ms_save), contentDescription = null)
@@ -479,6 +483,10 @@ private fun ErrorDialog(errorMessage: String, onBackClick: () -> Unit, context: 
     var showLogContent by remember { mutableStateOf(false) }
     var logContent by remember { mutableStateOf("") }
     var isLogDisplayed by remember { mutableStateOf(false) }
+    val logContentLabel = stringResource(R.string.log_content)
+    val logFileNotExistText = stringResource(R.string.log_file_not_exist)
+    val logReadFailedPrefix = stringResource(R.string.failed_to_read_log_file, "")
+    val logCopiedText = stringResource(R.string.log_copied)
 
     androidx.compose.material3.AlertDialog(
         onDismissRequest = {},
@@ -489,7 +497,7 @@ private fun ErrorDialog(errorMessage: String, onBackClick: () -> Unit, context: 
                 if (showLogContent) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = stringResource(R.string.log_content) + logContent,
+                        text = logContentLabel + logContent,
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -502,16 +510,18 @@ private fun ErrorDialog(errorMessage: String, onBackClick: () -> Unit, context: 
                 Button(onClick = {
                     if (!isLogDisplayed) {
                         val logManager = LogManager.getInstance(context)
-                        coroutineScope.launch(Dispatchers.IO) {
-                            val logFile = logManager.getLogFile()
-                            logContent = if (logFile.exists()) {
-                                try {
-                                    filterCurrentSessionLogs(logFile.readText())
-                                } catch (e: IOException) {
-                                    context.getString(R.string.failed_to_read_log_file, e.message)
+                        coroutineScope.launch {
+                            logContent = withContext(Dispatchers.IO) {
+                                val logFile = logManager.getLogFile()
+                                if (logFile.exists()) {
+                                    try {
+                                        filterCurrentSessionLogs(readLogTail(logFile))
+                                    } catch (e: IOException) {
+                                        "$logReadFailedPrefix${e.message.orEmpty()}"
+                                    }
+                                } else {
+                                    logFileNotExistText
                                 }
-                            } else {
-                                context.getString(R.string.log_file_not_exist)
                             }
                             showLogContent = true
                             isLogDisplayed = true
@@ -520,10 +530,11 @@ private fun ErrorDialog(errorMessage: String, onBackClick: () -> Unit, context: 
                         val clipboard =
                             context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         val clip = android.content.ClipData.newPlainText(
-                            context.getString(R.string.log_content),
+                            logContentLabel,
                             logContent
                         )
                         clipboard.setPrimaryClip(clip)
+                        ToastUtil.showShort(context, logCopiedText)
                     }
                 }) {
                     Text(
@@ -627,17 +638,43 @@ private fun ActionButtons(
             onClick = { previewSource?.let(onSaveClick) },
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = Color.White
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ),
             enabled = !isProcessing && !isSaving && previewSource != null
         ) {
             if (isSaving) {
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White)
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
             } else {
                 Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_ms_save), contentDescription = null)
             }
             Spacer(modifier = Modifier.width(6.dp))
             Text(if (isSaving) stringResource(R.string.saving) else stringResource(R.string.save))
+        }
+    }
+}
+
+private fun readLogTail(logFile: File, maxBytes: Long = LOG_TAIL_MAX_BYTES): String {
+    RandomAccessFile(logFile, "r").use { raf ->
+        val fileLength = raf.length()
+        if (fileLength <= 0L) return ""
+        val bytesToRead = minOf(fileLength, maxBytes).toInt()
+        val startOffset = fileLength - bytesToRead
+        raf.seek(startOffset)
+        val buffer = ByteArray(bytesToRead)
+        raf.readFully(buffer)
+        val raw = String(buffer, Charsets.UTF_8)
+        return if (startOffset > 0L) {
+            val firstNewline = raw.indexOf('\n')
+            if (firstNewline in 0 until raw.length - 1) {
+                raw.substring(firstNewline + 1)
+            } else {
+                raw
+            }
+        } else {
+            raw
         }
     }
 }

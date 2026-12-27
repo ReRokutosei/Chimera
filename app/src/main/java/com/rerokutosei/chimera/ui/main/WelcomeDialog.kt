@@ -39,8 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,15 +72,13 @@ fun WelcomeDialog(
     }
 
     MaterialTheme(colorScheme = colorScheme) {
-        var agreeButtonEnabled by remember { mutableStateOf(false) }
-        var countdown by remember { mutableIntStateOf(5) }
+        var countdown by rememberSaveable { mutableIntStateOf(5) }
+        val agreeButtonEnabled = countdown <= 0
 
-        LaunchedEffect(countdown) {
-            if (countdown > 0) {
+        LaunchedEffect(Unit) {
+            while (countdown > 0) {
                 delay(1000)
                 countdown--
-            } else {
-                agreeButtonEnabled = true
             }
         }
 
@@ -221,7 +218,8 @@ fun WelcomeDialog(
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(horizontal = 2.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
                             )
                         ) {
                             Text(stringResource(R.string.disagree_and_exit))
@@ -235,13 +233,7 @@ fun WelcomeDialog(
                             },
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(horizontal = 2.dp),
-                            enabled = agreeButtonEnabled,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (agreeButtonEnabled)
-                                    MaterialTheme.colorScheme.primary
-                                else
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                            )
+                            enabled = agreeButtonEnabled
                         ) {
                             Text(
                                 text = if (agreeButtonEnabled) {

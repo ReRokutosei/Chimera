@@ -90,7 +90,6 @@ fun BottomActionButtons(
             Button(
                 onClick = {
                     if (controlsEnabled && uiState.selectedImages.isNotEmpty()) {
-                        onNavigateToStitch()
                         onStartCutting()
                     }
                 },

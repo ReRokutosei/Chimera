@@ -112,6 +112,7 @@
     <string name="stitching_failed">Stitching Failed</string>
     <string name="log_content">Log Content:\n</string>
     <string name="copy_log">Copy Log</string>
+    <string name="log_copied">Log copied to clipboard</string>
     <string name="view_log">View Log</string>
     <string name="save_result">Save Result</string>
     <string name="share">Share</string>
@@ -245,6 +246,7 @@
     <string name="mosaic_erase_redaction">Redaction</string>
     <string name="mosaic_erase_highlight">Highlight</string>
     <string name="mosaic_auto_color">Auto match</string>
+    <string name="mosaic_solid_color_title">Solid Fill Color</string>
     <string name="mosaic_brush_width">Brush size</string>
     <string name="mosaic_corner_radius">Corner radius</string>
     <string name="mosaic_undo">Undo</string>

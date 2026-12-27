@@ -151,7 +151,7 @@ fun AppNavigationRail(
             onClick = {
                 onToggleCutMode(false)
             },
-            icon = { Icon(ImageVector.vectorResource(R.drawable.ic_ms_layers), contentDescription = stringResource(R.string.stitch_mode)) },
+            icon = { Icon(ImageVector.vectorResource(R.drawable.ic_ms_layers), contentDescription = null) },
             label = { Text(stringResource(R.string.stitch_mode)) }
         )
 
@@ -160,14 +160,14 @@ fun AppNavigationRail(
             onClick = {
                 onToggleCutMode(true)
             },
-            icon = { Icon(ImageVector.vectorResource(R.drawable.ic_ms_grid_view), contentDescription = stringResource(R.string.split_mode)) },
+            icon = { Icon(ImageVector.vectorResource(R.drawable.ic_ms_grid_view), contentDescription = null) },
             label = { Text(stringResource(R.string.split_mode)) }
         )
 
         NavigationRailItem(
             selected = !isSettingsSelected && isMosaicSelected,
             onClick = onNavigateToMosaic,
-            icon = { Icon(ImageVector.vectorResource(R.drawable.ic_ms_blur_on), contentDescription = stringResource(R.string.mosaic_mode)) },
+            icon = { Icon(ImageVector.vectorResource(R.drawable.ic_ms_blur_on), contentDescription = null) },
             label = { Text(stringResource(R.string.mosaic_mode)) }
         )
 

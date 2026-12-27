@@ -54,7 +54,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -131,8 +130,8 @@ fun FloatingModeNavigationBar(
                     color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
                     tonalElevation = 2.dp,
                     modifier = Modifier
-                        .fillMaxWidth()
                         .widthIn(max = 312.dp)
+                        .fillMaxWidth()
                 ) {
                     BoxWithConstraints(
                         modifier = Modifier
@@ -228,7 +227,7 @@ private fun ModePillItem(
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = label,
+                contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.size(16.dp)
             )

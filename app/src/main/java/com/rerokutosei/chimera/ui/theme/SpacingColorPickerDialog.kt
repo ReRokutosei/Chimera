@@ -1,3 +1,20 @@
+/*
+ * Chimera is an image stitching tool
+ * Copyright (c) 2025 ReRokutosei
+ *
+ * Licensed under the GNU General Public License v3.0 (the "License");
+ * you may redistribute and/or modify this program under the terms of the GNU
+ * General Public License as published by the Free Software Foundation, version 3 of the License.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.en.html>.
+ */
+
 package com.rerokutosei.chimera.ui.theme
 
 import androidx.compose.foundation.layout.Arrangement
@@ -7,7 +24,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,7 +54,8 @@ import com.rerokutosei.chimera.utils.color.ColorUtils
 fun SpacingColorPickerDialog(
     initialColor: Color,
     onColorSelected: (Color) -> Unit,
-    onDismissRequest: () -> Unit
+    onDismissRequest: () -> Unit,
+    title: String = stringResource(R.string.spacing_fill_color)
 ) {
     val controller = rememberColorPickerController()
     var selectedColor by remember { mutableStateOf(initialColor) }
@@ -43,11 +63,13 @@ fun SpacingColorPickerDialog(
     AlertDialog(
         onDismissRequest = onDismissRequest,
         title = {
-            Text(text = stringResource(R.string.spacing_fill_color))
+            Text(text = title)
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 HsvColorPicker(

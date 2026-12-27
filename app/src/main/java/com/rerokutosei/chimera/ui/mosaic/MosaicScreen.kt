@@ -46,7 +46,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,7 +66,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rerokutosei.chimera.R
@@ -130,11 +128,13 @@ fun MosaicScreen(
     val safPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) viewModel.loadFromUri(uri)
     }
-    val launchPicker: () -> Unit = {
-        when {
-            useEmbeddedPicker -> showEmbeddedPicker = true
-            useSafPicker -> safPicker.launch(arrayOf("image/*"))
-            else -> photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    val launchPicker: () -> Unit = remember(useEmbeddedPicker, useSafPicker, photoPicker, safPicker) {
+        {
+            when {
+                useEmbeddedPicker -> showEmbeddedPicker = true
+                useSafPicker -> safPicker.launch(arrayOf("image/*"))
+                else -> photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
         }
     }
 
@@ -340,7 +340,8 @@ private fun MosaicDialogsHost(
                 uris.firstOrNull()?.let(onImagePicked)
                 onDismissEmbeddedPicker()
             },
-            onDismiss = onDismissEmbeddedPicker
+            onDismiss = onDismissEmbeddedPicker,
+            allowMultiple = false
         )
     }
 
@@ -348,7 +349,8 @@ private fun MosaicDialogsHost(
         SpacingColorPickerDialog(
             initialColor = Color(uiState.toolSettings.solidColorArgb),
             onColorSelected = { color -> onColorPicked(color.toArgb()) },
-            onDismissRequest = onDismissColorPicker
+            onDismissRequest = onDismissColorPicker,
+            title = stringResource(R.string.mosaic_solid_color_title)
         )
     }
 
@@ -463,7 +465,7 @@ private fun MosaicTopBar(
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.mosaic_clear_all), style = MaterialTheme.typography.bodyMedium) },
                             leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_ms_delete_sweep), null, modifier = Modifier.size(20.dp)) },
-                            enabled = uiState.canUndo,
+                            enabled = uiState.operations.isNotEmpty(),
                             onClick = { onOverflowMenuChange(false); actions.onClearAll() }
                         )
                     }

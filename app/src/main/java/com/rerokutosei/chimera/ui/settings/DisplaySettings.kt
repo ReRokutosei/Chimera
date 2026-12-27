@@ -20,7 +20,6 @@ package com.rerokutosei.chimera.ui.settings
 import android.os.Build
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +56,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.rerokutosei.chimera.R
 import com.rerokutosei.chimera.data.model.AppColorScheme
@@ -216,22 +218,12 @@ fun ThemeColorSettings(
                                 null
                             }
 
-                        val isColorPicker = name == "custom"
-
                         ColorSchemeItem(
-                            modifier = Modifier.weight(1f, fill = false),
                             colorScheme = colorScheme,
                             isSelected = uiState.selectedColorScheme == name,
                             isDarkThemePreview = shouldUseDarkThemePreview,
-                            onClick = {
-                                if (isColorPicker) {
-                                    showCustomColorPicker = true
-                                } else {
-                                    viewModel.setSelectedColorScheme(name)
-                                }
-                            },
-                            dynamicColorScheme = dynamicColorScheme,
-                            isColorPicker = isColorPicker
+                            onClick = { viewModel.setSelectedColorScheme(name) },
+                            dynamicColorScheme = dynamicColorScheme
                         )
                     }
 
@@ -250,7 +242,6 @@ fun ThemeColorSettings(
                         )
 
                         ColorSchemeItem(
-                            modifier = Modifier.weight(1f, fill = false),
                             colorScheme = customScheme,
                             isSelected = uiState.selectedColorScheme == "custom",
                             isDarkThemePreview = shouldUseDarkThemePreview,
@@ -262,7 +253,6 @@ fun ThemeColorSettings(
 
                         // 显示自定义颜色选择器入口
                         ColorSchemeItem(
-                            modifier = Modifier.weight(1f, fill = false),
                             colorScheme = PredefinedColorSchemes.custom,
                             isSelected = false,
                             isDarkThemePreview = shouldUseDarkThemePreview,
@@ -274,7 +264,6 @@ fun ThemeColorSettings(
                     } else {
                         // 如果没有自定义颜色，则只显示选择器入口
                         ColorSchemeItem(
-                            modifier = Modifier.weight(1f, fill = false),
                             colorScheme = PredefinedColorSchemes.custom,
                             isSelected = uiState.selectedColorScheme == "custom",
                             isDarkThemePreview = shouldUseDarkThemePreview,
@@ -332,13 +321,18 @@ fun SliderHandleIconSettings(
                 val buttonSize = 40.dp
                 val iconSize = buttonSize * 0.65f
 
-                shapes.forEachIndexed { index, (shape, _) ->
+                shapes.forEachIndexed { index, (shape, label) ->
                     val isSelected = uiState.sliderThumbShape == index
                     OutlinedButton(
                         onClick = {
                             viewModel.setSliderThumbShape(index)
                         },
-                        modifier = Modifier.size(buttonSize),
+                        modifier = Modifier
+                            .size(buttonSize)
+                            .semantics {
+                                contentDescription = label
+                                selected = isSelected
+                            },
                         shape = CircleShape,
                         contentPadding = PaddingValues(0.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
@@ -433,17 +427,17 @@ fun ColorSchemeItem(
     }
 }
 
-private fun getColorSchemes(): List<Triple<String, AppColorScheme, Boolean>> {
-    val schemes = mutableListOf<Triple<String, AppColorScheme, Boolean>>()
-
-    schemes.add(Triple("bocchi", PredefinedColorSchemes.bocchi, false))
-    schemes.add(Triple("nijika", PredefinedColorSchemes.nijika, false))
-    schemes.add(Triple("kita", PredefinedColorSchemes.kita, false))
-    schemes.add(Triple("ryo", PredefinedColorSchemes.ryo, false))
+private fun getColorSchemes(): List<Pair<String, AppColorScheme>> {
+    val schemes = mutableListOf(
+        "bocchi" to PredefinedColorSchemes.bocchi,
+        "nijika" to PredefinedColorSchemes.nijika,
+        "kita" to PredefinedColorSchemes.kita,
+        "ryo" to PredefinedColorSchemes.ryo
+    )
 
     // 动态色彩 (仅在 Android 12+ 可见)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        schemes.add(Triple("dynamic", PredefinedColorSchemes.dynamic, false))
+        schemes.add("dynamic" to PredefinedColorSchemes.dynamic)
     }
     return schemes
 }

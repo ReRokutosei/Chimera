@@ -71,14 +71,19 @@ fun AboutSection(
 
         var showLicensesDialog by remember { mutableStateOf(false) }
         var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
+        val context = LocalContext.current
+        val versionName = remember(context) {
+            runCatching {
+                context.packageManager.getPackageInfo(context.packageName, 0).versionName
+            }.getOrNull().orEmpty()
+        }
 
         SettingsGroupCard {
             ListItem(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)
             ) {
                 Text(
-                    text = stringResource(R.string.version) + LocalContext.current.packageManager
-                        .getPackageInfo(LocalContext.current.packageName, 0).versionName,
+                    text = stringResource(R.string.version) + versionName,
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
@@ -134,7 +139,7 @@ fun AboutSection(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
-                onClick = { uriHandler.openUri("https://github.com/ReRokutosei") },
+                onClick = { runCatching { uriHandler.openUri("https://github.com/ReRokutosei") } },
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier
@@ -173,7 +178,7 @@ fun AboutSection(
             }
 
             Surface(
-                onClick = { uriHandler.openUri("https://www.freepik.com/icon/animal_13228011") },
+                onClick = { runCatching { uriHandler.openUri("https://www.freepik.com/icon/animal_13228011") } },
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier
@@ -226,7 +231,7 @@ fun ZoomableAppIcon() {
 
     Image(
         painter = painterResource(id = R.drawable.ic_launcher_foreground),
-        contentDescription = stringResource(R.string.developer_information),
+        contentDescription = stringResource(R.string.app_name),
         modifier = Modifier
             .size(70.dp)
             .graphicsLayer(scaleX = customZoomLevel, scaleY = customZoomLevel),
