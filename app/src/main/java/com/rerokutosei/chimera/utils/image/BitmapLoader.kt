@@ -29,6 +29,7 @@ import androidx.exifinterface.media.ExifInterface
 import com.rerokutosei.chimera.utils.common.LogManager
 import com.rerokutosei.chimera.utils.performance.ProcessingPerformance
 import com.rerokutosei.chimera.utils.performance.ProcessingStage
+import java.io.IOException
 
 /**
  * 图片加载器，负责从Uri加载Bitmap
@@ -73,9 +74,18 @@ class BitmapLoader(private val context: Context) {
                     if (isLargeImage) DEFAULT_TARGET_SIZE_LARGE else DEFAULT_TARGET_SIZE_NORMAL
                 val inSampleSize = calculateInSampleSize(options, targetSize, targetSize)
 
-                // 根据 inSampleSize 计算最终加载到内存的尺寸
-                val finalWidth = options.outWidth / inSampleSize
-                val finalHeight = options.outHeight / inSampleSize
+                // 根据 inSampleSize 计算最终加载到内存的尺寸，并按 EXIF 方向修正宽高
+                val sampledWidth = options.outWidth / inSampleSize
+                val sampledHeight = options.outHeight / inSampleSize
+                val swapDimensions = when (readExifOrientation(uri)) {
+                    ExifInterface.ORIENTATION_ROTATE_90,
+                    ExifInterface.ORIENTATION_ROTATE_270,
+                    ExifInterface.ORIENTATION_TRANSPOSE,
+                    ExifInterface.ORIENTATION_TRANSVERSE -> true
+                    else -> false
+                }
+                val finalWidth = if (swapDimensions) sampledHeight else sampledWidth
+                val finalHeight = if (swapDimensions) sampledWidth else sampledHeight
 
                 logManager.debug(
                     TAG,
@@ -221,23 +231,33 @@ class BitmapLoader(private val context: Context) {
     }
 
 
-    /**
-     * 根据EXIF方向修正位图方向
-     */
-    private fun applyExifOrientation(uri: Uri, bitmap: Bitmap?): Bitmap? {
-        if (bitmap == null) return null
-
-        val orientation = try {
+    private fun readExifOrientation(uri: Uri): Int {
+        return try {
             context.contentResolver.openInputStream(uri)?.use { stream ->
                 ExifInterface(stream).getAttributeInt(
                     ExifInterface.TAG_ORIENTATION,
                     ExifInterface.ORIENTATION_UNDEFINED
                 )
             } ?: ExifInterface.ORIENTATION_UNDEFINED
-        } catch (e: Exception) {
+        } catch (e: IOException) {
             logManager.error(TAG, "读取EXIF方向失败: $uri", e)
-            return bitmap
+            ExifInterface.ORIENTATION_UNDEFINED
+        } catch (e: SecurityException) {
+            logManager.error(TAG, "读取EXIF方向失败: $uri", e)
+            ExifInterface.ORIENTATION_UNDEFINED
+        } catch (e: IllegalArgumentException) {
+            logManager.error(TAG, "读取EXIF方向失败: $uri", e)
+            ExifInterface.ORIENTATION_UNDEFINED
         }
+    }
+
+    /**
+     * 根据EXIF方向修正位图方向
+     */
+    private fun applyExifOrientation(uri: Uri, bitmap: Bitmap?): Bitmap? {
+        if (bitmap == null) return null
+
+        val orientation = readExifOrientation(uri)
 
         if (orientation == ExifInterface.ORIENTATION_NORMAL ||
             orientation == ExifInterface.ORIENTATION_UNDEFINED

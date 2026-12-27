@@ -36,6 +36,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.util.Collections
 
 /**
  * Kotlin拼接引擎实现
@@ -54,21 +55,22 @@ class KotlinStitchingEngine(
         progressCallback: (progress: Int) -> Unit
     ): StitchResult {
         return withContext(Dispatchers.IO) {
-            var bitmaps: List<Bitmap> = emptyList()
+            val decodedBitmaps = Collections.synchronizedList(mutableListOf<Bitmap>())
             var recycleAllInFinally = true
             try {
                 val multiThreadEnabled = stitchSettingsManager.getMultiThreadEnabledFlow().first()
 
-                bitmaps = if (multiThreadEnabled) {
+                val bitmaps = if (multiThreadEnabled) {
                     logManager.debug("KotlinStitchingEngine", "多线程加速已开启，并行加载图片")
-                    val deferredBitmaps = coroutineScope {
+                    val loadedBitmaps = coroutineScope {
                         imageUris.map { uri ->
                             async {
-                                bitmapLoader.loadBitmapFromUri(uri)
+                                bitmapLoader.loadBitmapFromUri(uri)?.also { decoded ->
+                                    decodedBitmaps.add(decoded)
+                                }
                             }
-                        }
+                        }.awaitAll()
                     }
-                    val loadedBitmaps = deferredBitmaps.awaitAll()
                     progressCallback(50)
                     loadedBitmaps.filterNotNull()
                 } else {
@@ -77,6 +79,7 @@ class KotlinStitchingEngine(
                     imageUris.forEachIndexed { index, uri ->
                         val bitmap = bitmapLoader.loadBitmapFromUri(uri)
                         if (bitmap != null) {
+                            decodedBitmaps.add(bitmap)
                             loadedBitmaps.add(bitmap)
                         }
                         progressCallback((index + 1) * 50 / imageUris.size)
@@ -110,7 +113,8 @@ class KotlinStitchingEngine(
                 }
             } finally {
                 if (recycleAllInFinally) {
-                    bitmapLoader.recycleBitmaps(bitmaps)
+                    val snapshot = synchronized(decodedBitmaps) { decodedBitmaps.toList() }
+                    bitmapLoader.recycleBitmaps(snapshot)
                 }
             }
         }

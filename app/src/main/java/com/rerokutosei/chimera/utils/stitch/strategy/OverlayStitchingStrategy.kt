@@ -154,7 +154,7 @@ class OverlayStitchingStrategy(context: Context) : BaseStitchingStrategy(context
                             try {
                                 canvas.drawBitmap(overlayBitmap, 0f, currentY.toFloat(), paint)
                             } finally {
-                                if (!overlayBitmap.isRecycled) {
+                                if (overlayBitmap !== processedBitmaps[i] && !overlayBitmap.isRecycled) {
                                     overlayBitmap.recycle()
                                 }
                             }
@@ -197,7 +197,7 @@ class OverlayStitchingStrategy(context: Context) : BaseStitchingStrategy(context
                             try {
                                 canvas.drawBitmap(overlayBitmap, currentX.toFloat(), 0f, paint)
                             } finally {
-                                if (!overlayBitmap.isRecycled) {
+                                if (overlayBitmap !== processedBitmaps[i] && !overlayBitmap.isRecycled) {
                                     overlayBitmap.recycle()
                                 }
                             }

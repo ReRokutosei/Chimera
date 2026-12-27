@@ -17,6 +17,7 @@
 
 package com.rerokutosei.chimera.utils.image
 
+import android.content.ClipData
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Build
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.util.UUID
 
 /**
  * 图片分享工具类
@@ -91,12 +93,14 @@ class ImageSharer(private val context: Context) {
                 }
             }
 
-            val cachePath = File(context.cacheDir, "images")
-            check(cachePath.exists() || cachePath.mkdirs()) {
-                "Unable to create image sharing cache directory"
-            }
             val file = withContext(Dispatchers.IO) {
-                val f = File(cachePath, "shared_image.${format.fileExtension}")
+                val cachePath = File(context.cacheDir, "images")
+                check(cachePath.exists() || cachePath.mkdirs()) {
+                    "Unable to create image sharing cache directory"
+                }
+                val uniqueId = UUID.randomUUID().toString().take(8)
+                val fileName = "shared_image_${System.currentTimeMillis()}_$uniqueId.${format.fileExtension}"
+                val f = File(cachePath, fileName)
                 val encoded = FileOutputStream(f).use { outputStream ->
                     bitmap.compress(compressFormat, quality, outputStream)
                 }
@@ -116,6 +120,7 @@ class ImageSharer(private val context: Context) {
             val shareIntent = android.content.Intent().apply {
                 action = android.content.Intent.ACTION_SEND
                 putExtra(android.content.Intent.EXTRA_STREAM, contentUri)
+                clipData = ClipData.newRawUri("", contentUri)
                 type = format.mimeType
                 addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }

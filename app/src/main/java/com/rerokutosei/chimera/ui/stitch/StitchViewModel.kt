@@ -34,7 +34,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 
 class StitchViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -53,7 +55,7 @@ class StitchViewModel(application: Application) : AndroidViewModel(application) 
     private val _uiState = MutableStateFlow(StitchUiState())
     val uiState: StateFlow<StitchUiState> = _uiState.asStateFlow()
     private var stitchJob: Job? = null
-    private var stitchRequestId = 0L
+    private val stitchRequestId = AtomicLong(0L)
 
     fun stitchImages(
         orientation: StitchOrientation,
@@ -129,39 +131,45 @@ class StitchViewModel(application: Application) : AndroidViewModel(application) 
                     "StitchViewModel",
                     "拼接结果位图内存大小: ${result.bitmap.allocationByteCount} bytes"
                 )
-                _uiState.value = _uiState.value.copy(
-                    stitchState = StitchState.Success(result.bitmap),
-                    progress = 100
-                )
+                _uiState.update {
+                    it.copy(
+                        stitchState = StitchState.Success(result.bitmap),
+                        progress = 100
+                    )
+                }
             }
 
             is StitchResult.ErrorResult -> {
-                if (requestId != stitchRequestId) return
+                if (requestId != stitchRequestId.get()) return
                 logFailure(result.failure)
-                _uiState.value = _uiState.value.copy(
-                    stitchState = StitchState.Error(result.failure),
-                    progress = 0
-                )
+                _uiState.update {
+                    it.copy(
+                        stitchState = StitchState.Error(result.failure),
+                        progress = 0
+                    )
+                }
             }
         }
     }
 
     fun setSelectedImages(uris: List<Uri>) {
-        _uiState.value = _uiState.value.copy(selectedImages = uris)
+        _uiState.update { it.copy(selectedImages = uris) }
     }
 
     fun updateStitchMode(mode: StitchMode) {
-        _uiState.value = _uiState.value.copy(stitchMode = mode)
+        _uiState.update { it.copy(stitchMode = mode) }
     }
 
     fun clearStitchState() {
-        stitchRequestId++
+        stitchRequestId.incrementAndGet()
         stitchJob?.cancel()
         stitchJob = null
-        _uiState.value = _uiState.value.copy(
-            stitchState = StitchState.Idle,
-            progress = 0
-        )
+        _uiState.update {
+            it.copy(
+                stitchState = StitchState.Idle,
+                progress = 0
+            )
+        }
         recycleCurrentResult()
     }
 
@@ -175,24 +183,30 @@ class StitchViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun beginStitchRequest(): Long {
-        val requestId = ++stitchRequestId
+        val requestId = stitchRequestId.incrementAndGet()
         stitchJob?.cancel()
-        _uiState.value = _uiState.value.copy(
-            stitchState = StitchState.Processing,
-            progress = 0
-        )
+        _uiState.update {
+            it.copy(
+                stitchState = StitchState.Processing,
+                progress = 0
+            )
+        }
         recycleCurrentResult()
         return requestId
     }
 
     private fun updateProgress(requestId: Long, progress: Int) {
-        if (requestId == stitchRequestId) {
-            _uiState.value = _uiState.value.copy(progress = progress)
+        _uiState.update { state ->
+            if (requestId == stitchRequestId.get() && state.stitchState is StitchState.Processing) {
+                state.copy(progress = progress)
+            } else {
+                state
+            }
         }
     }
 
     private fun acceptResult(requestId: Long, bitmap: Bitmap): Boolean {
-        if (requestId == stitchRequestId) return true
+        if (requestId == stitchRequestId.get()) return true
         if (!bitmap.isRecycled) bitmap.recycle()
         return false
     }

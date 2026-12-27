@@ -430,16 +430,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         resolutionValidationJob = viewModelScope.launch {
             val outputFormat = imageSettingsManager.getOutputImageFormatFlow().first()
+            val state = _uiState.value
+            val imageUris = images.map { it.uri }
 
-            val validationResult = estimateResolution.validateResolution(
-                imageUris = images.map { it.uri },
-                stitchMode = _uiState.value.stitchMode,
-                widthScale = _uiState.value.widthScale,
-                overlayMode = _uiState.value.overlayMode,
-                overlayArea = _uiState.value.overlayArea,
-                imageSpacing = _uiState.value.imageSpacing,
-                outputFormat = outputFormat
-            )
+            val validationResult = withContext(Dispatchers.IO) {
+                estimateResolution.validateResolution(
+                    imageUris = imageUris,
+                    stitchMode = state.stitchMode,
+                    widthScale = state.widthScale,
+                    overlayMode = state.overlayMode,
+                    overlayArea = state.overlayArea,
+                    imageSpacing = state.imageSpacing,
+                    outputFormat = outputFormat
+                )
+            }
 
             if (currentVersion != resolutionValidationVersion) {
                 return@launch

@@ -67,6 +67,19 @@ class MosaicAlgorithmsTest {
     }
 
     @Test
+    fun stackBlur_largeRadiusDirectDivisionPreservesUniformColorAndAlpha() {
+        val width = 16
+        val height = 16
+        val uniform = 0xCC4488BB.toInt()
+        val pixels = IntArray(width * height) { uniform }
+
+        MosaicAlgorithms.stackBlur(pixels, width, height, radius = 64)
+
+        assertEquals(uniform, pixels[0])
+        assertEquals(uniform, pixels[width * height / 2])
+    }
+
+    @Test
     fun sampleBorderColorArgb_picksMedianOuterBorderColor() {
         val width = 10
         val height = 10

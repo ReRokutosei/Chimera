@@ -3,7 +3,4 @@
     <cache-path
         name="shared_images"
         path="images/" />
-    <external-files-path
-        name="external_files"
-        path="." />
 </paths>

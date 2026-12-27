@@ -49,6 +49,7 @@ object MosaicAlgorithms {
     private const val EDGE_GRADIENT_THRESHOLD = 38
     private const val SUPER_TRIANGLE_FACTOR = 20f
     private const val EPSILON = 1e-6f
+    private const val MAX_LUT_DIV_SUM = 1024
 
     /**
      * Applies block-average pixelation mosaic in-place on [pixels].
@@ -150,7 +151,7 @@ object MosaicAlgorithms {
 
         var divSum = (div + 1) shr 1
         divSum *= divSum
-        val dv = IntArray(256 * divSum) { it / divSum }
+        val dv = if (divSum <= MAX_LUT_DIV_SUM) IntArray(256 * divSum) { it / divSum } else null
 
         val stack = Array(div) { IntArray(3) }
         val r1 = r + 1
@@ -191,9 +192,15 @@ object MosaicAlgorithms {
 
             var stackPointer = r
             for (x in 0 until width) {
-                red[yi] = dv[rSum]
-                green[yi] = dv[gSum]
-                blue[yi] = dv[bSum]
+                if (dv != null) {
+                    red[yi] = dv[rSum]
+                    green[yi] = dv[gSum]
+                    blue[yi] = dv[bSum]
+                } else {
+                    red[yi] = rSum / divSum
+                    green[yi] = gSum / divSum
+                    blue[yi] = bSum / divSum
+                }
 
                 rSum -= rOutSum
                 gSum -= gOutSum
@@ -278,7 +285,10 @@ object MosaicAlgorithms {
             var stackPointer = r
             for (y in 0 until height) {
                 val origAlpha = pixels[yi] and 0xFF000000.toInt()
-                pixels[yi] = origAlpha or (dv[rSum] shl RED_SHIFT) or (dv[gSum] shl GREEN_SHIFT) or dv[bSum]
+                val rr = if (dv != null) dv[rSum] else rSum / divSum
+                val gg = if (dv != null) dv[gSum] else gSum / divSum
+                val bb = if (dv != null) dv[bSum] else bSum / divSum
+                pixels[yi] = origAlpha or (rr shl RED_SHIFT) or (gg shl GREEN_SHIFT) or bb
 
                 rSum -= rOutSum
                 gSum -= gOutSum

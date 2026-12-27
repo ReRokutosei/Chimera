@@ -54,10 +54,20 @@ fun AdaptiveImageDisplay(
         AndroidView(
             factory = { ctx ->
                 SubsamplingScaleImageView(ctx).apply {
-                    setImage(ImageSource.bitmap(bitmap))
+                    tag = bitmap
+                    setImage(ImageSource.cachedBitmap(bitmap))
                     maxScale = 10f
                     minScale = 0.1f
                 }
+            },
+            update = { view ->
+                if (view.tag !== bitmap) {
+                    view.tag = bitmap
+                    view.setImage(ImageSource.cachedBitmap(bitmap))
+                }
+            },
+            onRelease = { view ->
+                view.recycle()
             },
             modifier = modifier.fillMaxSize()
         )

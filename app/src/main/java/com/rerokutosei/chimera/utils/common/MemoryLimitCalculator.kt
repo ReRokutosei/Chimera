@@ -31,21 +31,33 @@ class MemoryLimitCalculator(
 ) {
 
     companion object {
-        private const val DEFAULT_MEMORY_LIMIT_RATIO = 0.5 // 默认内存限制比例 50%
+        private const val AVAIL_MEMORY_LIMIT_RATIO = 0.25
+        private const val HEAP_MEMORY_MULTIPLIER = 2.0
+        private const val MIN_MEMORY_LIMIT_BYTES = 64L * 1024L * 1024L
+        private const val MAX_MEMORY_LIMIT_BYTES = 768L * 1024L * 1024L
+        private const val BYTES_PER_MB = 1024L * 1024L
     }
 
     /**
-     * 根据设备内存计算最大图片大小限制
+     * 根据设备可用内存与进程堆上限计算最大图片大小限制
      */
     fun calculateMaxImageSize(): Long {
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val memoryInfo = ActivityManager.MemoryInfo()
         activityManager.getMemoryInfo(memoryInfo)
 
-        val limit = (memoryInfo.totalMem * DEFAULT_MEMORY_LIMIT_RATIO).toLong()
+        val usableAvailMem = (memoryInfo.availMem - memoryInfo.threshold).coerceAtLeast(0L)
+        val availBudget = (usableAvailMem * AVAIL_MEMORY_LIMIT_RATIO).toLong()
+        val maxHeap = Runtime.getRuntime().maxMemory()
+        val heapBudget = (maxHeap * HEAP_MEMORY_MULTIPLIER).toLong()
+        val limit = minOf(availBudget, heapBudget, MAX_MEMORY_LIMIT_BYTES)
+            .coerceAtLeast(MIN_MEMORY_LIMIT_BYTES)
+
         logManager.debug(
             tag,
-            "根据设备内存计算限制: ${limit / (1024 * 1024)}MB，总内存: ${memoryInfo.totalMem / (1024 * 1024 * 1024)}GB，阈值: ${DEFAULT_MEMORY_LIMIT_RATIO * 100}%"
+            "根据设备内存计算限制: ${limit / BYTES_PER_MB}MB，" +
+                "可用内存: ${memoryInfo.availMem / BYTES_PER_MB}MB，" +
+                "堆上限: ${maxHeap / BYTES_PER_MB}MB"
         )
         return limit
     }

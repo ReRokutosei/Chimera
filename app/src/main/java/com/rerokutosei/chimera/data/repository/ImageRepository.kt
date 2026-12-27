@@ -21,22 +21,20 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
-import coil.ImageLoader
-import coil.request.ImageRequest
 import com.rerokutosei.chimera.data.model.ImageInfo
 import com.rerokutosei.chimera.utils.common.LogManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okio.FileNotFoundException
-import okio.IOException
+import java.io.FileNotFoundException
+import java.io.IOException
 
 /**
  * 图片处理仓库
  */
-class ImageRepository(private val context: Context) {
+class ImageRepository(context: Context) {
 
-    private val imageLoader by lazy { ImageLoader(context) }
-    private val logManager = LogManager.getInstance(context)
+    private val appContext = context.applicationContext
+    private val logManager = LogManager.getInstance(appContext)
 
     /**
      * 从Uri获取图片信息
@@ -44,36 +42,23 @@ class ImageRepository(private val context: Context) {
     suspend fun getImageInfo(uri: Uri): ImageInfo {
         return withContext(Dispatchers.IO) {
             try {
-                val request = ImageRequest.Builder(context)
-                    .data(uri)
-                    .build()
+                val options = BitmapFactory.Options().apply {
+                    inJustDecodeBounds = true
+                }
 
-                val result = imageLoader.execute(request)
+                val opened = appContext.contentResolver.openInputStream(uri)?.use { inputStream ->
+                    BitmapFactory.decodeStream(inputStream, null, options)
+                    true
+                } ?: false
 
-                if (result.drawable != null) {
-                    val options = BitmapFactory.Options().apply {
-                        inJustDecodeBounds = true
-                    }
-
-                    try {
-                        context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                            BitmapFactory.decodeStream(inputStream, null, options)
-                        }
-                    } catch (e: OutOfMemoryError) {
-                        logManager.error("ImageRepository", "内存不足: ${e.message}", e)
-                    } catch (e: FileNotFoundException) {
-                        logManager.error("ImageRepository", "图片文件不存在: ${e.message}", e)
-                    } catch (e: SecurityException) {
-                        logManager.error("ImageRepository", "没有读取图片的权限: ${e.message}", e)
-                    } catch (e: IOException) {
-                        logManager.error("ImageRepository", "读取图片时发生IO错误: ${e.message}", e)
-                    }
-
+                if (opened && options.outWidth > 0 && options.outHeight > 0) {
                     ImageInfo(
                         uri = uri,
                         name = uri.lastPathSegment ?: "Unknown",
                         size = 0L,
-                        mimeType = context.contentResolver.getType(uri) ?: "image/*",
+                        mimeType = appContext.contentResolver.getType(uri)
+                            ?: options.outMimeType
+                            ?: "image/*",
                         width = options.outWidth,
                         height = options.outHeight
                     )
@@ -84,8 +69,17 @@ class ImageRepository(private val context: Context) {
             } catch (e: OutOfMemoryError) {
                 logManager.error("ImageRepository", "内存不足: ${e.message}", e)
                 ImageInfo(uri = uri)
-            } catch (e: Exception) {
-                logManager.error("ImageRepository", "获取图片信息时出错: ${e.message}", e)
+            } catch (e: FileNotFoundException) {
+                logManager.error("ImageRepository", "图片文件不存在: ${e.message}", e)
+                ImageInfo(uri = uri)
+            } catch (e: SecurityException) {
+                logManager.error("ImageRepository", "没有读取图片的权限: ${e.message}", e)
+                ImageInfo(uri = uri)
+            } catch (e: IOException) {
+                logManager.error("ImageRepository", "读取图片时发生IO错误: ${e.message}", e)
+                ImageInfo(uri = uri)
+            } catch (e: IllegalArgumentException) {
+                logManager.error("ImageRepository", "无效的图片URI: ${e.message}", e)
                 ImageInfo(uri = uri)
             }
         }
@@ -97,8 +91,9 @@ class ImageRepository(private val context: Context) {
         private var INSTANCE: ImageRepository? = null
 
         fun getInstance(context: Context): ImageRepository {
+            val applicationContext = context.applicationContext
             return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: ImageRepository(context).also { INSTANCE = it }
+                INSTANCE ?: ImageRepository(applicationContext).also { INSTANCE = it }
             }
         }
     }

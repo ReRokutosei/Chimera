@@ -41,15 +41,21 @@ import com.rerokutosei.chimera.utils.mosaic.MosaicImageLoader
 import com.rerokutosei.chimera.utils.mosaic.MosaicOperationSync
 import com.rerokutosei.chimera.utils.mosaic.MosaicRenderCache
 import com.rerokutosei.chimera.utils.mosaic.MosaicRenderer
+import com.rerokutosei.chimera.utils.stitch.layout.FormatValidation
+import com.rerokutosei.chimera.utils.stitch.layout.StitchLayoutCalculator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 data class MosaicUiState(
@@ -109,9 +115,13 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
      * When opened from StitchViewModel preview, we borrow the full bitmap and must NOT recycle it.
      */
     private var borrowedFullBitmap: Bitmap? = null
-    private var ownsPreviewSource: Boolean = false
+    private val renderMutex = Mutex()
     private var renderJob: Job? = null
+    @Volatile
     private var renderVersion = 0L
+    @Volatile
+    private var sourceVersion = 0L
+    private var cachedSourceVersion = 0L
     private var saveSettingsJob: Job? = null
     private var loadVersion = 0L
 
@@ -146,8 +156,7 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
             replaceSource(
                 uri = uri,
                 borrowedBitmap = null,
-                previewBitmap = preview,
-                ownsPreview = true
+                previewBitmap = preview
             )
         }
     }
@@ -168,8 +177,7 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
             replaceSource(
                 uri = null,
                 borrowedBitmap = bitmap,
-                previewBitmap = preview,
-                ownsPreview = preview !== bitmap
+                previewBitmap = preview
             )
         }
     }
@@ -177,17 +185,13 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
     private fun replaceSource(
         uri: Uri?,
         borrowedBitmap: Bitmap?,
-        previewBitmap: Bitmap,
-        ownsPreview: Boolean
+        previewBitmap: Bitmap
     ) {
-        renderJob?.cancel()
-        val oldPreview = _uiState.value.previewSourceBitmap
-        val oldOwnsPreview = ownsPreviewSource
-        val oldRendered = _uiState.value.renderedPreviewBitmap
-
-        previewCache.clear()
+        val jobToCancel = renderJob
+        renderJob = null
+        renderVersion++
+        sourceVersion++
         borrowedFullBitmap = borrowedBitmap
-        ownsPreviewSource = ownsPreview
 
         val fullW = borrowedBitmap?.width ?: previewBitmap.width
         val fullH = borrowedBitmap?.height ?: previewBitmap.height
@@ -211,11 +215,16 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
             )
         }
 
-        if (oldOwnsPreview && oldPreview != null && oldPreview !== previewBitmap && !oldPreview.isRecycled) {
-            oldPreview.recycle()
-        }
-        if (oldRendered != null && !oldRendered.isRecycled) {
-            oldRendered.recycle()
+        // Wait for any in-flight render to exit before clearing the shared cache.
+        // Previously exposed UI bitmaps are left to GC so Compose never draws a recycled Bitmap.
+        viewModelScope.launch {
+            jobToCancel?.cancelAndJoin()
+            renderMutex.withLock {
+                if (cachedSourceVersion != sourceVersion) {
+                    previewCache.clear()
+                    cachedSourceVersion = sourceVersion
+                }
+            }
         }
     }
 
@@ -280,17 +289,10 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
         val idx = state.operations.indexOfFirst { it.id == updatedOp.id }
         if (idx < 0) return
         val preview = state.previewSourceBitmap
-        val finalOp = if (
-            recordUndo &&
+        val needsAutoSample = recordUndo &&
             updatedOp.effect == MosaicEffect.SOLID &&
-            state.toolSettings.autoSampleColor &&
-            preview != null
-        ) {
-            updatedOp.copy(solidColorArgb = renderer.sampleBorderColor(preview, updatedOp.rect))
-        } else {
-            updatedOp
-        }
-        val updatedList = state.operations.toMutableList().apply { set(idx, finalOp) }
+            state.toolSettings.autoSampleColor
+        val updatedList = state.operations.toMutableList().apply { set(idx, updatedOp) }
         if (recordUndo) {
             val baseSnapshot = previousSnapshot ?: state.operations
             _uiState.update {
@@ -303,7 +305,30 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             _uiState.update { it.copy(operations = updatedList) }
         }
-        schedulePreviewRender(updatedList)
+        if (needsAutoSample && preview != null) {
+            val targetVersion = sourceVersion
+            viewModelScope.launch {
+                val sampled = withContext(Dispatchers.Default) {
+                    if (preview.isRecycled) updatedOp.solidColorArgb else renderer.sampleBorderColor(preview, updatedOp.rect)
+                }
+                if (targetVersion != sourceVersion) return@launch
+                var nextOps: List<MosaicOperation>? = null
+                _uiState.update { current ->
+                    val targetIdx = current.operations.indexOfFirst { it.id == updatedOp.id }
+                    val existing = current.operations.getOrNull(targetIdx) as? MosaicOperation.RectOp
+                        ?: return@update current
+                    if (existing.rect != updatedOp.rect || existing.effect != MosaicEffect.SOLID) return@update current
+                    val patched = current.operations.toMutableList().apply {
+                        set(targetIdx, existing.copy(solidColorArgb = sampled))
+                    }
+                    nextOps = patched
+                    current.copy(operations = patched)
+                }
+                nextOps?.let { schedulePreviewRender(it) }
+            }
+        } else {
+            schedulePreviewRender(updatedList)
+        }
     }
 
     fun randomizeLowPolySeed() {
@@ -446,15 +471,28 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
         val effect = settings.tool.toEffectOrNull() ?: return
         val preview = state.previewSourceBitmap ?: return
 
-        val solidColor = if (effect == MosaicEffect.SOLID && settings.autoSampleColor) {
+        if (effect == MosaicEffect.SOLID && settings.autoSampleColor) {
+            val targetVersion = sourceVersion
             val first = points.first()
             val pad = settings.brushWidthRatio * 0.6f
-            renderer.sampleBorderColor(
-                preview,
-                NormalizedRect(first.x - pad, first.y - pad, first.x + pad, first.y + pad)
-            )
-        } else {
-            settings.solidColorArgb
+            val sampleRect = NormalizedRect(first.x - pad, first.y - pad, first.x + pad, first.y + pad)
+            viewModelScope.launch {
+                val solidColor = withContext(Dispatchers.Default) {
+                    if (preview.isRecycled) settings.solidColorArgb else renderer.sampleBorderColor(preview, sampleRect)
+                }
+                if (targetVersion != sourceVersion) return@launch
+                val op = MosaicOperation.BrushOp(
+                    effect = effect,
+                    points = points,
+                    brushWidthRatio = settings.brushWidthRatio,
+                    intensity = settings.currentIntensity(),
+                    highlightMode = settings.highlightMode,
+                    solidColorArgb = solidColor,
+                    seed = settings.lowPolySeed
+                )
+                commitOperations(_uiState.value.operations + op, selectedOpId = null)
+            }
+            return
         }
 
         val op = MosaicOperation.BrushOp(
@@ -463,7 +501,7 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
             brushWidthRatio = settings.brushWidthRatio,
             intensity = settings.currentIntensity(),
             highlightMode = settings.highlightMode,
-            solidColorArgb = solidColor,
+            solidColorArgb = settings.solidColorArgb,
             seed = settings.lowPolySeed
         )
         commitOperations(state.operations + op, selectedOpId = null)
@@ -536,6 +574,20 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
                     override.options
                 } else {
                     imageSaver.loadOptions()
+                }
+                val validation = StitchLayoutCalculator.validateFormat(
+                    width = exportBitmap.width.toLong(),
+                    height = exportBitmap.height.toLong(),
+                    format = options.format
+                )
+                if (validation is FormatValidation.ExceedsLimit) {
+                    logManager.warn(
+                        TAG,
+                        "导出尺寸 ${validation.width}x${validation.height} 超过 ${validation.format.displayName} 上限 ${validation.limit}"
+                    )
+                    val fail = if (shareTitle != null) MosaicFeedback.ShareFailed else MosaicFeedback.SaveFailed
+                    _uiState.update { it.copy(isSaving = false, message = fail) }
+                    return@launch
                 }
                 val feedback = if (shareTitle != null) {
                     val shared = imageSharer.shareBitmap(exportBitmap, options, shareTitle)
@@ -617,50 +669,58 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
         renderJob?.cancel()
         val version = ++renderVersion
         if (operations.isEmpty()) {
-            val oldRendered = _uiState.value.renderedPreviewBitmap
             _uiState.update { it.copy(renderedPreviewBitmap = null, isRendering = false) }
-            if (oldRendered != null && !oldRendered.isRecycled) {
-                oldRendered.recycle()
-            }
             return
         }
 
+        val targetSourceVersion = sourceVersion
         _uiState.update { it.copy(isRendering = true) }
         renderJob = viewModelScope.launch {
             val rendered = withContext(Dispatchers.Default) {
-                renderer.render(
-                    source = source,
-                    operations = operations,
-                    previewCache = previewCache
-                )
+                renderMutex.withLock {
+                    if (!isActive || version != renderVersion || source.isRecycled) {
+                        return@withLock null
+                    }
+                    if (cachedSourceVersion != targetSourceVersion) {
+                        previewCache.clear()
+                        cachedSourceVersion = targetSourceVersion
+                    }
+                    renderer.render(
+                        source = source,
+                        operations = operations,
+                        previewCache = previewCache,
+                        isCancelled = { !isActive }
+                    )
+                }
             }
+            if (rendered == null) return@launch
             if (version != renderVersion) {
                 if (!rendered.isRecycled) rendered.recycle()
                 return@launch
             }
-            val previous = _uiState.value.renderedPreviewBitmap
             _uiState.update {
                 it.copy(
                     renderedPreviewBitmap = rendered,
                     isRendering = false
                 )
             }
-            if (previous != null && previous !== rendered && !previous.isRecycled) {
-                previous.recycle()
-            }
         }
     }
 
     override fun onCleared() {
-        super.onCleared()
         renderJob?.cancel()
         saveSettingsJob?.cancel()
-        previewCache.clear()
-        val rendered = _uiState.value.renderedPreviewBitmap
-        if (rendered != null && !rendered.isRecycled) rendered.recycle()
-        val preview = _uiState.value.previewSourceBitmap
-        if (ownsPreviewSource && preview != null && !preview.isRecycled) preview.recycle()
+        if (renderMutex.tryLock()) {
+            try {
+                previewCache.clear(recycle = true)
+            } finally {
+                renderMutex.unlock()
+            }
+        } else {
+            previewCache.clear(recycle = false)
+        }
         borrowedFullBitmap = null
+        super.onCleared()
     }
 
     private companion object {

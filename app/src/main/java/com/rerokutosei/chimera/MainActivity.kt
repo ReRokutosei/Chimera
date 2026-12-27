@@ -56,8 +56,10 @@ import com.rerokutosei.chimera.ui.theme.AppTheme
 import com.rerokutosei.chimera.ui.theme.shouldUseDarkTheme
 import com.rerokutosei.chimera.utils.common.LogManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 class MainActivity : ComponentActivity() {
     private val logManager by lazy { LogManager.getInstance(this) }
@@ -65,6 +67,7 @@ class MainActivity : ComponentActivity() {
     private var incomingMosaicUri by mutableStateOf<Uri?>(null)
     private var demoLaunchConfig by mutableStateOf<DemoLaunchConfig?>(null)
     private var demoImageUris by mutableStateOf<List<Uri>>(emptyList())
+    private var demoLoadJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,12 +80,16 @@ class MainActivity : ComponentActivity() {
 
         val isFirstLaunch = userPreferencesManager.checkFirstLaunchSync()
 
-        lifecycleScope.launch {
+        val cleanupJob = lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 cleanupExpiredTempFiles()
                 cleanupResidualTempFiles()
             }
-            if (parsedDemo != null) {
+        }
+        if (parsedDemo != null) {
+            demoLoadJob?.cancel()
+            demoLoadJob = lifecycleScope.launch {
+                cleanupJob.join()
                 demoImageUris = DemoModeLoader.loadDemoUris(this@MainActivity, parsedDemo.imageCount)
             }
         }
@@ -97,15 +104,22 @@ class MainActivity : ComponentActivity() {
             val dynamicColor by themeSettingsManager.getDynamicColorFlow()
                 .collectAsStateWithLifecycle(initialValue = true)
 
+            var welcomeDismissed by remember { mutableStateOf(!isFirstLaunch) }
             val skipWelcome = demoLaunchConfig != null
-            var showWelcomeDialog by remember { mutableStateOf(isFirstLaunch && !skipWelcome) }
-            var agreedToTerms by remember { mutableStateOf(skipWelcome) }
+            var showWelcomeDialog by remember(demoLaunchConfig) {
+                if (skipWelcome) welcomeDismissed = true
+                mutableStateOf(!welcomeDismissed && !skipWelcome)
+            }
+            var agreedToTerms by remember(demoLaunchConfig) {
+                mutableStateOf(welcomeDismissed || skipWelcome)
+            }
 
             // 如果是首次启动，显示欢迎对话框
             if (showWelcomeDialog) {
                 WelcomeDialog(
                     onAgree = {
                         // 用户同意条款
+                        welcomeDismissed = true
                         agreedToTerms = true
                         showWelcomeDialog = false
 
@@ -169,7 +183,8 @@ class MainActivity : ComponentActivity() {
         if (parsedDemo != null) {
             demoImageUris = emptyList()
             demoLaunchConfig = parsedDemo
-            lifecycleScope.launch {
+            demoLoadJob?.cancel()
+            demoLoadJob = lifecycleScope.launch {
                 demoImageUris = DemoModeLoader.loadDemoUris(this@MainActivity, parsedDemo.imageCount)
             }
         }
@@ -212,8 +227,28 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+
+            cleanupExpiredDir(File(cacheDir, "images"), now, expirationTime)
+            cleanupExpiredDir(File(cacheDir, "demo_assets"), now, expirationTime)
         } catch (e: SecurityException) {
             logManager.error("MainActivity", "安全异常，无法清理过期临时文件", e)
+        }
+    }
+
+    private fun cleanupExpiredDir(dir: File, now: Long, expirationTime: Long) {
+        if (!dir.isDirectory) return
+        dir.listFiles { file ->
+            file.isFile && now - file.lastModified() > expirationTime
+        }?.forEach { file ->
+            try {
+                file.delete()
+            } catch (e: SecurityException) {
+                logManager.error(
+                    "MainActivity",
+                    "安全异常，无法删除过期缓存文件: ${file.absolutePath}",
+                    e
+                )
+            }
         }
     }
 

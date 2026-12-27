@@ -30,8 +30,10 @@ import com.rerokutosei.chimera.data.model.EraseTarget
 import com.rerokutosei.chimera.data.model.HighlightMode
 import com.rerokutosei.chimera.data.model.MosaicEffect
 import com.rerokutosei.chimera.data.model.MosaicOperation
+import com.rerokutosei.chimera.data.model.MosaicToolSettings
 import com.rerokutosei.chimera.data.model.NormalizedPoint
 import com.rerokutosei.chimera.data.model.NormalizedRect
+import kotlinx.coroutines.CancellationException
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -48,7 +50,8 @@ class MosaicRenderer {
         const val MAX_LOW_POLY_WORKING_DIM = 900
         const val MAX_BLUR_WORKING_DIM = 1440
         const val MIN_LOW_POLY_REGION_PX = 24
-        const val DEFAULT_HIGHLIGHT_BLUR_RATIO = 28
+        const val MIN_HIGHLIGHT_BLUR_RADIUS = 16
+        const val MAX_HIGHLIGHT_BLUR_RADIUS = 64
     }
 
     /**
@@ -61,8 +64,10 @@ class MosaicRenderer {
     fun render(
         source: Bitmap,
         operations: List<MosaicOperation>,
-        previewCache: MosaicRenderCache? = null
+        previewCache: MosaicRenderCache? = null,
+        isCancelled: () -> Boolean = { false }
     ): Bitmap {
+        checkNotCancelled(isCancelled)
         val width = source.width
         val height = source.height
         val output = source.copy(Bitmap.Config.ARGB_8888, true)
@@ -95,6 +100,7 @@ class MosaicRenderer {
         }
         val highlightMaskCanvas = highlightMaskLayer?.let { Canvas(it) }
 
+        var completed = false
         try {
             val ctx = RenderPassContext(
                 canvas = canvas,
@@ -107,9 +113,11 @@ class MosaicRenderer {
                 previewCache = previewCache
             )
             for (op in operations) {
+                checkNotCancelled(isCancelled)
                 applyOperation(ctx, op)
             }
 
+            checkNotCancelled(isCancelled)
             if (brushLayer != null) {
                 canvas.drawBitmap(brushLayer, 0f, 0f, null)
             }
@@ -126,12 +134,20 @@ class MosaicRenderer {
                     cache = previewCache
                 )
             }
+            checkNotCancelled(isCancelled)
+            completed = true
+            return output
         } finally {
             brushLayer?.recycle()
             highlightMaskLayer?.recycle()
+            if (!completed && !output.isRecycled) {
+                output.recycle()
+            }
         }
+    }
 
-        return output
+    private fun checkNotCancelled(isCancelled: () -> Boolean) {
+        if (isCancelled()) throw CancellationException("Mosaic render cancelled")
     }
 
     private class RenderPassContext(
@@ -269,7 +285,6 @@ class MosaicRenderer {
             intensity = op.intensity,
             scaleFactor = scaleFactor,
             seed = op.seed,
-            cacheKey = "${op.effect.name}_${op.intensity}_${op.seed}",
             cache = cache
         ) ?: return
 
@@ -348,7 +363,11 @@ class MosaicRenderer {
             }
 
             HighlightMode.BLUR -> {
-                val radius = max(DEFAULT_HIGHLIGHT_BLUR_RATIO, intensity / 4)
+                val minAlpha = MosaicToolSettings.MIN_HIGHLIGHT_DIM_ALPHA
+                val maxAlpha = MosaicToolSettings.MAX_HIGHLIGHT_DIM_ALPHA
+                val fraction = ((intensity - minAlpha).toFloat() / (maxAlpha - minAlpha)).coerceIn(0f, 1f)
+                val radius = (MIN_HIGHLIGHT_BLUR_RADIUS +
+                    fraction * (MAX_HIGHLIGHT_BLUR_RADIUS - MIN_HIGHLIGHT_BLUR_RADIUS)).roundToInt()
                 val blurred = getOrBuildBlurBitmap(
                     source = source,
                     radiusPx = (radius * scaleFactor).roundToInt().coerceAtLeast(3),
@@ -398,7 +417,6 @@ class MosaicRenderer {
             intensity = op.intensity,
             scaleFactor = scaleFactor,
             seed = op.seed,
-            cacheKey = "${op.effect.name}_${op.intensity}_${op.seed}",
             cache = cache
         ) ?: return
 
@@ -467,21 +485,20 @@ class MosaicRenderer {
         intensity: Int,
         scaleFactor: Float,
         seed: Int,
-        cacheKey: String,
         cache: MosaicRenderCache?
     ): Bitmap? = when (effect) {
         MosaicEffect.MOSAIC -> {
             val blockPx = (intensity * scaleFactor).roundToInt().coerceAtLeast(3)
-            getOrBuildMosaicBitmap(source, blockPx, cacheKey, cache)
+            getOrBuildMosaicBitmap(source, blockPx, "${effect.name}_$intensity", cache)
         }
 
         MosaicEffect.BLUR -> {
             val radiusPx = (intensity * scaleFactor).roundToInt().coerceAtLeast(2)
-            getOrBuildBlurBitmap(source, radiusPx, cacheKey, cache)
+            getOrBuildBlurBitmap(source, radiusPx, "${effect.name}_$intensity", cache)
         }
 
         MosaicEffect.LOW_POLY -> {
-            getOrBuildLowPolyBitmap(source, intensity, seed, cacheKey, cache)
+            getOrBuildLowPolyBitmap(source, intensity, seed, "${effect.name}_${intensity}_$seed", cache)
         }
 
         MosaicEffect.HIGHLIGHT, MosaicEffect.SOLID -> null
@@ -599,34 +616,66 @@ class MosaicRenderer {
  * Bounded LRU bitmap cache used during interactive Mosaic preview rendering.
  * Call [clear] whenever the source image changes or the ViewModel is cleared.
  */
-class MosaicRenderCache(private val maxEntries: Int = 8) {
-    private val entries = object : LinkedHashMap<String, Bitmap>(maxEntries, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?): Boolean {
-            if (size > maxEntries && eldest != null) {
-                val bmp = eldest.value
-                if (!bmp.isRecycled) bmp.recycle()
-                return true
-            }
-            return false
-        }
-    }
+class MosaicRenderCache(
+    private val maxEntries: Int = 8,
+    private val maxBytes: Long = DEFAULT_MAX_BYTES
+) {
+    private data class CacheEntry(val bitmap: Bitmap, val bytes: Long)
+
+    private val entries = LinkedHashMap<String, CacheEntry>(maxEntries, 0.75f, true)
+    private var currentBytes: Long = 0L
 
     @Synchronized
-    fun get(key: String): Bitmap? = entries[key]?.takeIf { !it.isRecycled }
+    fun get(key: String): Bitmap? {
+        val entry = entries[key] ?: return null
+        if (entry.bitmap.isRecycled) {
+            entries.remove(key)
+            currentBytes = (currentBytes - entry.bytes).coerceAtLeast(0L)
+            return null
+        }
+        return entry.bitmap
+    }
 
     @Synchronized
     fun put(key: String, bitmap: Bitmap) {
-        val old = entries.put(key, bitmap)
-        if (old != null && old !== bitmap && !old.isRecycled) {
-            old.recycle()
+        if (bitmap.isRecycled) return
+        val bytes = bitmap.allocationByteCount.toLong().coerceAtLeast(0L)
+        val old = entries.put(key, CacheEntry(bitmap, bytes))
+        if (old != null) {
+            currentBytes = (currentBytes - old.bytes).coerceAtLeast(0L)
+            if (old.bitmap !== bitmap && !old.bitmap.isRecycled) {
+                old.bitmap.recycle()
+            }
         }
+        currentBytes += bytes
+        trimToLimits(protectedKey = key)
     }
 
     @Synchronized
-    fun clear() {
-        entries.values.forEach { bmp ->
-            if (!bmp.isRecycled) bmp.recycle()
+    fun clear(recycle: Boolean = true) {
+        if (recycle) {
+            entries.values.forEach { entry ->
+                if (!entry.bitmap.isRecycled) entry.bitmap.recycle()
+            }
         }
         entries.clear()
+        currentBytes = 0L
+    }
+
+    private fun trimToLimits(protectedKey: String) {
+        val iterator = entries.entries.iterator()
+        while (iterator.hasNext() && (entries.size > maxEntries || currentBytes > maxBytes)) {
+            val eldest = iterator.next()
+            if (eldest.key == protectedKey) continue
+            iterator.remove()
+            currentBytes = (currentBytes - eldest.value.bytes).coerceAtLeast(0L)
+            if (!eldest.value.bitmap.isRecycled) {
+                eldest.value.bitmap.recycle()
+            }
+        }
+    }
+
+    companion object {
+        const val DEFAULT_MAX_BYTES: Long = 48L * 1024L * 1024L
     }
 }

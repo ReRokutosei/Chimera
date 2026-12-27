@@ -22,11 +22,11 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.core.graphics.get
 import androidx.core.graphics.scale
+import java.util.Locale
 
 private fun chooseGridLineColor(bitmap: Bitmap): Int {
     val thumb = bitmap.scale(16, 16)
@@ -40,7 +40,9 @@ private fun chooseGridLineColor(bitmap: Bitmap): Int {
             totalBrightness += (0.299 * r + 0.587 * g + 0.114 * b).toLong()
         }
     }
-    thumb.recycle()
+    if (thumb !== bitmap) {
+        thumb.recycle()
+    }
     val avgBrightness = totalBrightness / 256
     return if (avgBrightness < 128) Color.WHITE else Color.BLACK
 }
@@ -57,9 +59,23 @@ fun ImageResultPreviewer(
 
         is PreviewSource.FromBitmapWithGrid -> {
             val displayBitmap = remember(source.bitmap, source.cols, source.rows) {
-                val copy = source.bitmap.copy(source.bitmap.config ?: Bitmap.Config.ARGB_8888, true)
+                if (
+                    source.cols <= 0 ||
+                    source.rows <= 0 ||
+                    source.bitmap.width < source.cols ||
+                    source.bitmap.height < source.rows
+                ) {
+                    return@remember source.bitmap
+                }
+                val copyConfig = if (source.bitmap.config == Bitmap.Config.HARDWARE) {
+                    Bitmap.Config.ARGB_8888
+                } else {
+                    source.bitmap.config ?: Bitmap.Config.ARGB_8888
+                }
+                val copy = source.bitmap.copy(copyConfig, true)
+                    ?: return@remember source.bitmap
                 val canvas = Canvas(copy)
-                val gridColor = chooseGridLineColor(source.bitmap)
+                val gridColor = chooseGridLineColor(copy)
                 val paint = Paint().apply {
                     color = gridColor
                     strokeWidth = 20f
@@ -96,7 +112,7 @@ fun ImageResultPreviewer(
                         val segX = colSegs[c]
                         val segY = rowSegs[r]
                         val idx = r * source.cols + c + 1
-                        val badgeText = "%02d".format(idx)
+                        val badgeText = String.format(Locale.US, "%02d", idx)
 
                         val pad = badgeHeight * 0.25f
                         val bx = segX.start + pad
@@ -113,11 +129,6 @@ fun ImageResultPreviewer(
 
                 canvas.setBitmap(null)
                 copy
-            }
-            DisposableEffect(displayBitmap) {
-                onDispose {
-                    if (!displayBitmap.isRecycled) displayBitmap.recycle()
-                }
             }
             AdaptiveImageDisplay(bitmap = displayBitmap, modifier = modifier)
         }
