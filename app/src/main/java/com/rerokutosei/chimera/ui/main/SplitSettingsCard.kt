@@ -36,7 +36,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -45,14 +44,18 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rerokutosei.chimera.R
 import com.rerokutosei.chimera.data.model.SplitConfig
@@ -70,11 +73,6 @@ fun SplitSettingsCard(
     onRowsChange: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val summaryColor = when {
-        !cutConfig.isValid || cutConfig.isLargeBatch -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -89,41 +87,6 @@ fun SplitSettingsCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                MiniCutGridPreview(
-                    rows = cutConfig.rows,
-                    cols = cutConfig.cols
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = if (cutConfig.isValid) {
-                            stringResource(
-                                R.string.split_summary,
-                                cutConfig.totalSlices,
-                                cutConfig.rows,
-                                cutConfig.cols
-                            )
-                        } else {
-                            stringResource(R.string.split_invalid_one_by_one)
-                        },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = summaryColor
-                    )
-                    if (cutConfig.isLargeBatch) {
-                        Text(
-                            text = stringResource(R.string.split_large_batch_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            }
-
             CutAxisSliderRow(
                 label = stringResource(R.string.split_cols),
                 value = cutConfig.cols,
@@ -137,6 +100,74 @@ fun SplitSettingsCard(
                 sliderThumbShape = sliderThumbShape,
                 onValueChange = onRowsChange
             )
+        }
+    }
+}
+
+@Composable
+fun SplitGridPreviewCard(
+    cutConfig: SplitConfig,
+    modifier: Modifier = Modifier
+) {
+    val summaryColor = when {
+        !cutConfig.isValid || cutConfig.isLargeBatch -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(PREVIEW_MAX_WIDTH)
+                    .height(PREVIEW_MAX_HEIGHT),
+                contentAlignment = Alignment.Center
+            ) {
+                MiniCutGridPreview(
+                    rows = cutConfig.rows,
+                    cols = cutConfig.cols
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = if (cutConfig.isValid) {
+                        stringResource(
+                            R.string.split_summary,
+                            cutConfig.totalSlices,
+                            cutConfig.rows,
+                            cutConfig.cols
+                        )
+                    } else {
+                        stringResource(R.string.split_invalid_one_by_one)
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = summaryColor
+                )
+                if (cutConfig.isLargeBatch) {
+                    Text(
+                        text = stringResource(R.string.split_large_batch_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
         }
     }
 }
@@ -240,52 +271,99 @@ private fun CutStepButton(
 private fun MiniCutGridPreview(
     rows: Int,
     cols: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    maxWidth: Dp = PREVIEW_MAX_WIDTH,
+    maxHeight: Dp = PREVIEW_MAX_HEIGHT,
+    minDimension: Dp = PREVIEW_MIN_DIMENSION
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
     val fillColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-    val aspect = when {
-        cols > rows -> 42.dp to 28.dp
-        rows > cols -> 28.dp to 42.dp
-        else -> 36.dp to 36.dp
+    val safeRows = rows.coerceAtLeast(1)
+    val safeCols = cols.coerceAtLeast(1)
+    val maxDim = maxOf(safeRows, safeCols)
+    val aspectRatio = safeCols.toFloat() / safeRows.toFloat()
+    val maxAspectRatio = maxWidth.value / maxHeight.value
+    val (previewWidth, previewHeight) = if (aspectRatio >= maxAspectRatio) {
+        maxWidth to (maxWidth / aspectRatio).coerceAtLeast(minDimension)
+    } else {
+        (maxHeight * aspectRatio).coerceAtLeast(minDimension) to maxHeight
     }
+
     Canvas(
         modifier = modifier
-            .width(aspect.first)
-            .height(aspect.second)
+            .width(previewWidth)
+            .height(previewHeight)
     ) {
-        val stroke = 1.5.dp.toPx()
-        val radius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+        val borderStroke = if (maxDim > DENSE_GRID_THRESHOLD) {
+            1.dp.toPx()
+        } else {
+            1.5.dp.toPx()
+        }
+        val dividerStroke = when {
+            maxDim > VERY_DENSE_GRID_THRESHOLD -> 0.75.dp.toPx()
+            maxDim > DENSE_GRID_THRESHOLD -> 1.dp.toPx()
+            else -> 1.25.dp.toPx()
+        }
+        val dividerColor = if (maxDim > DENSE_GRID_THRESHOLD) {
+            lineColor.copy(alpha = 0.75f)
+        } else {
+            lineColor
+        }
+        val inset = borderStroke / 2f
+        val innerWidth = (size.width - borderStroke).coerceAtLeast(0f)
+        val innerHeight = (size.height - borderStroke).coerceAtLeast(0f)
+        val radiusPx = 6.dp.toPx()
+        val cornerRadius = CornerRadius(radiusPx, radiusPx)
+        val clipRoundRect = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    left = inset,
+                    top = inset,
+                    right = inset + innerWidth,
+                    bottom = inset + innerHeight,
+                    cornerRadius = cornerRadius
+                )
+            )
+        }
+
         drawRoundRect(
             color = fillColor,
-            topLeft = Offset.Zero,
-            size = Size(size.width, size.height),
-            cornerRadius = radius
+            topLeft = Offset(inset, inset),
+            size = Size(innerWidth, innerHeight),
+            cornerRadius = cornerRadius
         )
+        clipPath(clipRoundRect) {
+            for (c in 1 until safeCols) {
+                val x = inset + innerWidth * c / safeCols
+                drawLine(
+                    color = dividerColor,
+                    start = Offset(x, inset),
+                    end = Offset(x, size.height - inset),
+                    strokeWidth = dividerStroke
+                )
+            }
+            for (r in 1 until safeRows) {
+                val y = inset + innerHeight * r / safeRows
+                drawLine(
+                    color = dividerColor,
+                    start = Offset(inset, y),
+                    end = Offset(size.width - inset, y),
+                    strokeWidth = dividerStroke
+                )
+            }
+        }
         drawRoundRect(
             color = lineColor,
-            topLeft = Offset.Zero,
-            size = Size(size.width, size.height),
-            cornerRadius = radius,
-            style = Stroke(width = stroke)
+            topLeft = Offset(inset, inset),
+            size = Size(innerWidth, innerHeight),
+            cornerRadius = cornerRadius,
+            style = Stroke(width = borderStroke)
         )
-        for (c in 1 until cols) {
-            val x = size.width * c / cols
-            drawLine(
-                color = lineColor,
-                start = Offset(x, 0f),
-                end = Offset(x, size.height),
-                strokeWidth = stroke
-            )
-        }
-        for (r in 1 until rows) {
-            val y = size.height * r / rows
-            drawLine(
-                color = lineColor,
-                start = Offset(0f, y),
-                end = Offset(size.width, y),
-                strokeWidth = stroke
-            )
-        }
     }
 }
+
+private val PREVIEW_MAX_WIDTH = 132.dp
+private val PREVIEW_MAX_HEIGHT = 84.dp
+private val PREVIEW_MIN_DIMENSION = 32.dp
+private const val DENSE_GRID_THRESHOLD = 10
+private const val VERY_DENSE_GRID_THRESHOLD = 15

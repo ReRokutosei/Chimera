@@ -74,6 +74,10 @@ internal fun MainSettingsSection(
             onColsChange = { viewModel.updateCutCols(it) },
             onRowsChange = { viewModel.updateCutRows(it) }
         )
+        Spacer(modifier = Modifier.height(16.dp))
+        SplitGridPreviewCard(
+            cutConfig = uiState.cutConfig
+        )
     } else {
         ParameterSettingsCard(
             uiState = uiState,
