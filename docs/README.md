@@ -20,7 +20,7 @@
 
 ## Overview
 
-Chimera is an Android app for stitching and cutting images, built with Kotlin and Jetpack Compose for Android 10 and later.
+Chimera is an Android app for stitching, splitting, and redacting (mosaic/blur) images, built with Kotlin and Jetpack Compose for Android 10 and later.
 
 All decoding, stitching, cutting, and saving happen locally on your device. Chimera does not request the `INTERNET` permission and never uploads your images.
 
@@ -32,19 +32,22 @@ All decoding, stitching, cutting, and saving happen locally on your device. Chim
 ### Mobile
 
 <div align="center">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/phone_01.webp" alt="Mobile UI 1" width="32%">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/phone_02.webp" alt="Mobile UI 2" width="32%">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/phone_03.webp" alt="Mobile UI 3" width="32%">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/phone_01.webp" alt="Stitch mode" width="24%">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/phone_02.webp" alt="Split mode" width="24%">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/phone_07.webp" alt="Mosaic editor" width="24%">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/phone_03.webp" alt="Settings" width="24%">
 </div>
 
 ### Tablet
 
 <div align="center">
-  <img src="../fastlane/metadata/android/en-US/images/sevenInchScreenshots/en_tab01.webp" alt="Tablet UI 1">
+  <img src="../fastlane/metadata/android/en-US/images/sevenInchScreenshots/en_tab01.webp" alt="Tablet Stitch">
   <br>
-  <img src="../fastlane/metadata/android/en-US/images/sevenInchScreenshots/en_tab02.webp" alt="Tablet UI 2">
+  <img src="../fastlane/metadata/android/en-US/images/sevenInchScreenshots/en_tab02.webp" alt="Tablet Split">
   <br>
-  <img src="../fastlane/metadata/android/en-US/images/sevenInchScreenshots/en_tab03.webp" alt="Tablet UI 3">
+  <img src="../fastlane/metadata/android/en-US/images/sevenInchScreenshots/en_tab04.webp" alt="Tablet Mosaic">
+  <br>
+  <img src="../fastlane/metadata/android/en-US/images/sevenInchScreenshots/en_tab03.webp" alt="Tablet Settings">
 </div>
 
 ## Features
@@ -63,13 +66,14 @@ Three selectors are provided:
 - **Storage Access Framework (SAF)**: Selects image files through the system file picker.
 - **Embedded Picker**: Built with components from ImageToolbox, supporting album browsing and search. Requires media read permission (on Android 14+, partial access shows only the photos you grant).
 
-### Stitching and cutting
+### Stitching, splitting, and mosaic
 
 - Direct vertical or horizontal stitching with configurable spacing and fill color.
 - Original, minimum-alignment, and maximum-alignment scaling modes.
 - Overlay mode for keeping a configurable trailing section of each subsequent image (useful for stitching subtitle screenshots).
 - Drag-and-drop reordering of selected images.
-- 2 x 2 and 3 x 3 grid cutting, plus 1 x 3 and 1 x 4 equal-width splitting with batch saving.
+- Custom row/column splitting (`1..20 × 1..20`) with a warning above 20 slices, preview pager, and single/batch saving.
+- Built-in non-destructive **Mosaic Editor** (pixel mosaic, StackBlur, solid color with automatic border sampling, Low-Poly Delaunay, spotlight/highlight dim mode, undo/redo, and direct `ACTION_SEND` / `ACTION_EDIT` entry).
 
 ### Display and output
 
@@ -101,6 +105,22 @@ Physical device medians (8 iterations per case, excluding the first-launch agree
 | Samsung SM-T733 (Android 14) | 704.2 ms → 678.9 ms (**-3.6%**) | 3,913.7 ms → 3,782.8 ms (-3.3%) |
 
 See [Image Processing Performance Baseline](Performance_Baseline.md) for full datasets, stage timings, and test commands.
+
+## Debug Demo Mode & Sample Assets
+
+Debug builds include a standalone demo mode under `app/src/debug/` (excluded from release APKs):
+
+```bash
+# Stitch (default 4 images; add --ez demo_auto_run true to open the stitched result directly)
+adb shell am start -n com.rerokutosei.chimera.dev/com.rerokutosei.chimera.MainActivity --ez demo true --es demo_scene stitch --ei demo_count 4
+
+# Split / Mosaic / Settings
+adb shell am start -n com.rerokutosei.chimera.dev/com.rerokutosei.chimera.MainActivity --ez demo true --es demo_scene split
+adb shell am start -n com.rerokutosei.chimera.dev/com.rerokutosei.chimera.MainActivity --ez demo true --es demo_scene mosaic
+adb shell am start -n com.rerokutosei.chimera.dev/com.rerokutosei.chimera.MainActivity --ez demo true --es demo_scene settings
+```
+
+Demo images and screenshots use official *Honkai: Star Rail* wallpapers available via the MiYouShe app (`工具箱 → 游戏壁纸`). They live exclusively under `app/src/debug/assets/demo/` and are excluded from release APKs and the GPL-3.0 license. © miHoYo. All rights reserved.
 
 ## Technical limits
 

@@ -20,7 +20,7 @@
 
 ## 项目概述
 
-Chimera 是一款用于图片拼接与宫格切图的 Android 应用，使用 Kotlin 与 Jetpack Compose 开发，支持 Android 10 及以上版本。
+Chimera 是一款用于图片拼接、切图与打码遮盖的 Android 应用，使用 Kotlin 与 Jetpack Compose 开发，支持 Android 10 及以上版本。
 
 图片解码、拼接、切图和保存全部在本地完成，应用不申请 `INTERNET` 网络权限，也不会上传任何图片。
 
@@ -32,19 +32,22 @@ Chimera 是一款用于图片拼接与宫格切图的 Android 应用，使用 Ko
 ### 手机端
 
 <div align="center">
-  <img src="../fastlane/metadata/android/zh-CN/images/phoneScreenshots/phone_01.webp" alt="手机端界面 1" width="32%">
-  <img src="../fastlane/metadata/android/zh-CN/images/phoneScreenshots/phone_02.webp" alt="手机端界面 2" width="32%">
-  <img src="../fastlane/metadata/android/zh-CN/images/phoneScreenshots/phone_03.webp" alt="手机端界面 3" width="32%">
+  <img src="../fastlane/metadata/android/zh-CN/images/phoneScreenshots/phone_01.webp" alt="拼接模式" width="24%">
+  <img src="../fastlane/metadata/android/zh-CN/images/phoneScreenshots/phone_02.webp" alt="切割模式" width="24%">
+  <img src="../fastlane/metadata/android/zh-CN/images/phoneScreenshots/phone_07.webp" alt="打码编辑器" width="24%">
+  <img src="../fastlane/metadata/android/zh-CN/images/phoneScreenshots/phone_03.webp" alt="设置" width="24%">
 </div>
 
 ### 平板端
 
 <div align="center">
-  <img src="../fastlane/metadata/android/zh-CN/images/sevenInchScreenshots/cn_tab01.webp" alt="平板端界面 1">
+  <img src="../fastlane/metadata/android/zh-CN/images/sevenInchScreenshots/cn_tab01.webp" alt="平板拼接工作台">
   <br>
-  <img src="../fastlane/metadata/android/zh-CN/images/sevenInchScreenshots/cn_tab02.webp" alt="平板端界面 2">
+  <img src="../fastlane/metadata/android/zh-CN/images/sevenInchScreenshots/cn_tab02.webp" alt="平板切割工作台">
   <br>
-  <img src="../fastlane/metadata/android/zh-CN/images/sevenInchScreenshots/cn_tab03.webp" alt="平板端界面 3">
+  <img src="../fastlane/metadata/android/zh-CN/images/sevenInchScreenshots/cn_tab04.webp" alt="平板打码编辑器">
+  <br>
+  <img src="../fastlane/metadata/android/zh-CN/images/sevenInchScreenshots/cn_tab03.webp" alt="平板设置">
 </div>
 
 ## 功能
@@ -63,13 +66,14 @@ Chimera 是一款用于图片拼接与宫格切图的 Android 应用，使用 Ko
 - **存储访问框架（SAF）**：通过系统文件选择器选取图片。
 - **嵌入式选择器（Embedded Picker）**：基于 ImageToolbox 组件，支持按相册浏览与搜索，需要授予媒体读取权限（Android 14+ 若仅授予部分权限，则仅显示已授权的照片）。
 
-### 拼接与切图
+### 拼接、切图与打码
 
 - 直接纵向或横向拼接，支持自定义间距和填充颜色。
 - 原始尺寸、最小对齐和最大对齐三种缩放模式。
 - 叠加模式：保留后续每张图片指定比例的尾部区域，适合拼接字幕截图。
 - 支持拖放调整图片顺序。
-- 支持 2 x 2、3 x 3 宫格切图，以及 1 x 3、1 x 4 等分切图与批量保存。
+- 自定义行列切图（`1..20 × 1..20`），超过 20 片时提示确认，支持分页预览与单张/批量保存。
+- 内置非破坏性**打码编辑器**（像素马赛克、高斯感模糊、自动边缘取色纯色遮盖、Low-Poly 三角剖分、高亮聚光压暗、撤销/重做，并支持直接通过系统分享或编辑打开单图）。
 
 ### 显示与输出
 
@@ -101,6 +105,22 @@ Chimera 是一款用于图片拼接与宫格切图的 Android 应用，使用 Ko
 | Samsung SM-T733（Android 14） | 704.2 ms → 678.9 ms（**-3.6%**） | 3,913.7 ms → 3,782.8 ms（-3.3%） |
 
 完整数据集、阶段计时与测试命令见[图片处理性能基线](Performance_Baseline.md)。
+
+## 调试演示模式与示例图
+
+Debug 构建内置独立的演示模式（位于 `app/src/debug/`，不进入 Release 安装包）：
+
+```bash
+# 拼接模式（默认 4 张示例图；附加 --ez demo_auto_run true 可直接进入拼接结果页）
+adb shell am start -n com.rerokutosei.chimera.dev/com.rerokutosei.chimera.MainActivity --ez demo true --es demo_scene stitch --ei demo_count 4
+
+# 切图 / 打码 / 设置
+adb shell am start -n com.rerokutosei.chimera.dev/com.rerokutosei.chimera.MainActivity --ez demo true --es demo_scene split
+adb shell am start -n com.rerokutosei.chimera.dev/com.rerokutosei.chimera.MainActivity --ez demo true --es demo_scene mosaic
+adb shell am start -n com.rerokutosei.chimera.dev/com.rerokutosei.chimera.MainActivity --ez demo true --es demo_scene settings
+```
+
+调试演示模式与截图所用示例图取自米游社官方公开壁纸《崩坏：星穹铁道》（开拓者可在米游社 App 内前往【工具箱】-【游戏壁纸】获取原图）。相关壁纸仅存放在 `app/src/debug/assets/demo/`，不包含在 Release 安装包与 GPL-3.0 开源许可范围内。© 米哈游版权所有。
 
 ## 技术限制
 

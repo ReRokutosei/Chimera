@@ -48,7 +48,7 @@
 
 - **Single Activity** (`MainActivity`) → Jetpack Compose, no Fragments
 - **No Services, no BroadcastReceivers** (except per-user request)
-- **Adaptive Layout**: On large screens / tablets (width ≥ 840dp), `MainScreen` switches to a dual-pane workstation with an `AppNavigationRail` on the left and a live `WorkstationCanvas` with embedded settings on the right. On compact screens (< 840dp), it renders a single-column layout with a floating capsule navigation bar (`FloatingNavigation`).
+- **Adaptive Layout**: On large screens / tablets (width ≥ 840dp), `MainScreen` switches to a dual-pane workstation with an `AppNavigationRail` on the left and a live `WorkstationCanvas` with embedded settings on the right. On compact screens (< 840dp), it renders a single-column layout with a floating capsule navigation bar (`FloatingModeNavigationBar`).
 - Gradle modules: `:app`, `:baselineprofile` (Macrobenchmark and baseline profile generator), `:integrationtest` (device-side correctness tests), and four library modules under `t8rin/` (fancy-slider, embedded-picker-core, embedded-picker-library, image-reorder-carousel)
 - Navigation: type-safe via `@Serializable sealed class Route` in `ui/navigation/Route.kt` — routes: `Main`, `Settings`, `ImageViewer(...)`, `Mosaic`
 - State: `ViewModel` + `MutableStateFlow` + DataStore Preferences; no Room, no network
@@ -67,43 +67,45 @@
 - `StitchViewModel` is the sole owner of the stitched result Bitmap; viewer UI borrows it and must not recycle it.
 - The abandoned C++/Kotlin dual-engine abstractions are fully removed: there is no `StitchingEngine` interface or `StitcherFactory`.
 - Settings needed by strategies are read through suspend flows in `ImageStitcher` and passed in `StitchingOptions`; strategies and `MemoryLimitCalculator` must not use `runBlocking` for DataStore access.
-- Cut Mode uses `CutConfig(rows, cols)` with independent `1..20` sliders, `‹ / ›` step buttons, up to `20 × 20` slices, a warning highlight above 20 slices, and a confirmation dialog before saving more than 20 slices.
+- Cut/Split Mode uses `SplitConfig(rows, cols)` with independent `1..20` sliders, `‹ / ›` step buttons, up to `20 × 20` slices, a warning highlight above 20 slices, and a confirmation dialog before saving more than 20 slices.
 
 ## Package Layout
 
 ```
 data/local/       — DataStore-based managers: StitchSettingsManager, ImageSettingsManager,
                     MosaicSettingsManager, UserPreferencesManager
-data/model/       — enums/data classes: CutConfig, ColorScheme, PredefinedColorSchemes, ThemeMode,
-                    ImageInfo, ImageListDirectionMode, MosaicModels
+data/model/       — enums/data classes: SplitConfig, AppColorScheme, PredefinedColorSchemes,
+                    ThemeMode, ImageInfo, ImageListDirectionMode, MosaicModels
 data/repository/  — ThemeRepository, ImageRepository
-domain/error/      — StitchFailure, CutFailure, SaveFailure
-domain/usecase/    — SaveCutImagesUseCase
+domain/error/     — DomainFailures (StitchFailure, CutFailure, SaveFailure)
+domain/usecase/   — SaveSplitImagesUseCase
 ui/main/          — MainScreen, MainViewModel, WorkstationCanvas, AppNavigationRail,
-                    FloatingNavigation, ParameterSettingsCard, BottomActionButtons,
-                    TopAppBar, CustomSegmentedButton, ImagePickerButton, EmbeddedPickerDialog,
+                    FloatingModeNavigationBar, MainContentSections, MainSelectionCallbacks,
+                    ParameterSettingsCard, SplitSettingsCard, BottomActionButtons, TopAppBar,
+                    CustomSegmentedButton, ImagePickerButton, EmbeddedPickerDialog,
                     EstimatedResolutionCard, WelcomeDialog, ErrorDialog
 ui/settings/      — SettingsScreen, SettingsViewModel, ImageOutputSettings, DisplaySettings,
                     PerformanceSettings, FilePickerSettings, OtherSettings, About,
-                    OpenSourceLicenses, PrivacyPolicy, ComButton
+                    OpenSourceLicenses, PrivacyPolicy, ComButton, SettingsComponents
 ui/viewer/        — ImageViewerScreen, ImageViewerViewModel, ImageResultPreviewer,
-                    AdaptiveImageDisplay, PreviewSource
+                    AdaptiveDisplay, PreviewSource
 ui/theme/         — Theme (AppTheme, shouldUseDarkTheme), Type, CustomColorPickerDialog,
                     SpacingColorPickerDialog, ColorSchemePreview
 ui/navigation/    — NavGraph, Route
-ui/mosaic/        — MosaicScreen, MosaicViewModel, MosaicCanvas, MosaicControls, MosaicNavigator
+ui/mosaic/        — MosaicScreen, MosaicViewModel, MosaicCanvas, MosaicControls,
+                    MosaicNavigator, MosaicTabPickerContent
 ui/stitch/        — StitchViewModel (drives ImageStitcher)
 utils/mosaic/     — MosaicAlgorithms, MosaicRenderer, MosaicImageLoader, MosaicOperationSync
-utils/stitch/         — ImageStitcher, StitchResult (+ StitchOrientation enum)
+utils/stitch/     — ImageStitcher, StitchResult, StitchOrientation
 utils/stitch/engine/  — KotlinStitchingEngine
-utils/stitch/layout/  — Pure Kotlin layout calculation and output-format validation
+utils/stitch/layout/  — StitchLayoutCalculator (pure Kotlin layout and output-format validation)
 utils/stitch/strategy/— StitchingStrategy + StitchingOptions, BaseStitchingStrategy,
                         DirectStitchingStrategy, OverlayStitchingStrategy
 utils/image/      — BitmapLoader, ImageSaver, ImageSharer, ImageSplitter, EstimateResolution,
                     ResolutionMemoryRisk
 utils/performance/— ProcessingPerformance stage timing and Trace sections
 utils/color/      — ColorUtils
-utils/common/     — LogManager, MemoryLimitCalculator, ToastUtil, LinkTextUtil
+utils/common/     — LogManager, MemoryLimitCalculator, OwnedResource, ToastUtil, LinkTextUtil
 ```
 
 ## Conventions
@@ -116,7 +118,7 @@ utils/common/     — LogManager, MemoryLimitCalculator, ToastUtil, LinkTextUtil
 - Cut preview (both `ImageViewerScreen` and `WorkstationCanvas`) uses `HorizontalPager` with 3-page LRU caching (`[page-1, page, page+1]`); recycle evicted bitmaps through `BitmapLoader`
 - Cut save actions are partitioned into **"Save Current Slices"** (`saveCurrentCutImage`) and **"Save All Images"** (`saveAllCutImages`)
 - Cut-save decoding belongs on `Dispatchers.IO`; bitmap splitting belongs on `Dispatchers.Default`
-- Cut saving is driven by `ImageViewerViewModel` through `SaveCutImagesUseCase`; process and recycle one generated piece at a time.
+- Cut saving is driven by `ImageViewerViewModel` through `SaveSplitImagesUseCase`; process and recycle one generated piece at a time.
 - `ImageSaver.saveToGallery()` returns `ImageSaveResult`; do not reintroduce callback-based save APIs.
 - Embedded Picker permission decisions must use `MediaAccessPermissions`: Android 12L and below use `READ_EXTERNAL_STORAGE`, Android 13 uses `READ_MEDIA_IMAGES`, and Android 14+ accepts either full access or `READ_MEDIA_VISUAL_USER_SELECTED` partial access.
 - Embedded Picker remains available on every supported Android version; do not hide or disable it solely because the system Photo Picker is available.
@@ -148,7 +150,7 @@ utils/common/     — LogManager, MemoryLimitCalculator, ToastUtil, LinkTextUtil
 | overlay_mode | String | DISABLED | |
 | image_spacing | Int | 0 | |
 | image_spacing_color | String | #FF000000 | |
-| cut_rows / cut_cols | Int | 1 / 4 | Current `CutConfig` dimensions (`1..20` each, warns above 20 total slices) |
+| cut_rows / cut_cols | Int | 1 / 4 | Current `SplitConfig` dimensions (`1..20` each, warns above 20 total slices) |
 | cut_preset | String | — | Legacy CutPreset id (`grid_4`, `grid_9`, `x_3`, `x_4`), read only when migrating old settings |
 | cut_grid | Int | — | Legacy 2/3 grid size, read only when migrating old settings |
 | multi_thread_enabled | Boolean | false | |
