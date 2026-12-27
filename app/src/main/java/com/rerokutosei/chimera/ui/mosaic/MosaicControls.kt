@@ -62,6 +62,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rerokutosei.chimera.R
+import com.rerokutosei.chimera.data.model.EraseTarget
 import com.rerokutosei.chimera.data.model.HighlightMode
 import com.rerokutosei.chimera.data.model.MosaicControlsCallbacks
 import com.rerokutosei.chimera.data.model.MosaicShape
@@ -79,7 +80,8 @@ fun MosaicCompactBottomControls(
     sliderThumbShape: Int,
     hasSelectedOp: Boolean,
     callbacks: MosaicControlsCallbacks,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hasHighlightOps: Boolean = false
 ) {
     Column(
         modifier = modifier
@@ -97,6 +99,7 @@ fun MosaicCompactBottomControls(
                 settings = settings,
                 sliderThumbShape = sliderThumbShape,
                 hasSelectedOp = hasSelectedOp,
+                hasHighlightOps = hasHighlightOps,
                 callbacks = callbacks
             )
         }
@@ -131,7 +134,8 @@ fun MosaicWideSideControls(
     sliderThumbShape: Int,
     hasSelectedOp: Boolean,
     callbacks: MosaicControlsCallbacks,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hasHighlightOps: Boolean = false
 ) {
     Surface(
         modifier = modifier,
@@ -205,6 +209,7 @@ fun MosaicWideSideControls(
                 settings = settings,
                 sliderThumbShape = sliderThumbShape,
                 hasSelectedOp = hasSelectedOp,
+                hasHighlightOps = hasHighlightOps,
                 callbacks = callbacks
             )
         }
@@ -216,6 +221,7 @@ private fun MosaicParameterCard(
     settings: MosaicToolSettings,
     sliderThumbShape: Int,
     hasSelectedOp: Boolean,
+    hasHighlightOps: Boolean,
     callbacks: MosaicControlsCallbacks,
     modifier: Modifier = Modifier
 ) {
@@ -277,6 +283,7 @@ private fun MosaicParameterCard(
             ToolSpecificParameters(
                 settings = settings,
                 sliderThumbShape = sliderThumbShape,
+                hasHighlightOps = hasHighlightOps,
                 callbacks = callbacks
             )
 
@@ -307,6 +314,7 @@ private fun MosaicParameterCard(
 private fun ToolSpecificParameters(
     settings: MosaicToolSettings,
     sliderThumbShape: Int,
+    hasHighlightOps: Boolean,
     callbacks: MosaicControlsCallbacks
 ) {
     when (settings.tool) {
@@ -436,7 +444,25 @@ private fun ToolSpecificParameters(
             }
         }
 
-        MosaicTool.ERASER -> Unit
+        MosaicTool.ERASER -> {
+            if (hasHighlightOps) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = settings.eraseTarget == EraseTarget.REDACTION,
+                        onClick = { callbacks.onEraseTargetChange(EraseTarget.REDACTION) },
+                        label = { Text(stringResource(R.string.mosaic_erase_redaction)) }
+                    )
+                    FilterChip(
+                        selected = settings.eraseTarget == EraseTarget.HIGHLIGHT,
+                        onClick = { callbacks.onEraseTargetChange(EraseTarget.HIGHLIGHT) },
+                        label = { Text(stringResource(R.string.mosaic_erase_highlight)) }
+                    )
+                }
+            }
+        }
     }
 }
 

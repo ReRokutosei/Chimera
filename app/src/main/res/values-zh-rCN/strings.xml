@@ -241,6 +241,8 @@
     <string name="mosaic_highlight_dim">压暗</string>
     <string name="mosaic_highlight_blur">区域外模糊</string>
     <string name="mosaic_highlight_strength">强度</string>
+    <string name="mosaic_erase_redaction">打码</string>
+    <string name="mosaic_erase_highlight">高光</string>
     <string name="mosaic_auto_color">自动吸色</string>
     <string name="mosaic_brush_width">画笔粗细</string>
     <string name="mosaic_corner_radius">圆角</string>

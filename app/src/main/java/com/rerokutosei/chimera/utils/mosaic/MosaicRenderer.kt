@@ -26,6 +26,7 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
+import com.rerokutosei.chimera.data.model.EraseTarget
 import com.rerokutosei.chimera.data.model.HighlightMode
 import com.rerokutosei.chimera.data.model.MosaicEffect
 import com.rerokutosei.chimera.data.model.MosaicOperation
@@ -71,55 +72,124 @@ class MosaicRenderer {
         val canvas = Canvas(output)
         val scaleFactor = min(width, height) / REFERENCE_DIMENSION
 
-        val hasBrushOps = operations.any { it is MosaicOperation.BrushOp }
-        val brushLayer = if (hasBrushOps) {
+        val hasRedactionBrushOps = operations.any {
+            it is MosaicOperation.BrushOp && it.effect != MosaicEffect.HIGHLIGHT
+        }
+        val highlightOps = operations.filter {
+            (it is MosaicOperation.RectOp && it.effect == MosaicEffect.HIGHLIGHT) ||
+                (it is MosaicOperation.BrushOp && it.effect == MosaicEffect.HIGHLIGHT)
+        }
+        val hasHighlightOps = highlightOps.isNotEmpty()
+
+        val brushLayer = if (hasRedactionBrushOps) {
             Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         } else {
             null
         }
         val brushCanvas = brushLayer?.let { Canvas(it) }
 
+        val highlightMaskLayer = if (hasHighlightOps) {
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        } else {
+            null
+        }
+        val highlightMaskCanvas = highlightMaskLayer?.let { Canvas(it) }
+
         try {
+            val ctx = RenderPassContext(
+                canvas = canvas,
+                brushCanvas = brushCanvas,
+                highlightMaskCanvas = highlightMaskCanvas,
+                source = source,
+                width = width,
+                height = height,
+                scaleFactor = scaleFactor,
+                previewCache = previewCache
+            )
             for (op in operations) {
-                when (op) {
-                    is MosaicOperation.FullLowPolyOp -> {
-                        val poly = getOrBuildLowPolyBitmap(
-                            source = source,
-                            pointCount = op.pointCount,
-                            seed = op.seed,
-                            cacheKey = "full_${op.pointCount}_${op.seed}",
-                            cache = previewCache
-                        )
-                        canvas.drawBitmap(poly, null, Rect(0, 0, width, height), null)
-                        if (previewCache == null) poly.recycle()
-                    }
-
-                    is MosaicOperation.RectOp -> {
-                        drawRectOp(canvas, source, op, width, height, scaleFactor, previewCache)
-                    }
-
-                    is MosaicOperation.BrushOp -> {
-                        if (brushCanvas != null) {
-                            drawBrushOp(brushCanvas, source, op, width, height, scaleFactor, previewCache)
-                        }
-                    }
-
-                    is MosaicOperation.EraseBrushOp -> {
-                        if (brushCanvas != null) {
-                            eraseBrushOp(brushCanvas, op, width, height)
-                        }
-                    }
-                }
+                applyOperation(ctx, op)
             }
 
             if (brushLayer != null) {
                 canvas.drawBitmap(brushLayer, 0f, 0f, null)
             }
+
+            if (highlightMaskLayer != null) {
+                drawUnifiedHighlightLayer(
+                    canvas = canvas,
+                    source = source,
+                    highlightOps = highlightOps,
+                    maskLayer = highlightMaskLayer,
+                    width = width,
+                    height = height,
+                    scaleFactor = scaleFactor,
+                    cache = previewCache
+                )
+            }
         } finally {
             brushLayer?.recycle()
+            highlightMaskLayer?.recycle()
         }
 
         return output
+    }
+
+    private class RenderPassContext(
+        val canvas: Canvas,
+        val brushCanvas: Canvas?,
+        val highlightMaskCanvas: Canvas?,
+        val source: Bitmap,
+        val width: Int,
+        val height: Int,
+        val scaleFactor: Float,
+        val previewCache: MosaicRenderCache?
+    )
+
+    private fun applyOperation(ctx: RenderPassContext, op: MosaicOperation) {
+        when (op) {
+            is MosaicOperation.FullLowPolyOp -> applyFullLowPolyOp(ctx, op)
+            is MosaicOperation.RectOp -> applyRectOp(ctx, op)
+            is MosaicOperation.BrushOp -> applyBrushOp(ctx, op)
+            is MosaicOperation.EraseBrushOp -> applyEraseBrushOp(ctx, op)
+        }
+    }
+
+    private fun applyFullLowPolyOp(ctx: RenderPassContext, op: MosaicOperation.FullLowPolyOp) {
+        val poly = getOrBuildLowPolyBitmap(
+            source = ctx.source,
+            pointCount = op.pointCount,
+            seed = op.seed,
+            cacheKey = "full_${op.pointCount}_${op.seed}",
+            cache = ctx.previewCache
+        )
+        ctx.canvas.drawBitmap(poly, null, Rect(0, 0, ctx.width, ctx.height), null)
+        if (ctx.previewCache == null) poly.recycle()
+    }
+
+    private fun applyRectOp(ctx: RenderPassContext, op: MosaicOperation.RectOp) {
+        if (op.effect == MosaicEffect.HIGHLIGHT) {
+            ctx.highlightMaskCanvas?.let { drawRectHighlightMask(it, op, ctx.width, ctx.height) }
+        } else {
+            drawRectOp(ctx.canvas, ctx.source, op, ctx.width, ctx.height, ctx.scaleFactor, ctx.previewCache)
+        }
+    }
+
+    private fun applyBrushOp(ctx: RenderPassContext, op: MosaicOperation.BrushOp) {
+        if (op.effect == MosaicEffect.HIGHLIGHT) {
+            ctx.highlightMaskCanvas?.let { drawBrushHighlightMask(it, op, ctx.width, ctx.height) }
+        } else {
+            ctx.brushCanvas?.let {
+                drawBrushOp(it, ctx.source, op, ctx.width, ctx.height, ctx.scaleFactor, ctx.previewCache)
+            }
+        }
+    }
+
+    private fun applyEraseBrushOp(ctx: RenderPassContext, op: MosaicOperation.EraseBrushOp) {
+        val targetCanvas = when (op.target) {
+            EraseTarget.REDACTION -> ctx.brushCanvas
+            EraseTarget.HIGHLIGHT -> ctx.highlightMaskCanvas
+        }
+        targetCanvas?.let { eraseBrushOp(it, op, ctx.width, ctx.height) }
     }
 
     /**
@@ -184,11 +254,6 @@ class MosaicRenderer {
             addRoundRect(rectF, cornerPx, cornerPx, Path.Direction.CW)
         }
 
-        if (op.effect == MosaicEffect.HIGHLIGHT) {
-            drawRectHighlight(canvas, source, clipPath, op, width, height, scaleFactor, cache)
-            return
-        }
-
         if (op.effect == MosaicEffect.SOLID) {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.FILL
@@ -218,24 +283,72 @@ class MosaicRenderer {
         }
     }
 
-    private fun drawRectHighlight(
+    private fun drawRectHighlightMask(
+        maskCanvas: Canvas,
+        op: MosaicOperation.RectOp,
+        width: Int,
+        height: Int
+    ) {
+        val norm = op.rect.normalized()
+        if (!norm.isValid(minSize = 0.002f)) return
+        val rectF = RectF(
+            norm.left * width,
+            norm.top * height,
+            norm.right * width,
+            norm.bottom * height
+        )
+        val cornerPx = min(rectF.width(), rectF.height()) * op.cornerRadiusRatio.coerceIn(0f, 0.45f)
+        val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.WHITE
+        }
+        maskCanvas.drawRoundRect(rectF, cornerPx, cornerPx, maskPaint)
+    }
+
+    private fun drawBrushHighlightMask(
+        maskCanvas: Canvas,
+        op: MosaicOperation.BrushOp,
+        width: Int,
+        height: Int
+    ) {
+        if (op.points.isEmpty()) return
+        val strokePx = (min(width, height) * op.brushWidthRatio).coerceAtLeast(6f)
+        val path = buildStrokePath(op.points, width, height)
+        val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = strokePx
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            color = Color.WHITE
+        }
+        maskCanvas.drawPath(path, maskPaint)
+    }
+
+    private fun drawUnifiedHighlightLayer(
         canvas: Canvas,
         source: Bitmap,
-        cutoutPath: Path,
-        op: MosaicOperation.RectOp,
+        highlightOps: List<MosaicOperation>,
+        maskLayer: Bitmap,
         width: Int,
         height: Int,
         scaleFactor: Float,
         cache: MosaicRenderCache?
     ) {
+        val lastHighlight = highlightOps.last()
+        val (mode, intensity) = when (lastHighlight) {
+            is MosaicOperation.RectOp -> lastHighlight.highlightMode to lastHighlight.intensity
+            is MosaicOperation.BrushOp -> lastHighlight.highlightMode to lastHighlight.intensity
+            else -> return
+        }
+
         val saved = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
-        when (op.highlightMode) {
+        when (mode) {
             HighlightMode.DIM -> {
-                canvas.drawColor(Color.argb(op.intensity.coerceIn(0, 255), 0, 0, 0))
+                canvas.drawColor(Color.argb(intensity.coerceIn(0, 255), 0, 0, 0))
             }
 
             HighlightMode.BLUR -> {
-                val radius = max(DEFAULT_HIGHLIGHT_BLUR_RATIO, op.intensity / 4)
+                val radius = max(DEFAULT_HIGHLIGHT_BLUR_RATIO, intensity / 4)
                 val blurred = getOrBuildBlurBitmap(
                     source = source,
                     radiusPx = (radius * scaleFactor).roundToInt().coerceAtLeast(3),
@@ -246,10 +359,10 @@ class MosaicRenderer {
                 if (cache == null) blurred.recycle()
             }
         }
-        val clearPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+        val cutoutPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
         }
-        canvas.drawPath(cutoutPath, clearPaint)
+        canvas.drawBitmap(maskLayer, 0f, 0f, cutoutPaint)
         canvas.restoreToCount(saved)
     }
 
@@ -279,11 +392,6 @@ class MosaicRenderer {
             return
         }
 
-        if (op.effect == MosaicEffect.HIGHLIGHT) {
-            drawBrushHighlight(brushCanvas, source, path, strokePx, op, width, height, scaleFactor, cache)
-            return
-        }
-
         val effectBitmap = getOrBuildEffectBitmap(
             source = source,
             effect = op.effect,
@@ -305,46 +413,6 @@ class MosaicRenderer {
         if (cache == null) {
             effectBitmap.recycle()
         }
-    }
-
-    private fun drawBrushHighlight(
-        brushCanvas: Canvas,
-        source: Bitmap,
-        path: Path,
-        strokePx: Float,
-        op: MosaicOperation.BrushOp,
-        width: Int,
-        height: Int,
-        scaleFactor: Float,
-        cache: MosaicRenderCache?
-    ) {
-        val saved = brushCanvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
-        when (op.highlightMode) {
-            HighlightMode.DIM -> {
-                brushCanvas.drawColor(Color.argb(op.intensity.coerceIn(0, 255), 0, 0, 0))
-            }
-
-            HighlightMode.BLUR -> {
-                val radius = max(DEFAULT_HIGHLIGHT_BLUR_RATIO, op.intensity / 4)
-                val blurred = getOrBuildBlurBitmap(
-                    source = source,
-                    radiusPx = (radius * scaleFactor).roundToInt().coerceAtLeast(3),
-                    cacheKey = "hl_blur_$radius",
-                    cache = cache
-                )
-                brushCanvas.drawBitmap(blurred, null, Rect(0, 0, width, height), null)
-                if (cache == null) blurred.recycle()
-            }
-        }
-        val clearPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = strokePx
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-            xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-        }
-        brushCanvas.drawPath(path, clearPaint)
-        brushCanvas.restoreToCount(saved)
     }
 
     private fun eraseBrushOp(

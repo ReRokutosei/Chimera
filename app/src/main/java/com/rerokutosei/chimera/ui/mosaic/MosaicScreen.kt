@@ -234,7 +234,8 @@ private fun MosaicEditorBody(
                 sliderThumbShape = sliderThumbShape,
                 hasSelectedOp = uiState.selectedOpId != null,
                 callbacks = callbacks,
-                modifier = Modifier.width(320.dp).fillMaxHeight()
+                modifier = Modifier.width(320.dp).fillMaxHeight(),
+                hasHighlightOps = uiState.hasHighlightOps
             )
         }
         else -> Column(modifier = modifier.fillMaxWidth()) {
@@ -254,7 +255,8 @@ private fun MosaicEditorBody(
                 isPanelExpanded = uiState.isParameterPanelExpanded,
                 sliderThumbShape = sliderThumbShape,
                 hasSelectedOp = uiState.selectedOpId != null,
-                callbacks = callbacks
+                callbacks = callbacks,
+                hasHighlightOps = uiState.hasHighlightOps
             )
         }
     }
@@ -303,6 +305,7 @@ private fun rememberMosaicCallbacks(
         },
         onAutoSampleChange = { enabled -> viewModel.updateToolSettings { it.copy(autoSampleColor = enabled) } },
         onOpenColorPicker = onOpenColorPicker,
+        onEraseTargetChange = { target -> viewModel.updateToolSettings { it.copy(eraseTarget = target) } },
         onDeleteSelected = viewModel::deleteSelectedOperation
     )
 }

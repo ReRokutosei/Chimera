@@ -23,6 +23,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.rerokutosei.chimera.data.local.MosaicSettingsManager
+import com.rerokutosei.chimera.data.model.EraseTarget
 import com.rerokutosei.chimera.data.model.MosaicEffect
 import com.rerokutosei.chimera.data.model.MosaicOperation
 import com.rerokutosei.chimera.data.model.MosaicSaveOverride
@@ -75,6 +76,11 @@ data class MosaicUiState(
     val canUndo: Boolean get() = undoStack.isNotEmpty()
     val canRedo: Boolean get() = redoStack.isNotEmpty()
     val hasFullLowPoly: Boolean get() = operations.any { it is MosaicOperation.FullLowPolyOp }
+    val hasHighlightOps: Boolean
+        get() = operations.any {
+            (it is MosaicOperation.RectOp && it.effect == MosaicEffect.HIGHLIGHT) ||
+                (it is MosaicOperation.BrushOp && it.effect == MosaicEffect.HIGHLIGHT)
+        }
     val selectedRectOp: MosaicOperation.RectOp?
         get() = operations.firstOrNull { it.id == selectedOpId } as? MosaicOperation.RectOp
 }
@@ -323,23 +329,68 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
     fun updateToolSettings(transform: (MosaicToolSettings) -> MosaicToolSettings) {
         val state = _uiState.value
         val updated = transform(state.toolSettings)
-        _uiState.update { it.copy(toolSettings = updated) }
-        saveSettingsJob?.cancel()
-        saveSettingsJob = viewModelScope.launch {
-            settingsManager.saveToolSettings(updated)
+        val highlightBackdropChanged =
+            updated.highlightMode != state.toolSettings.highlightMode ||
+                updated.highlightDimAlpha != state.toolSettings.highlightDimAlpha
+
+        var opsToRender: List<MosaicOperation>? = null
+        var nextOperations = state.operations
+
+        if (highlightBackdropChanged && state.hasHighlightOps) {
+            val syncedOps = nextOperations.map { op ->
+                when (op) {
+                    is MosaicOperation.RectOp -> if (op.effect == MosaicEffect.HIGHLIGHT) {
+                        op.copy(
+                            highlightMode = updated.highlightMode,
+                            intensity = updated.highlightDimAlpha
+                        )
+                    } else {
+                        op
+                    }
+
+                    is MosaicOperation.BrushOp -> if (op.effect == MosaicEffect.HIGHLIGHT) {
+                        op.copy(
+                            highlightMode = updated.highlightMode,
+                            intensity = updated.highlightDimAlpha
+                        )
+                    } else {
+                        op
+                    }
+
+                    else -> op
+                }
+            }
+            if (syncedOps != nextOperations) {
+                nextOperations = syncedOps
+                opsToRender = syncedOps
+            }
         }
+
         val selectedRect = state.selectedRectOp
         if (selectedRect != null) {
+            val currentSelected = nextOperations.firstOrNull { it.id == selectedRect.id } as? MosaicOperation.RectOp
+                ?: selectedRect
             val syncedRect = MosaicOperationSync.applySettingsToSelectedRect(
-                selectedRect,
+                currentSelected,
                 updated,
                 state.previewSourceBitmap,
                 renderer
             )
-            if (syncedRect != selectedRect) {
-                replaceRectOperation(syncedRect, recordUndo = false)
+            if (syncedRect != currentSelected) {
+                nextOperations = nextOperations.toMutableList().apply {
+                    val idx = indexOfFirst { it.id == syncedRect.id }
+                    if (idx >= 0) set(idx, syncedRect)
+                }
+                opsToRender = nextOperations
             }
         }
+
+        _uiState.update { it.copy(toolSettings = updated, operations = nextOperations) }
+        saveSettingsJob?.cancel()
+        saveSettingsJob = viewModelScope.launch {
+            settingsManager.saveToolSettings(updated)
+        }
+        opsToRender?.let { schedulePreviewRender(it) }
     }
 
     fun setParameterPanelExpanded(expanded: Boolean) {
@@ -380,10 +431,12 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
         val settings = state.toolSettings
 
         if (settings.tool == MosaicTool.ERASER) {
+            val target = if (state.hasHighlightOps) settings.eraseTarget else EraseTarget.REDACTION
             commitOperations(
                 state.operations + MosaicOperation.EraseBrushOp(
                     points = points,
-                    brushWidthRatio = settings.brushWidthRatio
+                    brushWidthRatio = settings.brushWidthRatio,
+                    target = target
                 ),
                 selectedOpId = null
             )

@@ -59,6 +59,11 @@ enum class HighlightMode {
     BLUR
 }
 
+enum class EraseTarget {
+    REDACTION,
+    HIGHLIGHT
+}
+
 data class NormalizedPoint(
     val x: Float,
     val y: Float
@@ -119,7 +124,8 @@ sealed interface MosaicOperation {
     data class EraseBrushOp(
         override val id: String = UUID.randomUUID().toString(),
         val points: List<NormalizedPoint>,
-        val brushWidthRatio: Float
+        val brushWidthRatio: Float,
+        val target: EraseTarget = EraseTarget.REDACTION
     ) : MosaicOperation
 
     data class FullLowPolyOp(
@@ -141,7 +147,8 @@ data class MosaicToolSettings(
     val highlightDimAlpha: Int = DEFAULT_HIGHLIGHT_DIM_ALPHA,
     val solidColorArgb: Int = 0xFF000000.toInt(),
     val autoSampleColor: Boolean = true,
-    val lowPolySeed: Int = 1
+    val lowPolySeed: Int = 1,
+    val eraseTarget: EraseTarget = EraseTarget.REDACTION
 ) {
     fun currentIntensity(): Int = when (tool) {
         MosaicTool.MOSAIC -> mosaicBlockSize
@@ -195,6 +202,7 @@ data class MosaicControlsCallbacks(
     val onHighlightDimAlphaChange: (Int) -> Unit,
     val onAutoSampleChange: (Boolean) -> Unit,
     val onOpenColorPicker: () -> Unit,
+    val onEraseTargetChange: (EraseTarget) -> Unit = {},
     val onDeleteSelected: () -> Unit = {}
 )
 

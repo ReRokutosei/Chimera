@@ -242,6 +242,8 @@
     <string name="mosaic_highlight_dim">Dim</string>
     <string name="mosaic_highlight_blur">Blur outside</string>
     <string name="mosaic_highlight_strength">Strength</string>
+    <string name="mosaic_erase_redaction">Redaction</string>
+    <string name="mosaic_erase_highlight">Highlight</string>
     <string name="mosaic_auto_color">Auto match</string>
     <string name="mosaic_brush_width">Brush size</string>
     <string name="mosaic_corner_radius">Corner radius</string>
