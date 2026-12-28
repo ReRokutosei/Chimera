@@ -20,13 +20,13 @@ package com.rerokutosei.chimera.ui.settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.rerokutosei.chimera.R
 import com.rerokutosei.chimera.data.model.ImageListDirectionMode
@@ -85,12 +86,16 @@ fun FilePickerSettingsSection(
                 trailingContent = {
                     Switch(
                         checked = uiState.autoClearImages,
-                        onCheckedChange = { viewModel.setAutoClearImages(it) }
+                        onCheckedChange = null
                     )
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { viewModel.setAutoClearImages(!uiState.autoClearImages) }
+                    .toggleable(
+                        value = uiState.autoClearImages,
+                        role = Role.Switch,
+                        onValueChange = { viewModel.setAutoClearImages(it) }
+                    )
             ) {
                 Text(
                     text = stringResource(R.string.auto_clear_selected),
@@ -167,12 +172,16 @@ fun FilePickerSettingsSection(
                 trailingContent = {
                     Switch(
                         checked = uiState.useSafPicker,
-                        onCheckedChange = { viewModel.setUseSafPicker(it) }
+                        onCheckedChange = null
                     )
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { viewModel.setUseSafPicker(!uiState.useSafPicker) }
+                    .toggleable(
+                        value = uiState.useSafPicker,
+                        role = Role.Switch,
+                        onValueChange = { viewModel.setUseSafPicker(it) }
+                    )
             ) {
                 Text(
                     text = stringResource(R.string.use_saf_picker),
@@ -194,7 +203,15 @@ fun FilePickerSettingsSection(
                 trailingContent = {
                     Switch(
                         checked = uiState.useEmbeddedPicker,
-                        onCheckedChange = { enabled ->
+                        onCheckedChange = null
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = uiState.useEmbeddedPicker,
+                        role = Role.Switch,
+                        onValueChange = { enabled ->
                             if (enabled) {
                                 if (viewModel.checkEmbeddedPickerPermissions()) {
                                     viewModel.setUseEmbeddedPicker(true)
@@ -208,22 +225,6 @@ fun FilePickerSettingsSection(
                             }
                         }
                     )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        if (!uiState.useEmbeddedPicker) {
-                            if (viewModel.checkEmbeddedPickerPermissions()) {
-                                viewModel.setUseEmbeddedPicker(true)
-                            } else {
-                                embeddedPickerPermissionLauncher.launch(
-                                    MediaAccessPermissions.permissionsForRequest()
-                                )
-                            }
-                        } else {
-                            viewModel.setUseEmbeddedPicker(false)
-                        }
-                    }
             ) {
                 Text(
                     text = stringResource(R.string.embedded_picker),

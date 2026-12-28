@@ -173,7 +173,6 @@ fun AppNavGraph(
                 demoRequest.consume()
             }
 
-            val context = LocalContext.current
             val mosaicNavigator = remember(mainViewModel, navController) {
                 MosaicNavigator(
                     openEmpty = {
@@ -269,12 +268,14 @@ fun AppNavGraph(
             val cutGridParam = args.cutGrid.ifEmpty { null }
 
             val context = LocalContext.current
-            val logManager = LogManager.getInstance(context)
-            logManager.debug(
-                "NavGraph",
-                "ImageViewer composable被调用，widthScaleParam: $widthScaleParam, " +
-                    "stitchModeParam: $stitchModeParam, imageSpacingParam: $imageSpacingParam"
-            )
+            val logManager = remember(context) { LogManager.getInstance(context) }
+            LaunchedEffect(widthScaleParam, stitchModeParam, imageSpacingParam) {
+                logManager.debug(
+                    "NavGraph",
+                    "ImageViewer composable被调用，widthScaleParam: $widthScaleParam, " +
+                        "stitchModeParam: $stitchModeParam, imageSpacingParam: $imageSpacingParam"
+                )
+            }
 
             val stitchViewModel: StitchViewModel = viewModel()
             val imageViewerViewModel: ImageViewerViewModel = viewModel()

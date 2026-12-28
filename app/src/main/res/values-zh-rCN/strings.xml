@@ -11,8 +11,8 @@
     <string name="grant_camera_permission_to_capture_image">授予相机权限以拍照</string>
     <string name="pick_image">选择图片</string>
     <string name="file_provider">com.t8rin.embeddedpicker.fileprovider</string>
-    <string name="embedded_picker">使用嵌入式选择器</string>
-    <string name="embedded_picker_sub">在应用内浏览媒体库。Android 14+ 需授权查看，建议选“允许全部”</string>
+    <string name="embedded_picker">嵌入式选择器</string>
+    <string name="embedded_picker_sub">在应用内浏览媒体，Android 14+ 建议允许访问全部照片</string>
 
     <!-- Image Reorder Carousel Strings -->
     <string name="images_order">图片顺序</string>
@@ -32,11 +32,6 @@
     <string name="min">最小</string>
     <string name="original">原始</string>
     <string name="max">最大</string>
-    <string name="delete">删除</string>
-    <string name="unknown_image">未知图片</string>
-    <string name="unknown_type">未知类型</string>
-    <string name="move_up">向上移动</string>
-    <string name="move_down">向下移动</string>
     <string name="storage_permission_required">需要照片访问权限才能浏览图片</string>
     <string name="error">错误</string>
     <string name="ok">确定</string>
@@ -50,7 +45,6 @@
     <string name="height_scaling">高度缩放</string>
     <string name="overlay_ratio">被叠加区域占比</string>
     <string name="image_spacing">图片间隔</string>
-    <string name="switch_theme">切换主题</string>
     <string name="confirm">确认</string>
     <string name="cancel">取消</string>
     <string name="version">版本</string>
@@ -60,8 +54,6 @@
     <string name="developer_avatar">开发者头像</string>
     <string name="developer_information">开发者信息</string>
     <string name="display_settings">显示设置</string>
-    <string name="dynamic_colors">动态色彩</string>
-    <string name="dark_mode_follow_system">深色模式跟随系统</string>
     <string name="slider_handle_icon">滑块手柄图标</string>
     <string name="material_star_shape">星形</string>
     <string name="small_material_star_shape">小星形</string>
@@ -72,28 +64,20 @@
     <string name="squircle_shape">方圆</string>
     <string name="file_picker_settings">文件选择设置</string>
     <string name="auto_clear_selected">自动清理已选图片</string>
-    <string name="clear_after_stitching">完成拼接后删除主页面已选的图片列表（并非删除本地文件）</string>
+    <string name="clear_after_stitching">拼接后清空已选列表，不删除本地文件</string>
     <string name="image_list_direction">图片列表方向</string>
-    <string name="image_list_direction_desc">选择拼接前预览图片的方向</string>
+    <string name="image_list_direction_desc">设置预览列表的排列方向</string>
     <string name="auto">自动</string>
-    <string name="use_saf_picker">使用存储访问框架选择器</string>
-    <string name="use_saf_without_permission">使用 Storage Access Framework 选择图片，无需授予权限</string>
-    <string name="default_picker_info">您的设备默认使用此选择器</string>
+    <string name="use_saf_picker">系统文件选择器</string>
+    <string name="use_saf_without_permission">通过系统文件选择器选图，无需相册权限</string>
     <string name="image_output_settings">图片输出设置</string>
     <string name="output_format">输出图片格式</string>
     <string name="spacing_fill_color">图片间隔填充</string>
-    <string name="black">黑色</string>
-    <string name="white">白色</string>
-    <string name="light_red">浅红</string>
-    <string name="light_green">浅绿</string>
-    <string name="light_blue">浅蓝</string>
     <string name="output_quality">输出图片质量</string>
     <string name="back">返回</string>
     <string name="performance_settings">性能设置</string>
-    <string name="engine_selection">引擎选择</string>
-    <string name="select_stitching_engine">选择图片拼接引擎</string>
     <string name="multithreading">多线程</string>
-    <string name="multithreading_desc">使用多线程并行处理图片，提高拼接速度</string>
+    <string name="multithreading_desc">并行处理图片以加快拼接</string>
     <string name="stitching_result">拼接结果</string>
     <string name="no_valid_result">未生成有效的图片结果</string>
     <string name="stitching_failed">拼接失败</string>
@@ -114,7 +98,6 @@
     <plurals name="images_selected">
         <item quantity="other">已选择%1$d张新图片</item>
     </plurals>
-    <string name="sort_images">排序图片</string>
     <string name="sort_all_images">全部排序</string>
     <string name="sort_by_time">按时间</string>
     <string name="sort_by_name">按名称</string>

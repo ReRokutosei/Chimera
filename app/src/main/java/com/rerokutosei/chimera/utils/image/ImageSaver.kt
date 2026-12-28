@@ -82,7 +82,7 @@ class ImageSaver(private val context: Context) {
             var insertedUri: Uri? = null
             try {
                 val timeStamp =
-                    SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.getDefault()).format(Date())
+                    SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
                 val suffix = nameSuffix?.let { "_$it" }.orEmpty()
                 val fileName = "Chimera_${timeStamp}$suffix.${options.format.fileExtension}"
                 val contentValues = ContentValues().apply {
@@ -113,12 +113,18 @@ class ImageSaver(private val context: Context) {
                     return@withContext failedSave(uri, SaveFailure.EncodingFailed)
                 }
 
-                resolver.update(
+                val updatedRows = resolver.update(
                     uri,
                     ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
                     null,
                     null
                 )
+                if (updatedRows <= 0) {
+                    return@withContext failedSave(
+                        uri,
+                        SaveFailure.WriteFailed(IllegalStateException("MediaStore failed to clear pending state"))
+                    )
+                }
                 logManager.debug(TAG, "Bitmap保存成功: $uri")
                 ImageSaveResult.Success(uri)
             } catch (e: CancellationException) {

@@ -88,10 +88,8 @@ import com.rerokutosei.chimera.utils.common.ToastUtil
 import com.rerokutosei.chimera.utils.image.ImageSaveResult
 import com.rerokutosei.chimera.utils.image.ImageSaver
 import com.rerokutosei.chimera.utils.stitch.StitchOrientation
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
@@ -125,8 +123,8 @@ fun MainScreen(
     val stitchUiState by stitchViewModel.uiState.collectAsStateWithLifecycle()
     val cutSaveState by imageViewerViewModel.cutSaveState.collectAsStateWithLifecycle()
 
-    var isCutPreviewActive by remember { mutableStateOf(false) }
-    var isMosaicTabSelected by remember { mutableStateOf(false) }
+    var isCutPreviewActive by rememberSaveable { mutableStateOf(false) }
+    var isMosaicTabSelected by rememberSaveable { mutableStateOf(false) }
     var preserveWorkstationResultOnNextImageClear by remember { mutableStateOf(false) }
     val workstationStitchedBitmap =
         (stitchUiState.stitchState as? StitchState.Success)?.result
@@ -460,7 +458,7 @@ fun MainScreen(
                                         IconButton(onClick = { viewModel.setShowSettingsInCanvas(false) }) {
                                             Icon(
                                                 imageVector = ImageVector.vectorResource(R.drawable.ic_ms_close),
-                                                contentDescription = stringResource(R.string.back)
+                                                contentDescription = stringResource(R.string.close)
                                             )
                                         }
                                     }

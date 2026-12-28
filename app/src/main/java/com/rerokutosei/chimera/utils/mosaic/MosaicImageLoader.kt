@@ -58,7 +58,7 @@ class MosaicImageLoader(private val context: Context) {
         } else {
             null
         }
-        return decodeBitmap(uri, maxDimension = maxDim)
+        return decodeBitmap(uri, maxDimension = maxDim, precomputedBounds = bounds)
     }
 
     fun createPreviewFromBitmap(
@@ -98,9 +98,13 @@ class MosaicImageLoader(private val context: Context) {
         }
     }
 
-    private fun decodeBitmap(uri: Uri, maxDimension: Int?): Bitmap? {
+    private fun decodeBitmap(
+        uri: Uri,
+        maxDimension: Int?,
+        precomputedBounds: Pair<Int, Int>? = null
+    ): Bitmap? {
         return try {
-            val bounds = readBounds(uri) ?: return null
+            val bounds = precomputedBounds ?: readBounds(uri) ?: return null
             val sampleSize = if (maxDimension != null) {
                 calculateSampleSize(bounds.first, bounds.second, maxDimension)
             } else {

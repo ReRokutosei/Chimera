@@ -36,17 +36,13 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -54,10 +50,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rerokutosei.chimera.R
-import com.rerokutosei.chimera.data.model.PredefinedColorSchemes
 import com.rerokutosei.chimera.data.repository.ThemeRepository
-import com.rerokutosei.chimera.utils.color.ColorUtils
-import com.rerokutosei.chimera.utils.common.ToastUtil
 
 @Composable
 fun AppNavigationRail(
@@ -70,13 +63,12 @@ fun AppNavigationRail(
     modifier: Modifier = Modifier
 ) {
     var showHelpSheet by remember { mutableStateOf(false) }
-    var lastClickTime by remember { mutableLongStateOf(0L) }
     val context = LocalContext.current
-    var clickCount by remember { mutableIntStateOf(0) }
-    val themeRepository = ThemeRepository.getInstance(context)
+    val themeRepository = remember(context) { ThemeRepository.getInstance(context) }
     val selectedColorScheme by themeRepository.getSelectedColorSchemeFlow()
         .collectAsStateWithLifecycle(initialValue = "bocchi")
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5
+    val circleColors = rememberPresetThemeCircles(selectedColorScheme)
+    val onEasterEggClick = rememberEasterEggClickHandler(selectedColorScheme)
 
     NavigationRail(
         modifier = modifier.fillMaxHeight(),
@@ -88,35 +80,8 @@ fun AppNavigationRail(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
                     .padding(top = 16.dp, bottom = 8.dp)
-                    .clickable {
-                        if (selectedColorScheme in listOf("bocchi", "nijika", "kita", "ryo")) {
-                            val currentTime = System.currentTimeMillis()
-                            if (currentTime - lastClickTime > 1000) {
-                                lastClickTime = currentTime
-                                clickCount = 1
-                            } else {
-                                clickCount++
-                                if (clickCount >= 4) {
-                                    ToastUtil.showShort(context, "Thank You!")
-                                    clickCount = 0
-                                }
-                            }
-                        }
-                    }
+                    .clickable(onClick = onEasterEggClick)
             ) {
-                val circleColors: List<Color> = when (selectedColorScheme) {
-                    "bocchi", "nijika", "kita", "ryo" -> {
-                        val baseColors = listOf(
-                            PredefinedColorSchemes.bocchi.primary,
-                            PredefinedColorSchemes.nijika.primary,
-                            PredefinedColorSchemes.kita.primary,
-                            PredefinedColorSchemes.ryo.primary
-                        )
-                        if (isDarkTheme) baseColors.map { ColorUtils.adjustColorForDarkTheme(it) } else baseColors
-                    }
-                    else -> List(4) { MaterialTheme.colorScheme.primary }
-                }
-
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     circleColors.take(2).forEach { color ->
                         Canvas(modifier = Modifier.size(12.dp)) {

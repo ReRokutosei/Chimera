@@ -17,9 +17,9 @@
 
 package com.rerokutosei.chimera.ui.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import com.rerokutosei.chimera.R
 
 @Composable
@@ -58,12 +59,16 @@ fun PerformanceSettingsSection(
                 trailingContent = {
                     Switch(
                         checked = uiState.multiThreadEnabled,
-                        onCheckedChange = { viewModel.setMultiThreadEnabled(it) }
+                        onCheckedChange = null
                     )
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { viewModel.setMultiThreadEnabled(!uiState.multiThreadEnabled) }
+                    .toggleable(
+                        value = uiState.multiThreadEnabled,
+                        role = Role.Switch,
+                        onValueChange = { viewModel.setMultiThreadEnabled(it) }
+                    )
             ) {
                 Text(
                     text = stringResource(R.string.multithreading),

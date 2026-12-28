@@ -11,8 +11,8 @@
     <string name="grant_camera_permission_to_capture_image">Grant camera permission to capture image</string>
     <string name="pick_image">Pick image</string>
     <string name="file_provider">com.t8rin.embeddedpicker.fileprovider</string>
-    <string name="embedded_picker">Use Embedded Picker</string>
-    <string name="embedded_picker_sub">Browse media in Chimera. Android 14+ restricts access; please choose Allow all to view everything.</string>
+    <string name="embedded_picker">Embedded Picker</string>
+    <string name="embedded_picker_sub">Browse media in app, full photo access recommended on Android 14+</string>
 
     <!-- Image Reorder Carousel Strings -->
     <string name="images_order">Image Order</string>
@@ -45,11 +45,6 @@
     <string name="min">Min</string>
     <string name="original">Original</string>
     <string name="max">Max</string>
-    <string name="delete">Delete</string>
-    <string name="unknown_image">Unknown Image</string>
-    <string name="unknown_type">Unknown Type</string>
-    <string name="move_up">Move Up</string>
-    <string name="move_down">Move Down</string>
     <string name="storage_permission_required">Photo access is required to browse images</string>
     <string name="error">Error</string>
     <string name="ok">OK</string>
@@ -63,7 +58,6 @@
     <string name="height_scaling">Height</string>
     <string name="overlay_ratio">Overlay Ratio</string>
     <string name="image_spacing">Spacing</string>
-    <string name="switch_theme">Switch Theme</string>
     <string name="confirm">Confirm</string>
     <string name="cancel">Cancel</string>
     <string name="version">Version</string>
@@ -73,8 +67,6 @@
     <string name="developer_avatar">Developer Avatar</string>
     <string name="developer_information">Developer Information</string>
     <string name="display_settings">Display Settings</string>
-    <string name="dynamic_colors">Dynamic Colors</string>
-    <string name="dark_mode_follow_system">Dark Mode Follows System</string>
     <string name="slider_handle_icon">Slider Handle Icon</string>
     <string name="material_star_shape">Star</string>
     <string name="small_material_star_shape">Small Star</string>
@@ -85,28 +77,20 @@
     <string name="squircle_shape">Squircle</string>
     <string name="file_picker_settings">File Picker Settings</string>
     <string name="auto_clear_selected">Auto Clear Selected Images</string>
-    <string name="clear_after_stitching">Clear selected image list from main page after stitching (does not delete local files)</string>
+    <string name="clear_after_stitching">Clear selected list after stitching without deleting files</string>
     <string name="image_list_direction">Image List Direction</string>
-    <string name="image_list_direction_desc">Choose the direction of preview images before stitching</string>
+    <string name="image_list_direction_desc">Set preview list scroll direction</string>
     <string name="auto">Auto</string>
-    <string name="use_saf_picker">Use Storage Access Framework Picker</string>
-    <string name="use_saf_without_permission">Use Storage Access Framework to select images without permission</string>
-    <string name="default_picker_info">Your device uses this picker by default</string>
+    <string name="use_saf_picker">System File Picker</string>
+    <string name="use_saf_without_permission">Pick images via system file picker without gallery permission</string>
     <string name="image_output_settings">Image Output Settings</string>
     <string name="output_format">Output Image Format</string>
     <string name="spacing_fill_color">Image Spacing Fill Color</string>
-    <string name="black">Black</string>
-    <string name="white">White</string>
-    <string name="light_red">Light Red</string>
-    <string name="light_green">Light Green</string>
-    <string name="light_blue">Light Blue</string>
     <string name="output_quality">Output Image Quality</string>
     <string name="back">Back</string>
     <string name="performance_settings">Performance Settings</string>
-    <string name="engine_selection">Engine Selection</string>
-    <string name="select_stitching_engine">Select Image Stitching Engine</string>
     <string name="multithreading">Multithreading</string>
-    <string name="multithreading_desc">Use multithreading to process images in parallel and improve stitching speed</string>
+    <string name="multithreading_desc">Process images in parallel for faster stitching</string>
     <string name="stitching_result">Stitching Result</string>
     <string name="no_valid_result">No valid image result was generated</string>
     <string name="stitching_failed">Stitching Failed</string>
@@ -128,7 +112,6 @@
         <item quantity="one">%1$d new image selected</item>
         <item quantity="other">%1$d new images selected</item>
     </plurals>
-    <string name="sort_images">Sort Images</string>
     <string name="sort_all_images">Sort All</string>
     <string name="sort_by_time">By Time</string>
     <string name="sort_by_name">By Name</string>

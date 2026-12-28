@@ -185,7 +185,7 @@ object StitchLayoutCalculator {
         return when (orientation) {
             LayoutOrientation.VERTICAL -> {
                 val firstMajor = images.first().height
-                val preferredStep = (firstMajor * overlayRatio / 100).coerceAtLeast(1)
+                val preferredStep = (firstMajor.toLong() * overlayRatio / 100L).toInt().coerceAtLeast(1)
                 val steps = images.drop(1).map { minOf(preferredStep, it.height.coerceAtLeast(1)) }
                 StitchLayout(
                     width = images.maxOf { it.width }.toLong(),
@@ -197,7 +197,7 @@ object StitchLayoutCalculator {
 
             LayoutOrientation.HORIZONTAL -> {
                 val firstMajor = images.first().width
-                val preferredStep = (firstMajor * overlayRatio / 100).coerceAtLeast(1)
+                val preferredStep = (firstMajor.toLong() * overlayRatio / 100L).toInt().coerceAtLeast(1)
                 val steps = images.drop(1).map { minOf(preferredStep, it.width.coerceAtLeast(1)) }
                 StitchLayout(
                     width = firstMajor.toLong() + steps.sumOf { it.toLong() },

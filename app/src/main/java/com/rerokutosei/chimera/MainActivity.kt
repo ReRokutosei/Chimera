@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -97,8 +96,6 @@ class MainActivity : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             val themeSettingsManager = remember { ThemeRepository.getInstance(context) }
-
-            val logManager = remember { LogManager.getInstance(context) }
 
             val useDarkTheme = shouldUseDarkTheme()
             val dynamicColor by themeSettingsManager.getDynamicColorFlow()

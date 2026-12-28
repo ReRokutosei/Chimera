@@ -21,6 +21,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -40,17 +41,21 @@ fun AdaptiveImageDisplay(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val logManager = LogManager.getInstance(context)
-
-    val largeImagePreviewer = remember {
-        LargeImagePreviewer(logManager)
+    val logManager = remember(context) { LogManager.getInstance(context) }
+    val useTiledLoading = remember(bitmap) {
+        LargeImagePreviewer.shouldUseTiledLoading(bitmap)
     }
 
-    if (largeImagePreviewer.shouldUseTiledLoading(bitmap)) {
+    LaunchedEffect(bitmap, useTiledLoading) {
+        val bitmapSize = bitmap.allocationByteCount.toLong()
+        val modeDesc = if (useTiledLoading) "使用分块加载显示大图" else "使用普通方式显示图片"
         logManager.debug(
             "AdaptiveImageDisplay",
-            "使用分块加载显示大图: ${bitmap.width}x${bitmap.height}"
+            "$modeDesc: ${bitmap.width}x${bitmap.height}, bitmapSize=$bitmapSize"
         )
+    }
+
+    if (useTiledLoading) {
         AndroidView(
             factory = { ctx ->
                 SubsamplingScaleImageView(ctx).apply {
@@ -72,12 +77,9 @@ fun AdaptiveImageDisplay(
             modifier = modifier.fillMaxSize()
         )
     } else {
-        logManager.debug(
-            "AdaptiveImageDisplay",
-            "使用普通方式显示图片: ${bitmap.width}x${bitmap.height}"
-        )
+        val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
         Image(
-            bitmap = bitmap.asImageBitmap(),
+            bitmap = imageBitmap,
             contentDescription = null,
             modifier = modifier.fillMaxSize(),
             contentScale = ContentScale.Fit
@@ -88,16 +90,11 @@ fun AdaptiveImageDisplay(
 /**
  * 大图预览器，根据图片大小自动选择合适的预览方式
  */
-private class LargeImagePreviewer(
-    private val logManager: LogManager
-) {
-    companion object {
-        private const val TAG = "LargeImagePreviewer"
-        private const val FORCE_TILED_LOADING_THRESHOLD = 50 * 1024 * 1024L // 50MB
+private object LargeImagePreviewer {
+    private const val FORCE_TILED_LOADING_THRESHOLD = 50 * 1024 * 1024L // 50MB
 
-        // 大图尺寸阈值
-        private const val LARGE_IMAGE_DIMENSION_THRESHOLD = 3001
-    }
+    // 大图尺寸阈值
+    private const val LARGE_IMAGE_DIMENSION_THRESHOLD = 3001
 
     /**
      * 检查图片是否过大需要使用分块加载
@@ -107,12 +104,6 @@ private class LargeImagePreviewer(
         val forceTiledLoading = bitmapSize > FORCE_TILED_LOADING_THRESHOLD
         val largeDimension =
             bitmap.width > LARGE_IMAGE_DIMENSION_THRESHOLD || bitmap.height > LARGE_IMAGE_DIMENSION_THRESHOLD
-
-        logManager.debug(
-            TAG,
-            "检查图片是否需要分块加载: bitmapSize=$bitmapSize, " +
-                "forceTiledLoading=$forceTiledLoading, largeDimension=$largeDimension"
-        )
         return forceTiledLoading || largeDimension
     }
 }
