@@ -230,6 +230,55 @@ class StitchLayoutCalculatorTest {
     }
 
     @Test
+    fun validateFormatOverloadChecksWebpBounds() {
+        assertEquals(
+            FormatValidation.Valid(16_383L, 16_383L),
+            StitchLayoutCalculator.validateFormat(16_383L, 16_383L, OutputImageFormat.WEBP)
+        )
+        assertEquals(
+            FormatValidation.ExceedsLimit(16_384L, 16_383L, OutputImageFormat.WEBP, 16_383L),
+            StitchLayoutCalculator.validateFormat(16_384L, 16_383L, OutputImageFormat.WEBP)
+        )
+        assertEquals(
+            FormatValidation.ExceedsLimit(16_383L, 16_384L, OutputImageFormat.WEBP, 16_383L),
+            StitchLayoutCalculator.validateFormat(16_383L, 16_384L, OutputImageFormat.WEBP)
+        )
+    }
+
+    @Test
+    fun validateFormatOverloadChecksJpegBounds() {
+        assertEquals(
+            FormatValidation.Valid(65_535L, 65_535L),
+            StitchLayoutCalculator.validateFormat(65_535L, 65_535L, OutputImageFormat.JPEG)
+        )
+        assertEquals(
+            FormatValidation.ExceedsLimit(65_536L, 65_535L, OutputImageFormat.JPEG, 65_535L),
+            StitchLayoutCalculator.validateFormat(65_536L, 65_535L, OutputImageFormat.JPEG)
+        )
+        assertEquals(
+            FormatValidation.ExceedsLimit(65_535L, 65_536L, OutputImageFormat.JPEG, 65_535L),
+            StitchLayoutCalculator.validateFormat(65_535L, 65_536L, OutputImageFormat.JPEG)
+        )
+    }
+
+    @Test
+    fun validateFormatOverloadAllowsLargePngDimensions() {
+        val maxIntDim = Int.MAX_VALUE.toLong()
+        assertEquals(
+            FormatValidation.Valid(100_000L, 100_000L),
+            StitchLayoutCalculator.validateFormat(100_000L, 100_000L, OutputImageFormat.PNG)
+        )
+        assertEquals(
+            FormatValidation.Valid(maxIntDim, maxIntDim),
+            StitchLayoutCalculator.validateFormat(maxIntDim, maxIntDim, OutputImageFormat.PNG)
+        )
+        assertEquals(
+            FormatValidation.ExceedsLimit(maxIntDim + 1L, 1L, OutputImageFormat.PNG, maxIntDim),
+            StitchLayoutCalculator.validateFormat(maxIntDim + 1L, 1L, OutputImageFormat.PNG)
+        )
+    }
+
+    @Test
     fun directLayoutUsesLongArithmeticForLargeDimensions() {
         val layout = calculate(
             images = listOf(

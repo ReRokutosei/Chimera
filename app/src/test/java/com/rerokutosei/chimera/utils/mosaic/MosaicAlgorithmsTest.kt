@@ -80,6 +80,82 @@ class MosaicAlgorithmsTest {
     }
 
     @Test
+    fun stackBlur_largeRadiusDirectDivisionDiffusesImpulseAndPreservesAlpha() {
+        val width = 33
+        val height = 33
+        val bgAlpha = 0x40
+        val fgAlpha = 0xA5
+        val pixels = IntArray(width * height) { idx ->
+            val x = idx % width
+            val y = idx / width
+            if (x in 9..23 && y in 9..23) {
+                (fgAlpha shl 24) or 0xFF8000
+            } else {
+                bgAlpha shl 24
+            }
+        }
+
+        // radius = 64 => divSum = 65 * 65 = 4225 (> 1024), exercising the direct-division branch.
+        MosaicAlgorithms.stackBlur(pixels, width, height, radius = 64)
+
+        val center = pixels[16 * width + 16]
+        val outside = pixels[16 * width + 4]
+        val corner = pixels[0]
+
+        val centerRed = (center ushr 16) and 0xFF
+        val centerGreen = (center ushr 8) and 0xFF
+        val outsideRed = (outside ushr 16) and 0xFF
+        val cornerRed = (corner ushr 16) and 0xFF
+        val cornerGreen = (corner ushr 8) and 0xFF
+
+        assertTrue("Center red should be attenuated by large-radius blur", centerRed in 1..254)
+        assertTrue("Center green should be attenuated by large-radius blur", centerGreen in 1..127)
+        assertTrue("Outside pixel should receive diffused energy", outsideRed > 0)
+        assertTrue("Corner red should smoothly decay below center", cornerRed in 1 until centerRed)
+        assertTrue("Corner green should smoothly decay below center", cornerGreen in 1 until centerGreen)
+
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                val pixel = pixels[y * width + x]
+                val expectedAlpha = if (x in 9..23 && y in 9..23) fgAlpha else bgAlpha
+                assertEquals("Alpha must be preserved at ($x, $y)", expectedAlpha, (pixel ushr 24) and 0xFF)
+                assertEquals("Blue channel must remain zero without overflow at ($x, $y)", 0, pixel and 0xFF)
+            }
+        }
+    }
+
+    @Test
+    fun stackBlur_tinyDimensionsDoNotCrashAndPreserveAlpha() {
+        val singleOriginal = 0x7F123456
+        for (radius in intArrayOf(0, 4, 64)) {
+            val single = intArrayOf(singleOriginal)
+            MosaicAlgorithms.stackBlur(single, width = 1, height = 1, radius = radius)
+            assertEquals("1x1 pixel must remain unchanged for radius=$radius", singleOriginal, single[0])
+        }
+
+        val twoByTwoAlphas = intArrayOf(0x80, 0x40, 0xC0, 0xFF)
+        for (radius in intArrayOf(4, 64)) {
+            val pixels = intArrayOf(
+                0x80FF0000.toInt(),
+                0x4000FF00.toInt(),
+                0xC00000FF.toInt(),
+                0xFF808080.toInt()
+            )
+            MosaicAlgorithms.stackBlur(pixels, width = 2, height = 2, radius = radius)
+
+            val topLeftRed = (pixels[0] ushr 16) and 0xFF
+            assertTrue("2x2 top-left red should blend for radius=$radius", topLeftRed in 1..254)
+            for (i in pixels.indices) {
+                assertEquals(
+                    "2x2 alpha must be preserved at index=$i for radius=$radius",
+                    twoByTwoAlphas[i],
+                    (pixels[i] ushr 24) and 0xFF
+                )
+            }
+        }
+    }
+
+    @Test
     fun sampleBorderColorArgb_picksMedianOuterBorderColor() {
         val width = 10
         val height = 10
