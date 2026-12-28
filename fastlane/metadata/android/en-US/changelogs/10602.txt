@@ -1,0 +1,3 @@
+- Expanded the embedded picker dialog to full screen by default
+- Added an All Albums chip and tap-to-clear album filter in the embedded picker
+- Updated compileSdk to 37.2 and upgraded Jetpack Compose, Material 3, and dependencies

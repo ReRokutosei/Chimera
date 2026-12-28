@@ -1,0 +1,4 @@
+- Fixed bitmap lifecycle, cancelled job cleanup, and concurrent slice saving issues
+- Retained workstation stitch results when auto clear is enabled
+- Discarded stale image sort results and migrated legacy split presets
+- Improved settings preloading, image sharing validation, and localized strings
