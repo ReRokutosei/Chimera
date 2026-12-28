@@ -2,6 +2,34 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.7.0](https://github.com/ReRokutosei/Chimera/compare/v1.6.2...v1.7.0) (2026-12-28)
+
+
+### Features
+
+* **debug:** add debug-only demo mode with sample wallpapers ([845c063](https://github.com/ReRokutosei/Chimera/commit/845c0633d880ef22eb221c403a25ae48c85d2642))
+* **mosaic:** add non-destructive mosaic editor phase 1 ([d34c4ef](https://github.com/ReRokutosei/Chimera/commit/d34c4efba0d47e643b5c3f21360a490e547dbd33))
+* **mosaic:** add selection editing, loupe, and share intents ([f34a59b](https://github.com/ReRokutosei/Chimera/commit/f34a59bba85f31f3cdec2f6da48f0615b5e417d4))
+* **picker:** split core module, overhaul UI, and add gestures and preview ([bd97ea8](https://github.com/ReRokutosei/Chimera/commit/bd97ea887b95dad9326e21cfe9cc7f8f4c131b83))
+* **split:** extract standalone split grid preview card ([c75adef](https://github.com/ReRokutosei/Chimera/commit/c75adef5ba84721581a14853427fe71c7df3cd84))
+* **ui:** add collapsible controls and slider-based cut config ([7a0592f](https://github.com/ReRokutosei/Chimera/commit/7a0592fff250d0400322bd01c1bea3f010b83af8))
+
+
+### Bug Fixes
+
+* **build:** match variant-scoped baseline profile task names ([93d35b3](https://github.com/ReRokutosei/Chimera/commit/93d35b3e30817672983bb2713dced04e47688a3e))
+* **core:** harden bitmap lifecycle, concurrency, EXIF, and memory limits ([45e2a20](https://github.com/ReRokutosei/Chimera/commit/45e2a2060d6965b231fb0aec7a93895623c5dc5e))
+* **deps:** update dependency androidx.activity:activity-compose to v1.13.1 ([#217](https://github.com/ReRokutosei/Chimera/issues/217)) ([b99709d](https://github.com/ReRokutosei/Chimera/commit/b99709d53289c1ebb51726332a073a07d05e87da))
+* **deps:** update dependency androidx.core:core-ktx to v1.20.0 ([#216](https://github.com/ReRokutosei/Chimera/issues/216)) ([7548552](https://github.com/ReRokutosei/Chimera/commit/7548552c6fc0a16a6f2de3f1070e52486894d9bd))
+* **mosaic,res:** rollback micro-drag on tap, guard auto-sample, and prune orphan string ([2c45db0](https://github.com/ReRokutosei/Chimera/commit/2c45db0f0d2d6c30c82938420a97600676097b60))
+* **mosaic:** unify highlight mask layer and add erase target toggle ([34c21ee](https://github.com/ReRokutosei/Chimera/commit/34c21ee47d450a4bb48afd4bb19848d0b04b8e4e))
+* **picker:** attach fast scroller drag only to visible thumb ([6cac318](https://github.com/ReRokutosei/Chimera/commit/6cac3187772606d316cd61e56559666fbab5b66a))
+* **picker:** use LocalResources in picker dialog ([27b04a0](https://github.com/ReRokutosei/Chimera/commit/27b04a0665ea9ea4a2f81217b6c709ea37c6f132))
+* **ui:** fix navigation, gesture bounds, contrast, and accessibility ([ea7c0ed](https://github.com/ReRokutosei/Chimera/commit/ea7c0ed76573fde8a914e3a1118c2297f354815d))
+* **ui:** polish tablet workstation layout and mosaic empty state ([88b7b90](https://github.com/ReRokutosei/Chimera/commit/88b7b90a05355674707613c37d7055cb36564351))
+* **ui:** refine empty state card and prevent English label clipping ([1f51148](https://github.com/ReRokutosei/Chimera/commit/1f5114822457214051abbb4cd7f9f87f9d5f7b85))
+* **ui:** use sliding capsule indicator in floating nav bar ([eb4c5c9](https://github.com/ReRokutosei/Chimera/commit/eb4c5c92d0d5c5c3ce5affa0d4472e39823d856e))
+
 ### [1.6.2](https://github.com/ReRokutosei/Chimera/compare/v1.6.1...v1.6.2) (2026-12-09)
 
 
