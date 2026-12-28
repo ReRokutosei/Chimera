@@ -42,18 +42,6 @@ internal fun scale(
 ) =
     lerp(a2, b2, calcFraction(a1, b1, x1))
 
-// Scale x.start, x.endInclusive from a1..b1 range to a2..b2 range
-internal fun scale(
-    a1: Float,
-    b1: Float,
-    x: CustomSliderRange,
-    a2: Float,
-    b2: Float
-) = CustomSliderRange(
-    scale(a1 = a1, b1 = b1, x1 = x.start, a2 = a2, b2 = b2),
-    scale(a1, b1, x.endInclusive, a2, b2)
-)
-
 internal fun snapValueToTick(
     current: Float,
     tickFractions: FloatArray,

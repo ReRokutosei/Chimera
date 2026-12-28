@@ -223,18 +223,13 @@ dependencies {
     // 直接指定使用带 Expressive 功能的 Material 3 alpha 版本
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.coil.compose)
     implementation(libs.exifinterface)
     // 添加DataStore数据存储库
     implementation(libs.androidx.datastore.preferences)
-    // 添加AppCompat支持
-    implementation(libs.androidx.appcompat)
 
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.animation.core)
 
-    // 添加 Material 组件支持
-    implementation(libs.material.design)
     // 添加SubsamplingScaleImageView库用于大图显示
     implementation(libs.subsampling.scale.image.view)
 

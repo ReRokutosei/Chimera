@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.t8rin.fancyslider.base.CustomRangeSliderState
 import com.t8rin.fancyslider.base.CustomSliderColors
 import com.t8rin.fancyslider.base.CustomSliderState
 
@@ -56,25 +55,6 @@ internal fun FancyTrack(
         tickFractions = sliderState.tickFractions,
         activeRangeStart = 0f,
         activeRangeEnd = sliderState.coercedValueAsFraction,
-        colors = colors,
-        enabled = enabled,
-        trackHeight = trackHeight,
-        shape = shape
-    )
-}
-
-@Composable
-internal fun FancyTrack(
-    rangeSliderState: CustomRangeSliderState,
-    colors: CustomSliderColors,
-    enabled: Boolean,
-    trackHeight: Dp,
-    shape: Shape = CircleShape
-) {
-    FancyTrack(
-        tickFractions = rangeSliderState.tickFractions,
-        activeRangeStart = rangeSliderState.coercedActiveRangeStartAsFraction,
-        activeRangeEnd = rangeSliderState.coercedActiveRangeEndAsFraction,
         colors = colors,
         enabled = enabled,
         trackHeight = trackHeight,

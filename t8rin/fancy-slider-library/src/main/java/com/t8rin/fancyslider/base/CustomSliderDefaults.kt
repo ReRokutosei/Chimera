@@ -169,7 +169,7 @@ object CustomSliderDefaults {
 
 
     /**
-     * The Default thumb for [CustomSlider] and [com.t8rin.fancyslider.base.CustomRangeSlider]
+     * The Default thumb for [CustomSlider]
      *
      * @param interactionSource the [MutableInteractionSource] representing the stream of
      * [Interaction]s for this thumb. You can create and pass in your own `remember`ed
@@ -258,47 +258,6 @@ object CustomSliderDefaults {
                 sliderState.tickFractions,
                 0f,
                 sliderState.coercedValueAsFraction,
-                inactiveTrackColor,
-                activeTrackColor,
-                inactiveTickColor,
-                activeTickColor,
-                trackHeight.toPx()
-            )
-        }
-    }
-
-    /**
-     * The Default track for [com.t8rin.fancyslider.base.CustomRangeSlider]
-     *
-     * @param rangeSliderState [CustomRangeSliderState] which is used to obtain the current active track.
-     * @param modifier the [Modifier] to be applied to the track.
-     * @param colors [CustomSliderColors] that will be used to resolve the colors used for this track in
-     * different states. See [CustomSliderDefaults.colors].
-     * @param enabled controls the enabled state of this slider. When `false`, this component will
-     * not respond to user input, and it will appear visually disabled and disabled to
-     * accessibility services.
-     */
-    @Composable
-    fun Track(
-        rangeSliderState: CustomRangeSliderState,
-        modifier: Modifier = Modifier,
-        colors: CustomSliderColors = colors(),
-        enabled: Boolean = true,
-        trackHeight: Dp = 32.dp
-    ) {
-        val inactiveTrackColor = colors.trackColor(enabled, active = false)
-        val activeTrackColor = colors.trackColor(enabled, active = true)
-        val inactiveTickColor = colors.tickColor(enabled, active = false)
-        val activeTickColor = colors.tickColor(enabled, active = true)
-        Canvas(
-            modifier
-                .fillMaxWidth()
-                .height(trackHeight)
-        ) {
-            drawTrack(
-                rangeSliderState.tickFractions,
-                rangeSliderState.coercedActiveRangeStartAsFraction,
-                rangeSliderState.coercedActiveRangeEndAsFraction,
                 inactiveTrackColor,
                 activeTrackColor,
                 inactiveTickColor,
