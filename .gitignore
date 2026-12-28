@@ -13,7 +13,6 @@ docs/*
 !docs/PrivacyPolicy_EN.md
 !docs/README_CN.md
 !docs/README.md
-!docs/update_readme.py
 !docs/Performance_Baseline.md
 .externalNativeBuild
 .cxx

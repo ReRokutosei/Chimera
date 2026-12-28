@@ -192,25 +192,6 @@ tasks.register("generateAboutLibraries") {
     dependsOn("exportLibraryDefinitions")
 }
 
-// 注册执行Python脚本更新README文件的任务
-tasks.register<Exec>("updateReadmeWithLicenses") {
-    dependsOn("generateAboutLibraries")
-
-    // 设置Python命令和脚本路径
-    val pythonExecutable = if (
-        System.getProperty("os.name").startsWith("Windows", ignoreCase = true)
-    ) {
-        "python"
-    } else {
-        "python3"
-    }
-    commandLine(pythonExecutable, "docs/update_readme.py")
-
-    // 设置工作目录为项目根目录
-    workingDir(project.rootDir)
-
-}
-
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

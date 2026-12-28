@@ -28,8 +28,8 @@
 # Run Android image correctness tests on a connected device
 ./gradlew :integrationtest:connectedDebugAndroidTest
 
-# Refresh AboutLibraries metadata and the dependency lists in both READMEs
-./gradlew :app:updateReadmeWithLicenses
+# Refresh in-app AboutLibraries metadata JSON
+./gradlew :app:generateAboutLibraries
 ```
 
 - `compileSdk` = 37.2, `targetSdk` = 36, `minSdk` = 29, `applicationId` = `com.rerokutosei.chimera`
@@ -38,7 +38,7 @@
 - AGP = 9.5.3, Gradle Wrapper = 9.9.4, Kotlin = 2.5.0, Compose BOM = 2026.12.00
 - Release builds fall back to debug signing when no release keystore is available; distributable builds should provide `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`.
 - JVM tests use JUnit 4 under `app/src/test`; fixed synthetic Bitmap benchmarks use AndroidX Benchmark under `app/src/androidTest` with the non-debug `benchmark` build type.
-- License metadata is updated explicitly with `:app:updateReadmeWithLicenses`; ordinary builds and tests must not rewrite tracked documentation.
+- In-app license metadata (`app/src/main/res/raw/aboutlibraries.json`) is updated explicitly with `:app:generateAboutLibraries`.
 - Detekt uses `config/detekt/baseline.xml` for reviewed historical findings and `maxIssues: 0` to reject new findings. Update the baseline only as an explicit, reviewed maintenance change.
 - Baseline Profile generation and StartupBenchmark measurements require a connected device. On WSL2, run them from the Windows checkout whose `local.properties` points to the Windows Android SDK.
 - Kotlin serialization plugin (`kotlin("plugin.serialization")`) already applied; Navigation `2.10.2` supports `@Serializable` route types via `toRoute<>()`
