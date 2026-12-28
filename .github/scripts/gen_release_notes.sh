@@ -109,8 +109,15 @@ contributors_for_commit() {
     fi
   done < <(git show -s --format='%B' "$sha" | grep -Ei '^Co-authored-by:[[:space:]]+' || true)
 
-  local IFS=', '
-  echo "${contributors[*]}"
+  local result="" item
+  for item in "${contributors[@]}"; do
+    if [[ -z "$result" ]]; then
+      result="$item"
+    else
+      result="${result}, ${item}"
+    fi
+  done
+  echo "$result"
 }
 
 append_line() {
@@ -152,8 +159,25 @@ bug_fixes=""
 dependencies=""
 maintenance=""
 
+# Normalize git rev-list range to two-dot (A..B) so rebased/diverged refs never duplicate commits,
+# while GitHub compare URLs use three-dot (A...B).
+rev_range="$range"
+compare_url=""
+if [[ "$range" == *"..."* ]]; then
+  prev_ref="${range%%...*}"
+  curr_ref="${range#*...}"
+  rev_range="${prev_ref}..${curr_ref}"
+  compare_url="https://github.com/${repo}/compare/${prev_ref}...${curr_ref}"
+elif [[ "$range" == *".."* ]]; then
+  prev_ref="${range%%..*}"
+  curr_ref="${range#*..}"
+  compare_url="https://github.com/${repo}/compare/${prev_ref}...${curr_ref}"
+else
+  compare_url="https://github.com/${repo}/commits/${range}"
+fi
+
 shopt -s nocasematch
-for sha in $(git rev-list --reverse "$range"); do
+for sha in $(git rev-list --reverse "$rev_range"); do
   subject="$(git show -s --format='%s' "$sha")"
   short_sha="$(git show -s --format='%h' "$sha")"
   author_email="$(git show -s --format='%ae' "$sha")"
@@ -165,7 +189,7 @@ for sha in $(git rev-list --reverse "$range"); do
     is_renovate=true
   fi
 
-  if $is_renovate || [[ "$subject" =~ ^(fix|chore)\(deps\): ]]; then
+  if $is_renovate || [[ "$subject" =~ ^(fix|chore|build)\(deps\): ]]; then
     append_line dependencies "$line"
   elif [[ "$subject" =~ ^(feat|ui)(\(.+\))?: ]]; then
     append_line features "$line"
@@ -205,5 +229,5 @@ shopt -u nocasematch
     echo
   fi
 
-  echo "**Full Changelog**: https://github.com/${repo}/compare/${range}"
+  echo "**Full Changelog**: ${compare_url}"
 } > "$out"

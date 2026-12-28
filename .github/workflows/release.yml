@@ -55,11 +55,11 @@ jobs:
         shell: bash
         run: |
           CURRENT_TAG="${RELEASE_TAG}"
-          PREV_TAG="$(git tag --sort=-v:refname | grep -Fxv "$CURRENT_TAG" | head -n 1)"
+          PREV_TAG="$(git tag --merged "$CURRENT_TAG" --sort=-v:refname | grep -Fxv "$CURRENT_TAG" | head -n 1 || true)"
           if [ -z "$PREV_TAG" ]; then
             RANGE="$CURRENT_TAG"
           else
-            RANGE="$PREV_TAG...$CURRENT_TAG"
+            RANGE="$PREV_TAG..$CURRENT_TAG"
           fi
           bash .github/scripts/gen_release_notes.sh -r "$RANGE" -o release.md
 
@@ -68,7 +68,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           prerelease: ${{ contains(env.RELEASE_VERSION, '-') }}
-          draft: false
+          draft: true
           generate_release_notes: false
           body_path: release.md
           files: Chimera-${{ env.RELEASE_TAG }}.apk
