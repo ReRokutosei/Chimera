@@ -173,25 +173,7 @@ fun AppNavGraph(
                 demoRequest.consume()
             }
 
-            val mosaicNavigator = remember(mainViewModel, navController) {
-                MosaicNavigator(
-                    openEmpty = {
-                        mainViewModel.setPendingMosaicBitmap(null)
-                        mainViewModel.setPendingMosaicUri(null)
-                        navController.navigate(Route.Mosaic)
-                    },
-                    openWithBitmap = { bitmap ->
-                        mainViewModel.setPendingMosaicUri(null)
-                        mainViewModel.setPendingMosaicBitmap(bitmap)
-                        navController.navigate(Route.Mosaic)
-                    },
-                    openWithUri = { uri ->
-                        mainViewModel.setPendingMosaicBitmap(null)
-                        mainViewModel.setPendingMosaicUri(uri)
-                        navController.navigate(Route.Mosaic)
-                    }
-                )
-            }
+            val mosaicNavigator = rememberMosaicNavigator(mainViewModel, navController)
 
             CompositionLocalProvider(LocalMosaicNavigator provides mosaicNavigator) {
                 MainScreen(
@@ -385,25 +367,7 @@ fun AppNavGraph(
                 }
             }
 
-            val mosaicNavigator = remember(mainViewModel, navController) {
-                MosaicNavigator(
-                    openEmpty = {
-                        mainViewModel.setPendingMosaicBitmap(null)
-                        mainViewModel.setPendingMosaicUri(null)
-                        navController.navigate(Route.Mosaic)
-                    },
-                    openWithBitmap = { bitmap ->
-                        mainViewModel.setPendingMosaicUri(null)
-                        mainViewModel.setPendingMosaicBitmap(bitmap)
-                        navController.navigate(Route.Mosaic)
-                    },
-                    openWithUri = { uri ->
-                        mainViewModel.setPendingMosaicBitmap(null)
-                        mainViewModel.setPendingMosaicUri(uri)
-                        navController.navigate(Route.Mosaic)
-                    }
-                )
-            }
+            val mosaicNavigator = rememberMosaicNavigator(mainViewModel, navController)
 
             CompositionLocalProvider(LocalMosaicNavigator provides mosaicNavigator) {
                 ImageViewerScreen(
@@ -446,4 +410,28 @@ fun AppNavGraph(
             )
         }
     }
+}
+
+@Composable
+private fun rememberMosaicNavigator(
+    mainViewModel: MainViewModel,
+    navController: NavHostController
+): MosaicNavigator = remember(mainViewModel, navController) {
+    MosaicNavigator(
+        openEmpty = {
+            mainViewModel.setPendingMosaicBitmap(null)
+            mainViewModel.setPendingMosaicUri(null)
+            navController.navigate(Route.Mosaic)
+        },
+        openWithBitmap = { bitmap ->
+            mainViewModel.setPendingMosaicUri(null)
+            mainViewModel.setPendingMosaicBitmap(bitmap)
+            navController.navigate(Route.Mosaic)
+        },
+        openWithUri = { uri ->
+            mainViewModel.setPendingMosaicBitmap(null)
+            mainViewModel.setPendingMosaicUri(uri)
+            navController.navigate(Route.Mosaic)
+        }
+    )
 }

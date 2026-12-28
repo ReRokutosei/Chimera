@@ -24,11 +24,7 @@ import android.net.Uri
  */
 data class ImageInfo(
     val uri: Uri,
-    val name: String? = null,
-    val size: Long = 0L,
-    val mimeType: String? = null,
-    val width: Int = 0,
-    val height: Int = 0
+    val name: String? = null
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

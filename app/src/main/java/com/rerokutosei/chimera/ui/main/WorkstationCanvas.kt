@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -49,9 +48,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -69,15 +65,11 @@ import com.rerokutosei.chimera.data.model.ImageInfo
 import com.rerokutosei.chimera.ui.viewer.AdaptiveImageDisplay
 import com.rerokutosei.chimera.ui.viewer.ImageResultPreviewer
 import com.rerokutosei.chimera.ui.viewer.PreviewSource
+import com.rerokutosei.chimera.ui.viewer.rememberCutPreviewPagerState
 import com.rerokutosei.chimera.utils.common.ToastUtil
 import com.rerokutosei.chimera.utils.image.BitmapLoader
 import com.rerokutosei.chimera.utils.image.ImageSharer
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun WorkstationCanvas(
@@ -102,49 +94,12 @@ fun WorkstationCanvas(
     val shareFailedMessage = stringResource(R.string.share_failed)
 
     val cutImageUris = remember(selectedImages) { selectedImages.map { it.uri } }
-    val cutPagerState = rememberPagerState(
-        initialPage = 0,
-        pageCount = { cutImageUris.size }
+    val cutPreviewState = rememberCutPreviewPagerState(
+        imageUris = cutImageUris,
+        bitmapLoader = bitmapLoader,
+        isActive = isCutPreviewActive
     )
-    val cutBitmaps = remember(cutImageUris) {
-        mutableStateOf<Map<Int, Bitmap>>(emptyMap())
-    }
-
-    DisposableEffect(cutBitmaps) {
-        onDispose {
-            bitmapLoader.recycleBitmaps(cutBitmaps.value.values.toList())
-            cutBitmaps.value = emptyMap()
-        }
-    }
-
-    LaunchedEffect(cutPagerState.currentPage, cutImageUris, isCutPreviewActive) {
-        if (isCutPreviewActive && cutImageUris.isNotEmpty()) {
-            val idx = cutPagerState.currentPage.coerceIn(cutImageUris.indices)
-            val retainedIndices = (idx - 1..idx + 1).filter { it in cutImageUris.indices }.toSet()
-            val retainedBitmaps = cutBitmaps.value.filterKeys { it in retainedIndices }
-            val evictedBitmaps = cutBitmaps.value.filterKeys { it !in retainedIndices }.values.toList()
-            cutBitmaps.value = retainedBitmaps
-            bitmapLoader.recycleBitmaps(evictedBitmaps)
-
-            if (!cutBitmaps.value.containsKey(idx) && idx in cutImageUris.indices) {
-                val bitmap = withContext(Dispatchers.IO + NonCancellable) {
-                    bitmapLoader.loadBitmapFromUri(cutImageUris[idx])
-                }
-                var transferred = false
-                try {
-                    currentCoroutineContext().ensureActive()
-                    if (bitmap != null) {
-                        cutBitmaps.value = cutBitmaps.value + (idx to bitmap)
-                        transferred = true
-                    }
-                } finally {
-                    if (bitmap != null && !transferred) {
-                        bitmapLoader.recycleBitmaps(listOf(bitmap))
-                    }
-                }
-            }
-        }
-    }
+    val cutPagerState = cutPreviewState.pagerState
 
     Surface(
         modifier = modifier
@@ -220,7 +175,7 @@ fun WorkstationCanvas(
                                     .weight(1f)
                                     .fillMaxWidth()
                             ) { page ->
-                                val bitmap = cutBitmaps.value[page]
+                                val bitmap = cutPreviewState.bitmaps[page]
                                 if (bitmap != null) {
                                     ImageResultPreviewer(
                                         source = PreviewSource.FromBitmapWithGrid(

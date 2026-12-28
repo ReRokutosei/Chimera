@@ -19,25 +19,18 @@ package com.rerokutosei.chimera.data.local
 
 import android.annotation.SuppressLint
 import android.content.Context
-import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import com.rerokutosei.chimera.data.model.HighlightMode
 import com.rerokutosei.chimera.data.model.MosaicShape
 import com.rerokutosei.chimera.data.model.MosaicTool
 import com.rerokutosei.chimera.data.model.MosaicToolSettings
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import java.io.IOException
-
-private val Context.mosaicDataStore: DataStore<Preferences> by preferencesDataStore(name = "mosaic_settings")
 
 class MosaicSettingsManager private constructor(private val context: Context) {
 
@@ -53,7 +46,7 @@ class MosaicSettingsManager private constructor(private val context: Context) {
         }
     }
 
-    private object Keys {
+    internal object Keys {
         val TOOL = stringPreferencesKey("mosaic_tool")
         val SHAPE = stringPreferencesKey("mosaic_shape")
         val BLOCK_SIZE = intPreferencesKey("mosaic_block_size")
@@ -65,17 +58,24 @@ class MosaicSettingsManager private constructor(private val context: Context) {
         val HIGHLIGHT_DIM_ALPHA = intPreferencesKey("mosaic_highlight_dim_alpha")
         val SOLID_COLOR_ARGB = intPreferencesKey("mosaic_solid_color_argb")
         val AUTO_SAMPLE_COLOR = booleanPreferencesKey("mosaic_auto_sample_color")
+
+        val allKeys: List<Preferences.Key<*>> = listOf(
+            TOOL,
+            SHAPE,
+            BLOCK_SIZE,
+            BLUR_RADIUS,
+            LOW_POLY_COUNT,
+            CORNER_RADIUS,
+            BRUSH_WIDTH,
+            HIGHLIGHT_MODE,
+            HIGHLIGHT_DIM_ALPHA,
+            SOLID_COLOR_ARGB,
+            AUTO_SAMPLE_COLOR
+        )
     }
 
     fun getToolSettingsFlow(): Flow<MosaicToolSettings> {
-        return context.mosaicDataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
+        return context.chimeraDataStore.safeData()
             .map { prefs ->
                 MosaicToolSettings(
                     tool = prefs[Keys.TOOL]
@@ -113,7 +113,7 @@ class MosaicSettingsManager private constructor(private val context: Context) {
     }
 
     suspend fun saveToolSettings(settings: MosaicToolSettings) {
-        context.mosaicDataStore.edit { prefs ->
+        context.chimeraDataStore.edit { prefs ->
             prefs[Keys.TOOL] = settings.tool.name
             prefs[Keys.SHAPE] = settings.shape.name
             prefs[Keys.BLOCK_SIZE] = settings.mosaicBlockSize

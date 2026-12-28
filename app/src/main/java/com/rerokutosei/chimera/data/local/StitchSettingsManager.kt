@@ -19,29 +19,22 @@ package com.rerokutosei.chimera.data.local
 
 import android.annotation.SuppressLint
 import android.content.Context
-import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import com.rerokutosei.chimera.data.model.SplitConfig
 import com.rerokutosei.chimera.ui.main.OverlayMode
 import com.rerokutosei.chimera.ui.main.StitchMode
 import com.rerokutosei.chimera.ui.main.WidthScale
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import java.io.IOException
 
 /**
  * 拼接设置管理器
  */
 class StitchSettingsManager private constructor(private val context: Context) {
-
-    private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "stitch_settings")
 
     companion object {
         @SuppressLint("StaticFieldLeak")
@@ -56,7 +49,7 @@ class StitchSettingsManager private constructor(private val context: Context) {
     }
 
     // 拼接设置键
-    private object PreferencesKeys {
+    internal object PreferencesKeys {
         val STITCH_MODE = stringPreferencesKey("stitch_mode")
         val WIDTH_SCALE = stringPreferencesKey("width_scale")
         val OVERLAY_AREA = intPreferencesKey("overlay_area")
@@ -68,20 +61,24 @@ class StitchSettingsManager private constructor(private val context: Context) {
         val CUT_ROWS = intPreferencesKey("cut_rows")
         val CUT_COLS = intPreferencesKey("cut_cols")
         val MULTI_THREAD_ENABLED = booleanPreferencesKey("multi_thread_enabled")
-    }
 
-    private fun <T> DataStore<Preferences>.getPref(key: Preferences.Key<T>, default: T): Flow<T> {
-        return this.data
-            .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-            .map { it[key] ?: default }
-    }
-
-    private suspend fun <T> DataStore<Preferences>.setPref(key: Preferences.Key<T>, value: T) {
-        this.edit { it[key] = value }
+        val allKeys: List<Preferences.Key<*>> = listOf(
+            STITCH_MODE,
+            WIDTH_SCALE,
+            OVERLAY_AREA,
+            OVERLAY_MODE,
+            IMAGE_SPACING,
+            IMAGE_SPACING_COLOR,
+            CUT_GRID,
+            CUT_PRESET,
+            CUT_ROWS,
+            CUT_COLS,
+            MULTI_THREAD_ENABLED
+        )
     }
 
     fun getStitchModeFlow(): Flow<StitchMode> {
-        return context.dataStore.getPref(PreferencesKeys.STITCH_MODE, "DIRECT_VERTICAL")
+        return context.chimeraDataStore.getPref(PreferencesKeys.STITCH_MODE, "DIRECT_VERTICAL")
             .map {
                 when (it) {
                     "DIRECT_HORIZONTAL" -> StitchMode.DIRECT_HORIZONTAL; else -> StitchMode.DIRECT_VERTICAL
@@ -90,11 +87,11 @@ class StitchSettingsManager private constructor(private val context: Context) {
     }
 
     suspend fun setStitchMode(mode: StitchMode) {
-        context.dataStore.setPref(PreferencesKeys.STITCH_MODE, mode.name)
+        context.chimeraDataStore.setPref(PreferencesKeys.STITCH_MODE, mode.name)
     }
 
     fun getWidthScaleFlow(): Flow<WidthScale> {
-        return context.dataStore.getPref(PreferencesKeys.WIDTH_SCALE, "MIN_WIDTH")
+        return context.chimeraDataStore.getPref(PreferencesKeys.WIDTH_SCALE, "MIN_WIDTH")
             .map {
                 when (it) {
                     "MAX_WIDTH" -> WidthScale.MAX_WIDTH; "MIN_WIDTH" -> WidthScale.MIN_WIDTH; else -> WidthScale.NONE
@@ -103,39 +100,38 @@ class StitchSettingsManager private constructor(private val context: Context) {
     }
 
     suspend fun setWidthScale(scale: WidthScale) {
-        context.dataStore.setPref(PreferencesKeys.WIDTH_SCALE, scale.name)
+        context.chimeraDataStore.setPref(PreferencesKeys.WIDTH_SCALE, scale.name)
     }
 
     fun getOverlayAreaFlow(): Flow<Int> =
-        context.dataStore.getPref(PreferencesKeys.OVERLAY_AREA, 10)
+        context.chimeraDataStore.getPref(PreferencesKeys.OVERLAY_AREA, 10)
 
     suspend fun setOverlayArea(area: Int) =
-        context.dataStore.setPref(PreferencesKeys.OVERLAY_AREA, area)
+        context.chimeraDataStore.setPref(PreferencesKeys.OVERLAY_AREA, area)
 
     fun getOverlayModeFlow(): Flow<OverlayMode> {
-        return context.dataStore.getPref(PreferencesKeys.OVERLAY_MODE, "DISABLED")
+        return context.chimeraDataStore.getPref(PreferencesKeys.OVERLAY_MODE, "DISABLED")
             .map { if (it == "ENABLED") OverlayMode.ENABLED else OverlayMode.DISABLED }
     }
 
     suspend fun setOverlayMode(mode: OverlayMode) {
-        context.dataStore.setPref(PreferencesKeys.OVERLAY_MODE, mode.name)
+        context.chimeraDataStore.setPref(PreferencesKeys.OVERLAY_MODE, mode.name)
     }
 
     fun getImageSpacingFlow(): Flow<Int> =
-        context.dataStore.getPref(PreferencesKeys.IMAGE_SPACING, 0)
+        context.chimeraDataStore.getPref(PreferencesKeys.IMAGE_SPACING, 0)
 
     suspend fun setImageSpacing(spacing: Int) =
-        context.dataStore.setPref(PreferencesKeys.IMAGE_SPACING, spacing)
+        context.chimeraDataStore.setPref(PreferencesKeys.IMAGE_SPACING, spacing)
 
     fun getImageSpacingColorFlow(): Flow<String> =
-        context.dataStore.getPref(PreferencesKeys.IMAGE_SPACING_COLOR, "#FF000000")
+        context.chimeraDataStore.getPref(PreferencesKeys.IMAGE_SPACING_COLOR, "#FF000000")
 
     suspend fun setImageSpacingColor(color: String) =
-        context.dataStore.setPref(PreferencesKeys.IMAGE_SPACING_COLOR, color)
+        context.chimeraDataStore.setPref(PreferencesKeys.IMAGE_SPACING_COLOR, color)
 
     fun getCutConfigFlow(): Flow<SplitConfig> {
-        return context.dataStore.data
-            .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        return context.chimeraDataStore.safeData()
             .map { preferences ->
                 SplitConfig.fromStoredValues(
                     rows = preferences[PreferencesKeys.CUT_ROWS],
@@ -147,15 +143,15 @@ class StitchSettingsManager private constructor(private val context: Context) {
     }
 
     suspend fun setCutConfig(config: SplitConfig) {
-        context.dataStore.edit { preferences ->
+        context.chimeraDataStore.edit { preferences ->
             preferences[PreferencesKeys.CUT_ROWS] = config.rows
             preferences[PreferencesKeys.CUT_COLS] = config.cols
         }
     }
 
     fun getMultiThreadEnabledFlow(): Flow<Boolean> =
-        context.dataStore.getPref(PreferencesKeys.MULTI_THREAD_ENABLED, false)
+        context.chimeraDataStore.getPref(PreferencesKeys.MULTI_THREAD_ENABLED, false)
 
     suspend fun setMultiThreadEnabled(enabled: Boolean) =
-        context.dataStore.setPref(PreferencesKeys.MULTI_THREAD_ENABLED, enabled)
+        context.chimeraDataStore.setPref(PreferencesKeys.MULTI_THREAD_ENABLED, enabled)
 }

@@ -21,15 +21,12 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
-import android.graphics.Matrix
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
-import androidx.exifinterface.media.ExifInterface
 import com.rerokutosei.chimera.utils.common.LogManager
 import com.rerokutosei.chimera.utils.performance.ProcessingPerformance
 import com.rerokutosei.chimera.utils.performance.ProcessingStage
-import java.io.IOException
 
 /**
  * 图片加载器，负责从Uri加载Bitmap
@@ -77,13 +74,9 @@ class BitmapLoader(private val context: Context) {
                 // 根据 inSampleSize 计算最终加载到内存的尺寸，并按 EXIF 方向修正宽高
                 val sampledWidth = options.outWidth / inSampleSize
                 val sampledHeight = options.outHeight / inSampleSize
-                val swapDimensions = when (readExifOrientation(uri)) {
-                    ExifInterface.ORIENTATION_ROTATE_90,
-                    ExifInterface.ORIENTATION_ROTATE_270,
-                    ExifInterface.ORIENTATION_TRANSPOSE,
-                    ExifInterface.ORIENTATION_TRANSVERSE -> true
-                    else -> false
-                }
+                val swapDimensions = ExifOrientationUtils.swapsDimensions(
+                    ExifOrientationUtils.readOrientation(context, uri, logManager, TAG)
+                )
                 val finalWidth = if (swapDimensions) sampledHeight else sampledWidth
                 val finalHeight = if (swapDimensions) sampledWidth else sampledHeight
 
@@ -166,10 +159,16 @@ class BitmapLoader(private val context: Context) {
             }
 
             val correctedBitmap = ProcessingPerformance.measure(ProcessingStage.EXIF) {
-                applyExifOrientation(uri, bitmap)
-            }
-            if (correctedBitmap != bitmap && bitmap != null && !bitmap.isRecycled) {
-                bitmap.recycle()
+                bitmap?.let {
+                    ExifOrientationUtils.applyOrientation(
+                        context = context,
+                        uri = uri,
+                        bitmap = it,
+                        logManager = logManager,
+                        tag = TAG,
+                        recycleOriginal = true
+                    )
+                }
             }
 
             logManager.debug(
@@ -227,80 +226,6 @@ class BitmapLoader(private val context: Context) {
             decoder.decodeRegion(rect, regionOptions)
         } finally {
             decoder.recycle()
-        }
-    }
-
-
-    private fun readExifOrientation(uri: Uri): Int {
-        return try {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                ExifInterface(stream).getAttributeInt(
-                    ExifInterface.TAG_ORIENTATION,
-                    ExifInterface.ORIENTATION_UNDEFINED
-                )
-            } ?: ExifInterface.ORIENTATION_UNDEFINED
-        } catch (e: IOException) {
-            logManager.error(TAG, "读取EXIF方向失败: $uri", e)
-            ExifInterface.ORIENTATION_UNDEFINED
-        } catch (e: SecurityException) {
-            logManager.error(TAG, "读取EXIF方向失败: $uri", e)
-            ExifInterface.ORIENTATION_UNDEFINED
-        } catch (e: IllegalArgumentException) {
-            logManager.error(TAG, "读取EXIF方向失败: $uri", e)
-            ExifInterface.ORIENTATION_UNDEFINED
-        }
-    }
-
-    /**
-     * 根据EXIF方向修正位图方向
-     */
-    private fun applyExifOrientation(uri: Uri, bitmap: Bitmap?): Bitmap? {
-        if (bitmap == null) return null
-
-        val orientation = readExifOrientation(uri)
-
-        if (orientation == ExifInterface.ORIENTATION_NORMAL ||
-            orientation == ExifInterface.ORIENTATION_UNDEFINED
-        ) {
-            return bitmap
-        }
-
-        val matrix = Matrix()
-        when (orientation) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
-            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
-            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(270f)
-            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> {
-                matrix.setScale(-1f, 1f)
-                matrix.postTranslate(bitmap.width.toFloat(), 0f)
-            }
-
-            ExifInterface.ORIENTATION_FLIP_VERTICAL -> {
-                matrix.setScale(1f, -1f)
-                matrix.postTranslate(0f, bitmap.height.toFloat())
-            }
-
-            ExifInterface.ORIENTATION_TRANSPOSE -> {
-                matrix.setRotate(90f)
-                matrix.postScale(-1f, 1f)
-            }
-
-            ExifInterface.ORIENTATION_TRANSVERSE -> {
-                matrix.setRotate(270f)
-                matrix.postScale(-1f, 1f)
-            }
-
-            else -> return bitmap
-        }
-
-        return try {
-            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-        } catch (e: OutOfMemoryError) {
-            logManager.error(TAG, "内存不足，EXIF方向修正失败: $uri", e)
-            bitmap
-        } catch (e: Exception) {
-            logManager.error(TAG, "EXIF方向修正失败: $uri", e)
-            bitmap
         }
     }
 

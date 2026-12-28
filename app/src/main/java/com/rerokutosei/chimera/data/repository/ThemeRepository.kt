@@ -19,26 +19,21 @@ package com.rerokutosei.chimera.data.repository
 
 import android.annotation.SuppressLint
 import android.content.Context
-import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import com.rerokutosei.chimera.data.local.chimeraDataStore
+import com.rerokutosei.chimera.data.local.getPref
+import com.rerokutosei.chimera.data.local.setPref
 import com.rerokutosei.chimera.data.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import java.io.IOException
 
 /**
  * 主题设置仓库
  */
 class ThemeRepository private constructor(private val context: Context) {
-
-    private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "theme_settings")
 
     companion object {
         @SuppressLint("StaticFieldLeak")
@@ -53,7 +48,7 @@ class ThemeRepository private constructor(private val context: Context) {
     }
 
     // 主题设置键
-    private object PreferencesKeys {
+    internal object PreferencesKeys {
         val DARK_THEME = booleanPreferencesKey("dark_theme")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val FOLLOW_SYSTEM_THEME = booleanPreferencesKey("follow_system_theme")
@@ -62,196 +57,101 @@ class ThemeRepository private constructor(private val context: Context) {
         val CUSTOM_PRIMARY_COLOR = stringPreferencesKey("custom_primary_color")
         val CUSTOM_SECONDARY_COLOR = stringPreferencesKey("custom_secondary_color")
         val CUSTOM_TERTIARY_COLOR = stringPreferencesKey("custom_tertiary_color")
+
+        val allKeys: List<Preferences.Key<*>> = listOf(
+            DARK_THEME,
+            DYNAMIC_COLOR,
+            FOLLOW_SYSTEM_THEME,
+            THEME_MODE,
+            SELECTED_COLOR_SCHEME,
+            CUSTOM_PRIMARY_COLOR,
+            CUSTOM_SECONDARY_COLOR,
+            CUSTOM_TERTIARY_COLOR
+        )
     }
 
     /**
      * 获取深色主题设置
      */
-    fun getDarkThemeFlow(): Flow<Boolean> {
-        return context.dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
-            .map { preferences ->
-                preferences[PreferencesKeys.DARK_THEME] ?: false
-            }
-    }
+    fun getDarkThemeFlow(): Flow<Boolean> =
+        context.chimeraDataStore.getPref(PreferencesKeys.DARK_THEME, false)
 
     /**
      * 获取动态色彩设置
      */
-    fun getDynamicColorFlow(): Flow<Boolean> {
-        return context.dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
-            .map { preferences ->
-                preferences[PreferencesKeys.DYNAMIC_COLOR] ?: true
-            }
-    }
+    fun getDynamicColorFlow(): Flow<Boolean> =
+        context.chimeraDataStore.getPref(PreferencesKeys.DYNAMIC_COLOR, true)
 
     /**
      * 设置动态色彩
      */
-    suspend fun setDynamicColor(isDynamicColor: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.DYNAMIC_COLOR] = isDynamicColor
-        }
-    }
+    suspend fun setDynamicColor(isDynamicColor: Boolean) =
+        context.chimeraDataStore.setPref(PreferencesKeys.DYNAMIC_COLOR, isDynamicColor)
 
     /**
      * 获取跟随系统主题设置
      */
-    fun getFollowSystemThemeFlow(): Flow<Boolean> {
-        return context.dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
-            .map { preferences ->
-                preferences[PreferencesKeys.FOLLOW_SYSTEM_THEME] ?: true
-            }
-    }
+    fun getFollowSystemThemeFlow(): Flow<Boolean> =
+        context.chimeraDataStore.getPref(PreferencesKeys.FOLLOW_SYSTEM_THEME, true)
 
     /**
      * 获取主题模式设置
      */
-    fun getThemeModeFlow(): Flow<ThemeMode> {
-        return context.dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
-            .map { preferences ->
-                val modeValue = preferences[PreferencesKeys.THEME_MODE] ?: 0
-                ThemeMode.fromValue(modeValue)
-            }
-    }
+    fun getThemeModeFlow(): Flow<ThemeMode> =
+        context.chimeraDataStore.getPref(PreferencesKeys.THEME_MODE, 0)
+            .map { modeValue -> ThemeMode.fromValue(modeValue) }
 
     /**
      * 设置主题模式
      */
-    suspend fun setThemeMode(mode: ThemeMode) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.THEME_MODE] = mode.value
-        }
-    }
+    suspend fun setThemeMode(mode: ThemeMode) =
+        context.chimeraDataStore.setPref(PreferencesKeys.THEME_MODE, mode.value)
 
     /**
      * 获取选中的颜色方案
      */
-    fun getSelectedColorSchemeFlow(): Flow<String> {
-        return context.dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
-            .map { preferences ->
-                preferences[PreferencesKeys.SELECTED_COLOR_SCHEME] ?: "bocchi"
-            }
-    }
+    fun getSelectedColorSchemeFlow(): Flow<String> =
+        context.chimeraDataStore.getPref(PreferencesKeys.SELECTED_COLOR_SCHEME, "bocchi")
 
     /**
      * 设置选中的颜色方案
      */
-    suspend fun setSelectedColorScheme(schemeName: String) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.SELECTED_COLOR_SCHEME] = schemeName
-        }
-    }
+    suspend fun setSelectedColorScheme(schemeName: String) =
+        context.chimeraDataStore.setPref(PreferencesKeys.SELECTED_COLOR_SCHEME, schemeName)
 
     /**
      * 获取自定义主色
      */
-    fun getCustomPrimaryColorFlow(): Flow<String> {
-        return context.dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
-            .map { preferences ->
-                preferences[PreferencesKeys.CUSTOM_PRIMARY_COLOR] ?: ""
-            }
-    }
+    fun getCustomPrimaryColorFlow(): Flow<String> =
+        context.chimeraDataStore.getPref(PreferencesKeys.CUSTOM_PRIMARY_COLOR, "")
 
     /**
      * 设置自定义主色
      */
-    suspend fun setCustomPrimaryColor(color: String) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.CUSTOM_PRIMARY_COLOR] = color
-        }
-    }
+    suspend fun setCustomPrimaryColor(color: String) =
+        context.chimeraDataStore.setPref(PreferencesKeys.CUSTOM_PRIMARY_COLOR, color)
 
     /**
      * 获取自定义次色
      */
-    fun getCustomSecondaryColorFlow(): Flow<String> {
-        return context.dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
-            .map { preferences ->
-                preferences[PreferencesKeys.CUSTOM_SECONDARY_COLOR] ?: ""
-            }
-    }
+    fun getCustomSecondaryColorFlow(): Flow<String> =
+        context.chimeraDataStore.getPref(PreferencesKeys.CUSTOM_SECONDARY_COLOR, "")
 
     /**
      * 设置自定义次色
      */
-    suspend fun setCustomSecondaryColor(color: String) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.CUSTOM_SECONDARY_COLOR] = color
-        }
-    }
+    suspend fun setCustomSecondaryColor(color: String) =
+        context.chimeraDataStore.setPref(PreferencesKeys.CUSTOM_SECONDARY_COLOR, color)
 
     /**
      * 获取自定义第三色
      */
-    fun getCustomTertiaryColorFlow(): Flow<String> {
-        return context.dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
-            .map { preferences ->
-                preferences[PreferencesKeys.CUSTOM_TERTIARY_COLOR] ?: ""
-            }
-    }
+    fun getCustomTertiaryColorFlow(): Flow<String> =
+        context.chimeraDataStore.getPref(PreferencesKeys.CUSTOM_TERTIARY_COLOR, "")
 
     /**
      * 设置自定义第三色
      */
-    suspend fun setCustomTertiaryColor(color: String) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.CUSTOM_TERTIARY_COLOR] = color
-        }
-    }
+    suspend fun setCustomTertiaryColor(color: String) =
+        context.chimeraDataStore.setPref(PreferencesKeys.CUSTOM_TERTIARY_COLOR, color)
 }

@@ -59,11 +59,11 @@
 ## Stitch & Cut Engine
 
 - `ImageStitcher` (`utils/stitch/`) is the entry point — `StitchViewModel` calls its `stitchImages()` / `stitchOverlay()`.
-- Layering: `ImageStitcher` → `KotlinStitchingEngine` → a `StitchingStrategy` selected by a private engine helper (`DirectStitchingStrategy` / `OverlayStitchingStrategy`, both extend `BaseStitchingStrategy`).
+- Layering: `ImageStitcher` → a `StitchingStrategy` selected directly by `ImageStitcher` (`DirectStitchingStrategy` / `OverlayStitchingStrategy`, both extend `BaseStitchingStrategy`).
 - `StitchResult` is a sealed class: `BitmapResult(bitmap)` / `ErrorResult(failure: StitchFailure)`.
 - Domain failures are separated into `StitchFailure`, `CutFailure`, and `SaveFailure` under `domain/error/`; UI code maps them to localized strings.
 - `StitchingOptions` (defined in `strategy/StitchingStrategy.kt`) carries spacing, spacing color, overlay settings, width scale, orientation, output format, high-memory-limit flag, and multithreading flag.
-- `ImageStitcher` owns one `BitmapLoader` and reuses a `KotlinStitchingEngine`; the loader is injected into the engine so bitmap tracking and recycling stay coherent.
+- `ImageStitcher` owns one `BitmapLoader` and passes it into each strategy so bitmap tracking and recycling stay coherent.
 - `StitchViewModel` is the sole owner of the stitched result Bitmap; viewer UI borrows it and must not recycle it.
 - The abandoned C++/Kotlin dual-engine abstractions are fully removed: there is no `StitchingEngine` interface or `StitcherFactory`.
 - Settings needed by strategies are read through suspend flows in `ImageStitcher` and passed in `StitchingOptions`; strategies and `MemoryLimitCalculator` must not use `runBlocking` for DataStore access.
@@ -72,8 +72,8 @@
 ## Package Layout
 
 ```
-data/local/       — DataStore-based managers: StitchSettingsManager, ImageSettingsManager,
-                    MosaicSettingsManager, UserPreferencesManager
+data/local/       — Unified ChimeraPreferencesStore + managers: StitchSettingsManager,
+                    ImageSettingsManager, MosaicSettingsManager, UserPreferencesManager
 data/model/       — enums/data classes: SplitConfig, AppColorScheme, PredefinedColorSchemes,
                     ThemeMode, ImageInfo, ImageListDirectionMode, MosaicModels
 data/repository/  — ThemeRepository, ImageRepository
@@ -88,7 +88,7 @@ ui/settings/      — SettingsScreen, SettingsViewModel, ImageOutputSettings, Di
                     PerformanceSettings, FilePickerSettings, OtherSettings, About,
                     OpenSourceLicenses, PrivacyPolicy, ComButton, SettingsComponents
 ui/viewer/        — ImageViewerScreen, ImageViewerViewModel, ImageResultPreviewer,
-                    AdaptiveDisplay, PreviewSource
+                    CutPreviewPagerState, AdaptiveDisplay, PreviewSource
 ui/theme/         — Theme (AppTheme, shouldUseDarkTheme), Type, CustomColorPickerDialog,
                     SpacingColorPickerDialog, ColorSchemePreview
 ui/navigation/    — NavGraph, Route
@@ -97,12 +97,11 @@ ui/mosaic/        — MosaicScreen, MosaicViewModel, MosaicCanvas, MosaicControl
 ui/stitch/        — StitchViewModel (drives ImageStitcher)
 utils/mosaic/     — MosaicAlgorithms, MosaicRenderer, MosaicImageLoader, MosaicOperationSync
 utils/stitch/     — ImageStitcher, StitchResult, StitchOrientation
-utils/stitch/engine/  — KotlinStitchingEngine
 utils/stitch/layout/  — StitchLayoutCalculator (pure Kotlin layout and output-format validation)
 utils/stitch/strategy/— StitchingStrategy + StitchingOptions, BaseStitchingStrategy,
                         DirectStitchingStrategy, OverlayStitchingStrategy
-utils/image/      — BitmapLoader, ImageSaver, ImageSharer, ImageSplitter, EstimateResolution,
-                    ResolutionMemoryRisk
+utils/image/      — BitmapLoader, ExifOrientationUtils, ImageSaver, ImageSharer, ImageSplitter,
+                    EstimateResolution, ResolutionMemoryRisk
 utils/performance/— ProcessingPerformance stage timing and Trace sections
 utils/color/      — ColorUtils
 utils/common/     — LogManager, MemoryLimitCalculator, OwnedResource, ToastUtil, LinkTextUtil

@@ -19,70 +19,27 @@ package com.rerokutosei.chimera.data.repository
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.net.Uri
 import com.rerokutosei.chimera.data.model.ImageInfo
 import com.rerokutosei.chimera.utils.common.LogManager
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.FileNotFoundException
-import java.io.IOException
 
 /**
  * 图片处理仓库
  */
 class ImageRepository(context: Context) {
 
-    private val appContext = context.applicationContext
-    private val logManager = LogManager.getInstance(appContext)
+    private val logManager = LogManager.getInstance(context.applicationContext)
 
     /**
-     * 从Uri获取图片信息
+     * 从Uri构建轻量图片信息（不做多余流解码 I/O，保留基本校验与文件名解析）
      */
-    suspend fun getImageInfo(uri: Uri): ImageInfo {
-        return withContext(Dispatchers.IO) {
-            try {
-                val options = BitmapFactory.Options().apply {
-                    inJustDecodeBounds = true
-                }
-
-                val opened = appContext.contentResolver.openInputStream(uri)?.use { inputStream ->
-                    BitmapFactory.decodeStream(inputStream, null, options)
-                    true
-                } ?: false
-
-                if (opened && options.outWidth > 0 && options.outHeight > 0) {
-                    ImageInfo(
-                        uri = uri,
-                        name = uri.lastPathSegment ?: "Unknown",
-                        size = 0L,
-                        mimeType = appContext.contentResolver.getType(uri)
-                            ?: options.outMimeType
-                            ?: "image/*",
-                        width = options.outWidth,
-                        height = options.outHeight
-                    )
-                } else {
-                    logManager.warn("ImageRepository", "无法加载图片信息: $uri")
-                    ImageInfo(uri = uri)
-                }
-            } catch (e: OutOfMemoryError) {
-                logManager.error("ImageRepository", "内存不足: ${e.message}", e)
-                ImageInfo(uri = uri)
-            } catch (e: FileNotFoundException) {
-                logManager.error("ImageRepository", "图片文件不存在: ${e.message}", e)
-                ImageInfo(uri = uri)
-            } catch (e: SecurityException) {
-                logManager.error("ImageRepository", "没有读取图片的权限: ${e.message}", e)
-                ImageInfo(uri = uri)
-            } catch (e: IOException) {
-                logManager.error("ImageRepository", "读取图片时发生IO错误: ${e.message}", e)
-                ImageInfo(uri = uri)
-            } catch (e: IllegalArgumentException) {
-                logManager.error("ImageRepository", "无效的图片URI: ${e.message}", e)
-                ImageInfo(uri = uri)
-            }
+    fun getImageInfo(uri: Uri): ImageInfo {
+        if (uri == Uri.EMPTY || uri.scheme.isNullOrBlank()) {
+            logManager.warn("ImageRepository", "无效的图片URI: $uri")
+            return ImageInfo(uri = uri)
         }
+        val displayName = uri.lastPathSegment?.takeIf { it.isNotBlank() } ?: "Unknown"
+        return ImageInfo(uri = uri, name = displayName)
     }
 
     companion object {

@@ -18,6 +18,7 @@
 package com.rerokutosei.chimera.utils.stitch
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import androidx.core.graphics.toColorInt
@@ -29,13 +30,19 @@ import com.rerokutosei.chimera.utils.common.LogManager
 import com.rerokutosei.chimera.utils.image.BitmapLoader
 import com.rerokutosei.chimera.utils.performance.ProcessingPerformance
 import com.rerokutosei.chimera.utils.performance.ProcessingStage
-import com.rerokutosei.chimera.utils.stitch.engine.KotlinStitchingEngine
 import com.rerokutosei.chimera.utils.stitch.layout.OutputImageFormat
+import com.rerokutosei.chimera.utils.stitch.strategy.DirectStitchingStrategy
+import com.rerokutosei.chimera.utils.stitch.strategy.OverlayStitchingStrategy
 import com.rerokutosei.chimera.utils.stitch.strategy.StitchingOptions
+import com.rerokutosei.chimera.utils.stitch.strategy.StitchingStrategy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.util.Collections
 
 /**
  * 图片拼接工具类
@@ -50,7 +57,6 @@ class ImageStitcher(private val context: Context) {
     private val stitchSettingsManager = StitchSettingsManager.getInstance(context)
     private val imageSettingsManager = ImageSettingsManager.getInstance(context)
     private val bitmapLoader = BitmapLoader(context)
-    private val engine = KotlinStitchingEngine(context, bitmapLoader)
 
     /**
      * 拼接图片
@@ -77,7 +83,7 @@ class ImageStitcher(private val context: Context) {
                 val spacingColorHex = stitchSettingsManager.getImageSpacingColorFlow().first()
                 val spacingColor = try {
                     spacingColorHex.toColorInt()
-                } catch (_: Exception) {
+                } catch (_: IllegalArgumentException) {
                     Color.BLACK
                 }
 
@@ -90,7 +96,7 @@ class ImageStitcher(private val context: Context) {
                     outputFormat = OutputImageFormat.fromCode(format)
                 )
 
-                engine.stitchImages(imageUris, options, progressCallback)
+                executeStitch(imageUris, options, progressCallback)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -130,7 +136,7 @@ class ImageStitcher(private val context: Context) {
                     outputFormat = OutputImageFormat.fromCode(format)
                 )
 
-                engine.stitchImages(imageUris, options, progressCallback)
+                executeStitch(imageUris, options, progressCallback)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -138,5 +144,97 @@ class ImageStitcher(private val context: Context) {
                 StitchResult.ErrorResult(StitchFailure.Unexpected(e))
             }
         }
+    }
+
+    private suspend fun executeStitch(
+        imageUris: List<Uri>,
+        options: StitchingOptions,
+        progressCallback: (progress: Int) -> Unit
+    ): StitchResult {
+        val decodedBitmaps = Collections.synchronizedList(mutableListOf<Bitmap>())
+        var recycleAllInFinally = true
+        try {
+            val multiThreadEnabled = stitchSettingsManager.getMultiThreadEnabledFlow().first()
+            val bitmaps = loadBitmaps(
+                imageUris = imageUris,
+                multiThreadEnabled = multiThreadEnabled,
+                decodedBitmaps = decodedBitmaps,
+                progressCallback = progressCallback
+            )
+
+            if (bitmaps.size != imageUris.size) {
+                logManager.error(TAG, "一张或多张图片加载失败")
+                return StitchResult.ErrorResult(StitchFailure.DecodeFailed)
+            }
+
+            val strategy = createStitcher(options.orientation, options.isOverlayEnabled)
+            val result = strategy.stitch(
+                bitmaps,
+                options.copy(multiThreadEnabled = multiThreadEnabled)
+            )
+            progressCallback(80)
+
+            return when (result) {
+                is StitchResult.BitmapResult -> {
+                    logManager.debug(TAG, "拼接完成，返回Bitmap进行预览")
+                    recycleAllInFinally = false
+                    bitmapLoader.recycleBitmaps(bitmaps.filter { it !== result.bitmap })
+                    progressCallback(100)
+                    result
+                }
+
+                is StitchResult.ErrorResult -> result
+            }
+        } finally {
+            if (recycleAllInFinally) {
+                val snapshot = synchronized(decodedBitmaps) { decodedBitmaps.toList() }
+                bitmapLoader.recycleBitmaps(snapshot)
+            }
+        }
+    }
+
+    private suspend fun loadBitmaps(
+        imageUris: List<Uri>,
+        multiThreadEnabled: Boolean,
+        decodedBitmaps: MutableList<Bitmap>,
+        progressCallback: (progress: Int) -> Unit
+    ): List<Bitmap> = if (multiThreadEnabled) {
+        logManager.debug(TAG, "多线程加速已开启，并行加载图片")
+        val loadedBitmaps = coroutineScope {
+            imageUris.map { uri ->
+                async {
+                    bitmapLoader.loadBitmapFromUri(uri)?.also { decoded ->
+                        decodedBitmaps.add(decoded)
+                    }
+                }
+            }.awaitAll()
+        }
+        progressCallback(50)
+        loadedBitmaps.filterNotNull()
+    } else {
+        logManager.debug(TAG, "多线程加速已关闭，串行加载图片")
+        val loadedBitmaps = mutableListOf<Bitmap>()
+        imageUris.forEachIndexed { index, uri ->
+            val bitmap = bitmapLoader.loadBitmapFromUri(uri)
+            if (bitmap != null) {
+                decodedBitmaps.add(bitmap)
+                loadedBitmaps.add(bitmap)
+            }
+            progressCallback((index + 1) * 50 / imageUris.size)
+        }
+        loadedBitmaps
+    }
+
+    private fun createStitcher(
+        orientation: StitchOrientation,
+        isOverlay: Boolean
+    ): StitchingStrategy = when {
+        isOverlay -> OverlayStitchingStrategy(context)
+        orientation == StitchOrientation.VERTICAL -> DirectStitchingStrategy(
+            isVertical = true,
+            context = context
+        )
+
+        else -> DirectStitchingStrategy(isVertical = false, context = context)
     }
 }

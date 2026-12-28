@@ -2,13 +2,11 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CyclomaticComplexMethod:BitmapLoader.kt$BitmapLoader$@SuppressLint("Recycle") fun loadBitmapFromUri(uri: Uri): Bitmap?</ID>
     <ID>CyclomaticComplexMethod:DirectStitchingStrategy.kt$DirectStitchingStrategy$private fun stitchImages( bitmaps: List&lt;Bitmap&gt;, spacing: Int, isVertical: Boolean, spacingColor: Int = Color.BLACK, outputFormat: OutputImageFormat ): StitchResult</ID>
     <ID>CyclomaticComplexMethod:ImageViewerScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class) @Composable fun ImageViewerScreen( modifier: Modifier = Modifier, viewModel: ImageViewerViewModel = viewModel(), stitchState: StitchState = StitchState.Idle, onBackClick: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:MainScreen.kt$@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class) @Composable fun MainScreen( modifier: Modifier = Modifier, viewModel: MainViewModel, onNavigateToSettings: () -&gt; Unit, onNavigateToStitch: () -&gt; Unit, onNavigateToCut: () -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:NavGraph.kt$@Composable fun AppNavGraph( navController: NavHostController )</ID>
     <ID>LongMethod:About.kt$@Composable fun AboutSection( modifier: Modifier = Modifier )</ID>
-    <ID>LongMethod:DisplaySettings.kt$@Composable fun ThemeColorSettings( uiState: SettingsUiState, viewModel: SettingsViewModel )</ID>
     <ID>LongMethod:FilePickerSettings.kt$@Composable fun FilePickerSettingsSection( uiState: SettingsUiState, viewModel: SettingsViewModel, modifier: Modifier = Modifier )</ID>
     <ID>LongMethod:ImageOutputSettings.kt$@Composable fun ImageOutputSettingsSection( uiState: SettingsUiState, viewModel: SettingsViewModel, modifier: Modifier = Modifier )</ID>
     <ID>LongMethod:ImageViewerScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class) @Composable fun ImageViewerScreen( modifier: Modifier = Modifier, viewModel: ImageViewerViewModel = viewModel(), stitchState: StitchState = StitchState.Idle, onBackClick: () -&gt; Unit )</ID>
@@ -27,17 +25,14 @@
     <ID>TooGenericExceptionCaught:DirectStitchingStrategy.kt$DirectStitchingStrategy$e: Exception</ID>
     <ID>TooGenericExceptionCaught:DirectStitchingStrategy.kt$DirectStitchingStrategy$failure: Throwable</ID>
     <ID>TooGenericExceptionCaught:EstimateResolution.kt$EstimateResolution$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ImageRepository.kt$ImageRepository$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ImageSaver.kt$ImageSaver$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ImageSplitter.kt$ImageSplitter$failure: Throwable</ID>
     <ID>TooGenericExceptionCaught:ImageStitcher.kt$ImageStitcher$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ImageViewerViewModel.kt$ImageViewerViewModel$failure: Exception</ID>
-    <ID>TooGenericExceptionCaught:KotlinStitchingEngine.kt$KotlinStitchingEngine$e: Exception</ID>
     <ID>TooGenericExceptionCaught:LogManager.kt$LogManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:OverlayStitchingStrategy.kt$OverlayStitchingStrategy$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SaveSplitImagesUseCase.kt$SaveSplitImagesUseCase$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SaveSplitImagesUseCase.kt$SaveSplitImagesUseCase$failure: Exception</ID>
-    <ID>TooGenericExceptionCaught:StitchViewModel.kt$StitchViewModel$e: Exception</ID>
     <ID>TooManyFunctions:MainViewModel.kt$MainViewModel : AndroidViewModel</ID>
   </CurrentIssues>
 </SmellBaseline>

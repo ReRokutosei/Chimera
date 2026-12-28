@@ -20,10 +20,9 @@ package com.rerokutosei.chimera.utils.mosaic
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Matrix
 import android.net.Uri
-import androidx.exifinterface.media.ExifInterface
 import com.rerokutosei.chimera.utils.common.LogManager
+import com.rerokutosei.chimera.utils.image.ExifOrientationUtils
 import java.io.IOException
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -118,7 +117,14 @@ class MosaicImageLoader(private val context: Context) {
                 BitmapFactory.decodeStream(stream, null, options)
             } ?: return null
 
-            val rotated = applyExifOrientation(uri, decoded)
+            val rotated = ExifOrientationUtils.applyOrientation(
+                context = context,
+                uri = uri,
+                bitmap = decoded,
+                logManager = logManager,
+                tag = TAG,
+                recycleOriginal = true
+            )
             val finalBitmap = if (maxDimension != null) {
                 scaleDownIfNeeded(rotated, maxDimension)
             } else {
@@ -158,49 +164,5 @@ class MosaicImageLoader(private val context: Context) {
         val targetW = max(1, (bitmap.width * ratio).roundToInt())
         val targetH = max(1, (bitmap.height * ratio).roundToInt())
         return Bitmap.createScaledBitmap(bitmap, targetW, targetH, true)
-    }
-
-    private fun applyExifOrientation(uri: Uri, bitmap: Bitmap): Bitmap {
-        val orientation = try {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                ExifInterface(stream).getAttributeInt(
-                    ExifInterface.TAG_ORIENTATION,
-                    ExifInterface.ORIENTATION_NORMAL
-                )
-            } ?: ExifInterface.ORIENTATION_NORMAL
-        } catch (e: IOException) {
-            logManager.warn(TAG, "Could not read EXIF orientation: ${e.message}")
-            ExifInterface.ORIENTATION_NORMAL
-        } catch (e: SecurityException) {
-            logManager.warn(TAG, "Permission denied reading EXIF orientation: ${e.message}")
-            ExifInterface.ORIENTATION_NORMAL
-        } catch (e: IllegalArgumentException) {
-            logManager.warn(TAG, "Invalid EXIF orientation data: ${e.message}")
-            ExifInterface.ORIENTATION_NORMAL
-        }
-
-        val matrix = Matrix()
-        when (orientation) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
-            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
-            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
-            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.preScale(-1f, 1f)
-            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.preScale(1f, -1f)
-            ExifInterface.ORIENTATION_TRANSPOSE -> {
-                matrix.postRotate(90f)
-                matrix.postScale(-1f, 1f)
-            }
-            ExifInterface.ORIENTATION_TRANSVERSE -> {
-                matrix.postRotate(270f)
-                matrix.postScale(-1f, 1f)
-            }
-            else -> return bitmap
-        }
-
-        val transformed = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-        if (transformed !== bitmap && !bitmap.isRecycled) {
-            bitmap.recycle()
-        }
-        return transformed
     }
 }

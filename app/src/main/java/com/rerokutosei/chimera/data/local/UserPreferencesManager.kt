@@ -20,23 +20,15 @@ package com.rerokutosei.chimera.data.local
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
-import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
-import java.io.IOException
 
 /**
  * 用户偏好设置管理器
  */
 class UserPreferencesManager private constructor(private val context: Context) {
 
-    private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
     private val sharedPreferences: SharedPreferences =
         context.getSharedPreferences("user_preferences", Context.MODE_PRIVATE)
 
@@ -55,34 +47,23 @@ class UserPreferencesManager private constructor(private val context: Context) {
     }
 
     // 用户偏好设置键
-    private object PreferencesKeys {
+    internal object PreferencesKeys {
         val FIRST_LAUNCH = booleanPreferencesKey("first_launch")
+
+        val allKeys: List<Preferences.Key<*>> = listOf(FIRST_LAUNCH)
     }
 
     /**
      * 是否首次启动应用
      */
-    fun getFirstLaunchFlow(): Flow<Boolean> {
-        return context.dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
-            .map { preferences ->
-                preferences[PreferencesKeys.FIRST_LAUNCH] ?: true
-            }
-    }
+    fun getFirstLaunchFlow(): Flow<Boolean> =
+        context.chimeraDataStore.getPref(PreferencesKeys.FIRST_LAUNCH, true)
 
     /**
      * 设置是否首次启动应用
      */
     suspend fun setFirstLaunch(isFirstLaunch: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.FIRST_LAUNCH] = isFirstLaunch
-        }
+        context.chimeraDataStore.setPref(PreferencesKeys.FIRST_LAUNCH, isFirstLaunch)
 
         sharedPreferences.edit()
             .putBoolean("first_launch", isFirstLaunch)
