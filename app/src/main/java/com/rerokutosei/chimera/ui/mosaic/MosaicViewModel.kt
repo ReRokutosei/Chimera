@@ -317,7 +317,13 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
                     val targetIdx = current.operations.indexOfFirst { it.id == updatedOp.id }
                     val existing = current.operations.getOrNull(targetIdx) as? MosaicOperation.RectOp
                         ?: return@update current
-                    if (existing.rect != updatedOp.rect || existing.effect != MosaicEffect.SOLID) return@update current
+                    if (
+                        !current.toolSettings.autoSampleColor ||
+                        existing.rect != updatedOp.rect ||
+                        existing.effect != MosaicEffect.SOLID
+                    ) {
+                        return@update current
+                    }
                     val patched = current.operations.toMutableList().apply {
                         set(targetIdx, existing.copy(solidColorArgb = sampled))
                     }
@@ -693,7 +699,12 @@ class MosaicViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 }
             }
-            if (rendered == null) return@launch
+            if (rendered == null) {
+                if (version == renderVersion) {
+                    _uiState.update { it.copy(isRendering = false) }
+                }
+                return@launch
+            }
             if (version != renderVersion) {
                 if (!rendered.isRecycled) rendered.recycle()
                 return@launch

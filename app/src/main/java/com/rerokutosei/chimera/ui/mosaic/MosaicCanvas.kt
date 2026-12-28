@@ -409,6 +409,7 @@ private fun finishGesture(
         return
     }
     if (!moved) {
+        rollbackRectDragIfNeeded(state, mode)
         state.setDraftRect(null)
         state.setDraftPoints(emptyList())
         state.setLoupe(null)
