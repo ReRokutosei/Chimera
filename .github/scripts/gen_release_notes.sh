@@ -1,18 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-while getopts "r:o:" opt; do
+range=""
+compare_range=""
+out=""
+
+while getopts "r:c:o:" opt; do
   case $opt in
     r) range="$OPTARG" ;;
+    c) compare_range="$OPTARG" ;;
     o) out="$OPTARG" ;;
-    *) echo "Usage: $0 -r <git-range> -o <output-file>"; exit 1 ;;
+    *) echo "Usage: $0 -r <git-range> [-c <compare-range>] -o <output-file>" >&2; exit 1 ;;
   esac
 done
 
 : "${range:?missing -r}"
 : "${out:?missing -o}"
 
-repo="${GITHUB_REPOSITORY:-ReRokutosei/Chimera}"
+repo="${GITHUB_REPOSITORY:-}"
+if [[ -z "$repo" ]]; then
+  origin_url="$(git config --get remote.origin.url || true)"
+  if [[ "$origin_url" =~ github\.com[:/]([^/]+/[^/.]+)(\.git)?$ ]]; then
+    repo="${BASH_REMATCH[1]}"
+  fi
+fi
 
 to_handle() {
   local name="$1"
@@ -21,39 +32,8 @@ to_handle() {
   name_lc="${name,,}"
   email_lc="${email,,}"
 
-  # Canonical bot/assistant aliases
-  if [[ "$email_lc" == "199175422+chatgpt-codex-connector[bot]@users.noreply.github.com" || "$name_lc" == "chatgpt-codex-connector[bot]" || "$email_lc" == "noreply@openai.com" || "$name_lc" == "codex" ]]; then
-    echo "@codex"
-    return
-  fi
-
   if [[ "$email_lc" == "29139614+renovate[bot]@users.noreply.github.com" || "$name_lc" == "renovate[bot]" ]]; then
     echo "@renovatebot"
-    return
-  fi
-
-  if [[ "$email_lc" == "175728472+copilot@users.noreply.github.com" || "$name_lc" == "copilot" ]]; then
-    echo "@MicrosoftCopilot"
-    return
-  fi
-
-  if [[ "$email_lc" == "136622811+coderabbitai[bot]@users.noreply.github.com" || "$name_lc" == "coderabbitai[bot]" ]]; then
-    echo "@coderabbitai"
-    return
-  fi
-
-  if [[ "$email_lc" == "qwen-coder@alibabacloud.com" || "$name_lc" == "qwen-coder" ]]; then
-    echo "@QwenLM"
-    return
-  fi
-
-  if [[ "$email_lc" == "176961590+gemini-code-assist[bot]@users.noreply.github.com" || "$email_lc" == "noreply@google.com" || "$name_lc" == *"gemini"* ]]; then
-    echo "@gemini-code-assist"
-    return
-  fi
-
-  if [[ "$email_lc" == *"@anthropic.com" || "$name_lc" == *"claude"* ]]; then
-    echo "@claude"
     return
   fi
 
@@ -129,9 +109,7 @@ append_line() {
 emit_section() {
   local title="$1"
   local content="$2"
-
   [[ -z "$content" ]] && return
-
   echo "## $title"
   printf "%s" "$content"
   echo
@@ -140,9 +118,7 @@ emit_section() {
 emit_subsection() {
   local title="$1"
   local content="$2"
-
   [[ -z "$content" ]] && return
-
   echo "### $title"
   printf "%s" "$content"
   echo
@@ -150,31 +126,43 @@ emit_subsection() {
 
 count_lines() {
   local content="$1"
+  [[ -z "$content" ]] && { echo 0; return; }
   printf "%s" "$content" | awk 'END { print NR }'
 }
+
+# Normalize git rev-list range to two-dot (A..B) so rebased/diverged refs never duplicate commits,
+# while GitHub compare URLs use three-dot (A...B).
+rev_range="$range"
+compare_url=""
+if [[ -n "$compare_range" ]]; then
+  if [[ "$range" == *"..."* ]]; then
+    rev_range="${range%%...*}..${range#*...}"
+  fi
+  if [[ -n "$repo" ]]; then
+    if [[ "$compare_range" == *"..."* || "$compare_range" == *".."* ]]; then
+      compare_url="https://github.com/${repo}/compare/${compare_range}"
+    else
+      compare_url="https://github.com/${repo}/commits/${compare_range}"
+    fi
+  fi
+elif [[ "$range" == *"..."* ]]; then
+  prev_ref="${range%%...*}"
+  curr_ref="${range#*...}"
+  rev_range="${prev_ref}..${curr_ref}"
+  [[ -n "$repo" ]] && compare_url="https://github.com/${repo}/compare/${prev_ref}...${curr_ref}"
+elif [[ "$range" == *".."* ]]; then
+  prev_ref="${range%%..*}"
+  curr_ref="${range#*..}"
+  [[ -n "$repo" ]] && compare_url="https://github.com/${repo}/compare/${prev_ref}...${curr_ref}"
+else
+  [[ -n "$repo" ]] && compare_url="https://github.com/${repo}/commits/${range}"
+fi
 
 features=""
 performance=""
 bug_fixes=""
 dependencies=""
 maintenance=""
-
-# Normalize git rev-list range to two-dot (A..B) so rebased/diverged refs never duplicate commits,
-# while GitHub compare URLs use three-dot (A...B).
-rev_range="$range"
-compare_url=""
-if [[ "$range" == *"..."* ]]; then
-  prev_ref="${range%%...*}"
-  curr_ref="${range#*...}"
-  rev_range="${prev_ref}..${curr_ref}"
-  compare_url="https://github.com/${repo}/compare/${prev_ref}...${curr_ref}"
-elif [[ "$range" == *".."* ]]; then
-  prev_ref="${range%%..*}"
-  curr_ref="${range#*..}"
-  compare_url="https://github.com/${repo}/compare/${prev_ref}...${curr_ref}"
-else
-  compare_url="https://github.com/${repo}/commits/${range}"
-fi
 
 shopt -s nocasematch
 for sha in $(git rev-list --reverse "$rev_range"); do
@@ -229,5 +217,7 @@ shopt -u nocasematch
     echo
   fi
 
-  echo "**Full Changelog**: ${compare_url}"
+  if [[ -n "$compare_url" ]]; then
+    echo "**Full Changelog**: ${compare_url}"
+  fi
 } > "$out"

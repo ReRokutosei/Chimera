@@ -4,7 +4,8 @@ val baselineProfileVersionCodeOffset = 1_000_000
 val semanticVersionPattern = Regex("^v?(\\d+)\\.(\\d+)\\.(\\d+)([-+].*)?$")
 
 fun computeVersionCode(versionName: String): Int {
-    val match = requireNotNull(semanticVersionPattern.matchEntire(versionName)) {
+    val clean = versionName.trim().removePrefix("v").removePrefix("V")
+    val match = requireNotNull(semanticVersionPattern.matchEntire(clean)) {
         "Version must use semantic version syntax: $versionName"
     }
     val (major, minor, patch) = match.destructured
@@ -13,14 +14,29 @@ fun computeVersionCode(versionName: String): Int {
     require(minorNumber in 0..99 && patchNumber in 0..99) {
         "Minor and patch versions must be between 0 and 99: $versionName"
     }
-    return Math.addExact(
-        Math.addExact(Math.multiplyExact(major.toInt(), 10_000), minorNumber * 100),
-        patchNumber
+    val prerelease = clean.substringBefore('+').substringAfter('-', "").ifBlank { null }
+    val base = Math.addExact(
+        Math.addExact(Math.multiplyExact(major.toInt(), 10_000_000), minorNumber * 100_000),
+        patchNumber * 1_000
     )
+    val stage = if (prerelease == null) {
+        999
+    } else {
+        val preMatch = Regex("""(?i)(alpha|beta|rc)[.-]?(\d+)?""").find(prerelease)
+        val channel = when (preMatch?.groupValues?.get(1)?.lowercase()) {
+            "alpha" -> 1
+            "beta" -> 2
+            "rc" -> 3
+            else -> 0
+        }
+        val sequence = preMatch?.groupValues?.get(2)?.toIntOrNull() ?: 0
+        channel * 100 + sequence.coerceIn(0, 99)
+    }
+    return Math.addExact(base, stage).coerceIn(1, 2_100_000_000)
 }
 
 fun normalizeVersionName(versionName: String): String =
-    versionName.removePrefix("v").also(::computeVersionCode)
+    versionName.trim().removePrefix("v").removePrefix("V").also(::computeVersionCode)
 
 plugins {
     alias(libs.plugins.android.application)
@@ -159,8 +175,10 @@ android {
 val versioningChecksPassed = listOf(
     normalizeVersionName("v1.6.0") == "1.6.0",
     normalizeVersionName("v1.2.1-alpha.1") == "1.2.1-alpha.1",
-    computeVersionCode("1.6.0") == 10_600,
-    computeVersionCode("v2.3.4-beta.1") == 20_304,
+    computeVersionCode("1.6.0") == 10_600_999,
+    computeVersionCode("v2.3.4-beta.1") == 20_304_201,
+    computeVersionCode("v2.3.4-beta.1") < computeVersionCode("v2.3.4-rc.1"),
+    computeVersionCode("v2.3.4-rc.1") < computeVersionCode("v2.3.4"),
     runCatching { computeVersionCode("release-1.6") }.isFailure,
     runCatching { computeVersionCode("1.100.0") }.isFailure
 ).all { it }

@@ -3,10 +3,34 @@ name: Build and Publish Release APK
 on:
   push:
     tags:
-      - '*'
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version tag (e.g. v1.7.1 or v1.8.0-beta.1)'
+        required: true
+        type: string
+      build_apk:
+        description: 'Build and attach release APK (uncheck to publish release notes only)'
+        required: true
+        type: boolean
+        default: false
+      notes_from:
+        description: 'Optional start commit/tag for release notes'
+        required: false
+        type: string
+        default: ''
+      notes_to:
+        description: 'Optional end commit/tag for release notes'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
 
 concurrency:
-  group: ci-${{ github.sha }}
+  group: ci-release-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -19,25 +43,44 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Resolve release version
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            RELEASE_TAG="$INPUT_VERSION"
+            BUILD_APK="${{ inputs.build_apk }}"
+          else
+            RELEASE_TAG="${GITHUB_REF#refs/tags/}"
+            BUILD_APK="true"
+          fi
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid release tag: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          echo "RELEASE_TAG=$RELEASE_TAG" >> "$GITHUB_ENV"
+          echo "RELEASE_VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
+          echo "BUILD_APK=$BUILD_APK" >> "$GITHUB_ENV"
+
       - name: Set up JDK 21
+        if: env.BUILD_APK == 'true'
         uses: actions/setup-java@v6
         with:
           java-version: '21'
           distribution: 'zulu'
 
       - name: Setup Gradle
+        if: env.BUILD_APK == 'true'
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Extract version from tag
-        run: |
-          RELEASE_TAG="${GITHUB_REF#refs/tags/}"
-          echo "RELEASE_TAG=$RELEASE_TAG" >> "$GITHUB_ENV"
-          echo "RELEASE_VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
-
       - name: Build release APK
-        run: bash ./gradlew :app:assembleRelease -PappVerName=${{ env.RELEASE_VERSION }}
+        if: env.BUILD_APK == 'true'
+        run: bash ./gradlew :app:assembleRelease -PappVerName="${{ env.RELEASE_VERSION }}"
 
       - name: Sign APK
+        if: env.BUILD_APK == 'true'
         uses: ilharp/sign-android-release@13dd52242698526f951aa8bb8696204f6fea702a # v2.0.0
         id: sign_apk
         with:
@@ -49,26 +92,68 @@ jobs:
           buildToolsVersion: "34.0.0"
 
       - name: Prepare release files
-        run: cp ${{ steps.sign_apk.outputs.signedFile }} Chimera-${{ env.RELEASE_TAG }}.apk
+        if: env.BUILD_APK == 'true'
+        run: cp "${{ steps.sign_apk.outputs.signedFile }}" "Chimera-${{ env.RELEASE_TAG }}.apk"
 
       - name: Generate release notes
         shell: bash
+        env:
+          INPUT_NOTES_FROM: ${{ inputs.notes_from }}
+          INPUT_NOTES_TO: ${{ inputs.notes_to }}
         run: |
           CURRENT_TAG="${RELEASE_TAG}"
-          PREV_TAG="$(git tag --merged "$CURRENT_TAG" --sort=-v:refname | grep -Fxv "$CURRENT_TAG" | head -n 1 || true)"
-          if [ -z "$PREV_TAG" ]; then
-            RANGE="$CURRENT_TAG"
+          if [ -n "$INPUT_NOTES_TO" ]; then
+            if [[ ! "$INPUT_NOTES_TO" =~ ^[0-9A-Za-z._/-]+$ ]] || ! git rev-parse -q --verify "${INPUT_NOTES_TO}^{commit}" >/dev/null; then
+              echo "Invalid notes_to ref: $INPUT_NOTES_TO" >&2
+              exit 1
+            fi
+            TARGET_REF="$INPUT_NOTES_TO"
+            COMPARE_TARGET="$INPUT_NOTES_TO"
+          elif git rev-parse -q --verify "refs/tags/${CURRENT_TAG}" >/dev/null; then
+            TARGET_REF="$CURRENT_TAG"
+            COMPARE_TARGET="$CURRENT_TAG"
           else
-            RANGE="$PREV_TAG..$CURRENT_TAG"
+            TARGET_REF="HEAD"
+            COMPARE_TARGET="$CURRENT_TAG"
           fi
-          bash .github/scripts/gen_release_notes.sh -r "$RANGE" -o release.md
 
-      - name: Create Release
+          if [ -n "$INPUT_NOTES_FROM" ]; then
+            if [[ ! "$INPUT_NOTES_FROM" =~ ^[0-9A-Za-z._/-]+$ ]] || ! git rev-parse -q --verify "${INPUT_NOTES_FROM}^{commit}" >/dev/null; then
+              echo "Invalid notes_from ref: $INPUT_NOTES_FROM" >&2
+              exit 1
+            fi
+            BASE_REF="$INPUT_NOTES_FROM"
+          elif [[ "$CURRENT_TAG" == *-* ]]; then
+            BASE_REF="$(git -c versionsort.suffix=- tag --merged "$TARGET_REF" --sort=-v:refname | awk -v cur="$CURRENT_TAG" '$0 != cur {print; exit}')"
+          else
+            BASE_REF="$(git -c versionsort.suffix=- tag --merged "$TARGET_REF" --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | awk -v cur="$CURRENT_TAG" '$0 != cur {print; exit}' || true)"
+          fi
+
+          if [ -z "$BASE_REF" ]; then
+            bash .github/scripts/gen_release_notes.sh -r "$TARGET_REF" -c "$COMPARE_TARGET" -o release.md
+          else
+            bash .github/scripts/gen_release_notes.sh -r "${BASE_REF}..${TARGET_REF}" -c "${BASE_REF}...${COMPARE_TARGET}" -o release.md
+          fi
+
+      - name: Create Release (with APK)
+        if: env.BUILD_APK == 'true'
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: ${{ env.RELEASE_TAG }}
           prerelease: ${{ contains(env.RELEASE_VERSION, '-') }}
           draft: true
           generate_release_notes: false
           body_path: release.md
           files: Chimera-${{ env.RELEASE_TAG }}.apk
+
+      - name: Create Release (notes only)
+        if: env.BUILD_APK != 'true'
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: ${{ env.RELEASE_TAG }}
+          prerelease: ${{ contains(env.RELEASE_VERSION, '-') }}
+          draft: true
+          generate_release_notes: false
+          body_path: release.md
