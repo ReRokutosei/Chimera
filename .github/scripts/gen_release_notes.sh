@@ -208,13 +208,18 @@ shopt -u nocasematch
     dependency_count="$(count_lines "$dependencies")"
     technical_count=$((maintenance_count + dependency_count))
 
-    echo "<details>"
-    echo "<summary>Maintenance and Dependencies (${technical_count} changes)</summary>"
-    echo
-    emit_subsection "Maintenance" "$maintenance"
-    emit_subsection "Dependencies" "$dependencies"
-    echo "</details>"
-    echo
+    if (( technical_count >= 3 )); then
+      echo "<details>"
+      echo "<summary>Maintenance and Dependencies (${technical_count} changes)</summary>"
+      echo
+      emit_subsection "Maintenance" "$maintenance"
+      emit_subsection "Dependencies" "$dependencies"
+      echo "</details>"
+      echo
+    else
+      emit_section "Maintenance" "$maintenance"
+      emit_section "Dependencies" "$dependencies"
+    fi
   fi
 
   if [[ -n "$compare_url" ]]; then
